@@ -1,0 +1,62 @@
+{
+  "$schema": "https://kadr.local/schemas/plugins/revocation.schema.json",
+  "schema_version": 1,
+  "sequence": 7,
+  "generated_at": "2026-12-22T16:00:00Z",
+  "valid_until": "2026-12-29T16:00:00Z",
+  "reason": "Пример списка отзывов к индексу sequence=42. Демонстрирует все четыре действия; плагины из fixtures не являются реальными установками.",
+  "entries": [
+    {
+      "scope": "plugin",
+      "plugin_id": "org.community.premium.drmplayer",
+      "action": "quarantine",
+      "reason_code": "drm_or_p2p_violation",
+      "revoked_at": "2026-12-21T08:15:00Z",
+      "message": "Плагин пытается получить DRM-лицензию Widevine вместо открытого потока. Отключён и изолирован; данные сохранены для экспорта пользователем.",
+      "evidence_url": "https://kadr.local/registry/takedown"
+    },
+    {
+      "scope": "version",
+      "plugin_id": "org.community.example.musicbridge",
+      "version": "2.3.1",
+      "action": "block_new",
+      "reason_code": "compromised_package",
+      "revoked_at": "2026-12-21T09:00:00Z",
+      "message": "Архив 2.3.1 расходится с подписанным digest; установка и обновление запрещены. Уже установленные копии будут перепроверены по sha256 и изолированы при несовпадении.",
+      "replacement_version": "2.3.2"
+    },
+    {
+      "scope": "package",
+      "plugin_id": "org.community.example.musicbridge",
+      "version": "2.3.1",
+      "sha256": "485dc506cf20aa77a84173d4932a681dee6d32844269b13f21d2a3b362f3c099",
+      "action": "disable_and_remove",
+      "reason_code": "malware_or_sandbox_escape",
+      "revoked_at": "2026-12-21T09:00:00Z",
+      "message": "Точный архив с данным sha256 скомпрометирован: попытка обойти sandbox. Отключить и предложить удаление; в базе — только подтверждённый digest."
+    },
+    {
+      "scope": "plugin",
+      "plugin_id": "org.community.example.trailerhub",
+      "action": "warn",
+      "reason_code": "unmaintained",
+      "revoked_at": "2026-12-21T10:00:00Z",
+      "message": "Плагин не обновлялся 14 месяцев; upstream API изменился. Показать предупреждение, не отключать."
+    },
+    {
+      "scope": "key",
+      "key_id": "kadr-registry-2024",
+      "sha256": "2a5e24cd8a708cd63c3c6d72e69ecfa6faa0463d81c2165e304ba226858dcb30",
+      "action": "disable_and_remove",
+      "reason_code": "compromised_key",
+      "revoked_at": "2026-12-21T11:30:00Z",
+      "message": "Старый ключ индекса скомпрометирован. Все подписанные им индексы/записи считаются непроверенными до перевыпуска новым ключом; ключ исключён из keyring.",
+      "evidence_url": "https://kadr.local/registry/incidents/INC-2026-01"
+    }
+  ],
+  "signature": {
+    "algo": "ed25519",
+    "key_id": "kadr-registry-revocation-2026",
+    "value": "tBrw4oM8PeXBh45bvmk71LMsd3VnTx22tJGBIiuNCe/nA4m526XTfQKKhhjagm1nm5WgmtPEOGxpNObffdiLCw=="
+  }
+}

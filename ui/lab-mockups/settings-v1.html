@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KADR — Настройки</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0b0a09;
+      --bg-elev: #141210;
+      --surface: #181614;
+      --surface-2: #1d1a18;
+      --line: rgba(255, 244, 230, 0.08);
+      --line-strong: rgba(255, 244, 230, 0.16);
+      --text: #f5f1eb;
+      --muted: #a39c93;
+      --soft: #7f7870;
+      --accent: #d6a35a;
+      --accent-glow: rgba(214, 163, 90, 0.18);
+      --accent-2: #e8c88a;
+      --danger: #d97a6a;
+      --radius: 14px;
+      --transition: 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      background:
+        radial-gradient(ellipse 900px 500px at 15% -10%, rgba(214, 163, 90, 0.12), transparent 70%),
+        radial-gradient(ellipse 700px 500px at 85% 0%, rgba(120, 90, 60, 0.10), transparent 70%),
+        linear-gradient(180deg, #0d0b0a 0%, var(--bg) 40%, #080707 100%);
+      color: var(--text);
+      font-family: 'Manrope', -apple-system, sans-serif;
+      font-size: 15px;
+      line-height: 1.5;
+      letter-spacing: 0.01em;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    /* subtle grain */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.035;
+      mix-blend-mode: overlay;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+
+    .page {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 40px 40px 72px;
+      position: relative;
+    }
+
+    /* Header */
+    .masthead {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 32px;
+      padding: 20px 0 36px;
+      border-bottom: 1px solid var(--line);
+      margin-bottom: 44px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+    .wordmark {
+      font-family: 'Manrope', sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.42em;
+      color: var(--text);
+      text-transform: uppercase;
+      padding-left: 0.42em;
+    }
+    .brand-divider {
+      width: 1px;
+      height: 18px;
+      background: linear-gradient(to bottom, transparent, var(--accent), transparent);
+      opacity: 0.8;
+    }
+    .brand-tag {
+      font-size: 11px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .masthead-meta {
+      text-align: right;
+      font-size: 12px;
+      color: var(--soft);
+      letter-spacing: 0.04em;
+    }
+    .masthead-meta span {
+      color: var(--muted);
+    }
+
+    /* Title block */
+    .title-block {
+      margin-bottom: 40px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 24px;
+      align-items: end;
+    }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 16px;
+    }
+    .eyebrow::before {
+      content: '';
+      width: 28px;
+      height: 1px;
+      background: var(--accent);
+    }
+    h1 {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 56px;
+      line-height: 0.95;
+      font-weight: 500;
+      letter-spacing: -0.01em;
+      margin: 0;
+      color: #f7f3ed;
+    }
+    .title-note {
+      font-size: 13px;
+      color: var(--muted);
+      max-width: 320px;
+      text-align: right;
+      line-height: 1.75;
+      padding-bottom: 6px;
+    }
+
+    /* Layout */
+    .settings-layout {
+      display: grid;
+      grid-template-columns: 260px minmax(0, 1fr);
+      gap: 40px;
+      align-items: start;
+    }
+
+    /* Side nav */
+    .side-nav {
+      position: sticky;
+      top: 24px;
+      padding: 10px 0;
+    }
+    .side-nav-label {
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--soft);
+      margin-bottom: 18px;
+      padding-left: 18px;
+    }
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 13px 18px;
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 14px;
+      border-left: 1px solid transparent;
+      margin-left: -1px;
+      transition: color var(--transition), border-color var(--transition), background-color var(--transition);
+      cursor: default;
+    }
+    .nav-item:hover {
+      color: var(--text);
+      background: rgba(255,255,255,0.015);
+    }
+    .nav-item.active {
+      color: var(--text);
+      border-left-color: var(--accent);
+      background: linear-gradient(90deg, rgba(214,163,90,0.07), transparent 80%);
+    }
+    .nav-item .nav-index {
+      font-size: 10px;
+      color: var(--soft);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.06em;
+      min-width: 18px;
+    }
+    .nav-item.active .nav-index {
+      color: var(--accent);
+    }
+
+    /* Content */
+    .content {
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+      min-width: 0;
+    }
+
+    .section {
+      background: linear-gradient(180deg, rgba(255,255,255,0.018) 0%, rgba(255,255,255,0.008) 100%), var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 28px 30px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.2), 0 18px 50px rgba(0,0,0,0.18);
+    }
+    .section-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 24px;
+      margin-bottom: 24px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--line);
+    }
+    .section-title {
+      font-size: 17px;
+      font-weight: 500;
+      color: var(--text);
+      margin: 0 0 6px 0;
+      letter-spacing: 0.005em;
+    }
+    .section-desc {
+      margin: 0;
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.7;
+      max-width: 460px;
+    }
+    .section-badge {
+      font-size: 10px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--soft);
+      padding: 7px 10px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      white-space: nowrap;
+      background: rgba(0,0,0,0.15);
+    }
+
+    /* Rows */
+    .setting-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 32px;
+      align-items: center;
+      padding: 18px 0;
+      border-bottom: 1px solid rgba(255,244,230,0.05);
+    }
+    .setting-row:last-child {
+      border-bottom: none;
+      padding-bottom: 2px;
+    }
+    .setting-row:first-of-type {
+      padding-top: 2px;
+    }
+    .setting-label {
+      font-size: 14px;
+      color: var(--text);
+      margin-bottom: 4px;
+      font-weight: 450;
+    }
+    .setting-hint {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.65;
+    }
+
+    /* Segmented control */
+    .segmented {
+      display: inline-flex;
+      padding: 3px;
+      background: #100f0e;
+      border: 1px solid var(--line-strong);
+      border-radius: 9px;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+    .segmented button {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 13px;
+      padding: 9px 16px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all var(--transition);
+      white-space: nowrap;
+      min-width: 72px;
+    }
+    .segmented button:hover {
+      color: var(--text);
+    }
+    .segmented button.active {
+      background: #2a2521;
+      color: var(--text);
+      box-shadow: inset 0 0 0 1px rgba(214,163,90,0.22), 0 1px 2px rgba(0,0,0,0.3);
+    }
+
+    /* Toggle */
+    .toggle {
+      position: relative;
+      width: 48px;
+      height: 28px;
+      flex-shrink: 0;
+      display: inline-block;
+    }
+    .toggle input {
+      position: absolute;
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+    .toggle-track {
+      position: absolute;
+      inset: 0;
+      background: #2a2725;
+      border: 1px solid rgba(255,244,230,0.1);
+      border-radius: 28px;
+      transition: all var(--transition);
+      cursor: pointer;
+    }
+    .toggle-track::after {
+      content: '';
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      left: 3px;
+      top: 3px;
+      background: #8a8480;
+      border-radius: 50%;
+      transition: all 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.4);
+    }
+    .toggle input:checked + .toggle-track {
+      background: rgba(214, 163, 90, 0.22);
+      border-color: rgba(214, 163, 90, 0.55);
+    }
+    .toggle input:checked + .toggle-track::after {
+      transform: translateX(20px);
+      background: #e6c17a;
+      box-shadow: 0 0 0 3px rgba(214,163,90,0.1), 0 1px 3px rgba(0,0,0,0.4);
+    }
+    .toggle input:focus-visible + .toggle-track {
+      outline: 2px solid rgba(214,163,90,0.5);
+      outline-offset: 2px;
+    }
+
+    /* Library block */
+    .library-path {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 16px 18px;
+      background: #100f0e;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      margin-bottom: 18px;
+      min-width: 0;
+    }
+    .path-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 9px;
+      background: rgba(214,163,90,0.08);
+      border: 1px solid rgba(214,163,90,0.16);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+    .path-icon svg {
+      width: 18px;
+      height: 18px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.5;
+    }
+    .path-body { min-width: 0; flex: 1; }
+    .path-label {
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--soft);
+      margin-bottom: 4px;
+    }
+    .path-value {
+      font-size: 14px;
+      color: var(--text);
+      font-family: 'Manrope', monospace;
+      letter-spacing: 0.01em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .path-status {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: #9db08a;
+      white-space: nowrap;
+      padding-left: 18px;
+    }
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #8fb07a;
+      box-shadow: 0 0 0 3px rgba(143,176,122,0.12);
+      flex-shrink: 0;
+    }
+
+    .library-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      appearance: none;
+      border: 1px solid var(--line-strong);
+      background: transparent;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 11px 18px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: all var(--transition);
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      letter-spacing: 0.01em;
+    }
+    .btn:hover {
+      background: rgba(255,255,255,0.04);
+      border-color: rgba(255,244,230,0.24);
+    }
+    .btn-primary {
+      background: rgba(214,163,90,0.1);
+      border-color: rgba(214,163,90,0.35);
+      color: #f0deb8;
+    }
+    .btn-primary:hover {
+      background: rgba(214,163,90,0.16);
+      border-color: rgba(214,163,90,0.5);
+    }
+    .btn svg {
+      width: 15px;
+      height: 15px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.5;
+      flex-shrink: 0;
+    }
+    .library-meta {
+      margin-left: auto;
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .library-meta strong {
+      color: #d8d2c9;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* About */
+    .about-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+    .about-card {
+      padding: 18px 18px 16px;
+      background: rgba(0,0,0,0.16);
+      border: 1px solid rgba(255,244,230,0.06);
+      border-radius: 10px;
+      min-width: 0;
+    }
+    .about-card-label {
+      font-size: 10px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--soft);
+      margin-bottom: 10px;
+    }
+    .about-card-value {
+      font-size: 15px;
+      color: var(--text);
+      font-weight: 500;
+      margin-bottom: 5px;
+    }
+    .about-card-note {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.65;
+    }
+    .about-divider {
+      height: 1px;
+      background: var(--line);
+      margin: 0 0 18px 0;
+    }
+    .tmdb-block {
+      display: flex;
+      gap: 16px;
+      align-items: flex-start;
+    }
+    .tmdb-mark {
+      width: 40px;
+      height: 40px;
+      border-radius: 8px;
+      background: #0d2b1f;
+      border: 1px solid rgba(90, 170, 130, 0.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: #7fd4a7;
+      flex-shrink: 0;
+    }
+    .tmdb-text {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.8;
+      max-width: 620px;
+    }
+    .tmdb-text p {
+      margin: 0;
+    }
+    .tmdb-text p + p {
+      margin-top: 6px;
+      color: var(--soft);
+    }
+
+    /* Footer */
+    .page-footer {
+      margin-top: 36px;
+      padding-top: 22px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      gap: 24px;
+      font-size: 11px;
+      color: var(--soft);
+      letter-spacing: 0.04em;
+    }
+    .page-footer .version {
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    @media (max-width: 980px) {
+      .settings-layout {
+        grid-template-columns: 1fr;
+        gap: 20px;
+      }
+      .side-nav {
+        position: static;
+        display: flex;
+        gap: 4px;
+        padding: 0;
+        border-bottom: 1px solid var(--line);
+        overflow-x: auto;
+      }
+      .side-nav-label { display: none; }
+      .nav-item {
+        border-left: 0;
+        border-bottom: 1px solid transparent;
+        margin-left: 0;
+        margin-bottom: -1px;
+        padding: 12px 14px;
+        white-space: nowrap;
+      }
+      .nav-item.active {
+        border-left-color: transparent;
+        border-bottom-color: var(--accent);
+        background: transparent;
+      }
+      .title-block { grid-template-columns: 1fr; }
+      .title-note { text-align: left; max-width: none; }
+    }
+    @media (max-width: 720px) {
+      .page { padding: 24px 20px 48px; }
+      h1 { font-size: 44px; }
+      .masthead { flex-direction: column; align-items: flex-start; }
+      .masthead-meta { text-align: left; }
+      .section { padding: 22px 20px; }
+      .setting-row { grid-template-columns: 1fr; gap: 14px; align-items: flex-start; }
+      .about-grid { grid-template-columns: 1fr; }
+      .library-path { flex-wrap: wrap; }
+      .path-status { margin-left: 0; padding-left: 52px; width: 100%; }
+      .library-meta { margin-left: 0; width: 100%; }
+      .page-footer { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header class="masthead">
+      <div class="brand">
+        <div class="wordmark">KADR</div>
+        <div class="brand-divider"></div>
+        <div class="brand-tag">Личная кинотека</div>
+      </div>
+      <div class="masthead-meta">
+        <span>Локальная библиотека</span> · D:\Фильмы
+      </div>
+    </header>
+
+    <div class="title-block">
+      <div>
+        <div class="eyebrow">Пространство просмотра</div>
+        <h1>Настройки</h1>
+      </div>
+      <p class="title-note">
+        Параметры воспроизведения, языка и вашей локальной коллекции — в одном тихом месте.
+      </p>
+    </div>
+
+    <div class="settings-layout">
+      <nav class="side-nav" aria-label="Разделы настроек">
+        <div class="side-nav-label">Разделы</div>
+        <a class="nav-item active" href="#playback">
+          <span class="nav-index">01</span>
+          <span>Воспроизведение</span>
+        </a>
+        <a class="nav-item" href="#language">
+          <span class="nav-index">02</span>
+          <span>Язык и субтитры</span>
+        </a>
+        <a class="nav-item" href="#library">
+          <span class="nav-index">03</span>
+          <span>Библиотека</span>
+        </a>
+        <a class="nav-item" href="#about">
+          <span class="nav-index">04</span>
+          <span>О приложении</span>
+        </a>
+      </nav>
+
+      <main class="content">
+        <section class="section" id="playback">
+          <div class="section-header">
+            <div>
+              <h2 class="section-title">Воспроизведение</h2>
+              <p class="section-desc">Как KADR продолжает просмотр и в каком качестве показывает вашу коллекцию.</p>
+            </div>
+            <div class="section-badge">Просмотр</div>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <div class="setting-label">Продолжать с места остановки</div>
+              <div class="setting-hint">Открывать фильм с того момента, где вы остановились в прошлый раз.</div>
+            </div>
+            <label class="toggle" aria-label="Продолжать с места остановки">
+              <input type="checkbox" checked>
+              <span class="toggle-track"></span>
+            </label>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <div class="setting-label">Качество воспроизведения</div>
+              <div class="setting-hint">Предпочтительное качество, когда доступно несколько вариантов.</div>
+            </div>
+            <div class="segmented" role="radiogroup" aria-label="Качество">
+              <button type="button">1080p</button>
+              <button type="button" class="active">4K</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="section" id="language">
+          <div class="section-header">
+            <div>
+              <h2 class="section-title">Язык и субтитры</h2>
+              <p class="section-desc">Язык интерфейса и поведение субтитров по умолчанию.</p>
+            </div>
+            <div class="section-badge">Интерфейс</div>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <div class="setting-label">Язык интерфейса</div>
+              <div class="setting-hint">Меняет язык меню, подписей и системных сообщений.</div>
+            </div>
+            <div class="segmented" role="radiogroup" aria-label="Язык">
+              <button type="button" class="active">Русский</button>
+              <button type="button">English</button>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <div class="setting-label">Субтитры</div>
+              <div class="setting-hint">Показывать субтитры автоматически, когда они доступны.</div>
+            </div>
+            <label class="toggle" aria-label="Субтитры">
+              <input type="checkbox" checked>
+              <span class="toggle-track"></span>
+            </label>
+          </div>
+        </section>
+
+        <section class="section" id="library">
+          <div class="section-header">
+            <div>
+              <h2 class="section-title">Библиотека</h2>
+              <p class="section-desc">Папки с фильмами на вашем устройстве. KADR сканирует их локально и собирает коллекцию.</p>
+            </div>
+            <div class="section-badge">Локально</div>
+          </div>
+
+          <div class="library-path">
+            <div class="path-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4.3a1.5 1.5 0 0 1 1.06.44l1.2 1.2c.28.28.66.44 1.06.44h7.38A1.5 1.5 0 0 1 21 9.58v6.92a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 16.5v-9Z"/></svg>
+            </div>
+            <div class="path-body">
+              <div class="path-label">Папка библиотеки</div>
+              <div class="path-value">D:\Фильмы</div>
+            </div>
+            <div class="path-status">
+              <span class="status-dot"></span>
+              <span>Подключена</span>
+            </div>
+          </div>
+
+          <div class="library-actions">
+            <button type="button" class="btn btn-primary">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+              Добавить папку
+            </button>
+            <button type="button" class="btn">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M20 12a8 8 0 0 0-13.66-5.66L4 8.5m0 3.5a8 8 0 0 0 13.66 5.66L20 15.5"/></svg>
+              Сканировать
+            </button>
+            <div class="library-meta">
+              <span>Найдено:</span>
+              <strong>54 файла</strong>
+              <span style="color:#5f5954;">·</span>
+              <strong>54 тайтла</strong>
+            </div>
+          </div>
+        </section>
+
+        <section class="section" id="about">
+          <div class="section-header">
+            <div>
+              <h2 class="section-title">О приложении</h2>
+              <p class="section-desc">KADR — локальный плеер и каталог для вашей личной коллекции фильмов.</p>
+            </div>
+            <div class="section-badge">KADR</div>
+          </div>
+
+          <div class="about-grid">
+            <div class="about-card">
+              <div class="about-card-label">Режим работы</div>
+              <div class="about-card-value">Local-first</div>
+              <div class="about-card-note">Ваша коллекция и настройки остаются на вашем устройстве.</div>
+            </div>
+            <div class="about-card">
+              <div class="about-card-label">Подключение</div>
+              <div class="about-card-value">Локальный API</div>
+              <div class="about-card-note">Приложение работает через локальный сервис без облачной зависимости.</div>
+            </div>
+            <div class="about-card">
+              <div class="about-card-label">Коллекция</div>
+              <div class="about-card-value">54 тайтла</div>
+              <div class="about-card-note">Собрано из папки D:\Фильмы и готово к просмотру.</div>
+            </div>
+          </div>
+
+          <div class="about-divider"></div>
+
+          <div class="tmdb-block">
+            <div class="tmdb-mark" aria-hidden="true">TMDB</div>
+            <div class="tmdb-text">
+              <p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+              <p>Метаданные и постеры могут загружаться из TMDB для оформления вашей локальной библиотеки.</p>
+            </div>
+          </div>
+        </section>
+
+        <footer class="page-footer">
+          <div>KADR сохраняет настройки локально на этом устройстве.</div>
+          <div class="version">Версия 0.1.0</div>
+        </footer>
+      </main>
+    </div>
+  </div>
+</body>
+</html>

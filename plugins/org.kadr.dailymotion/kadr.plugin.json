@@ -1,0 +1,81 @@
+{
+  "schema_version": 1,
+  "id": "org.kadr.dailymotion",
+  "name": "Dailymotion — открытый каталог",
+  "version": "1.0.0",
+  "description": {
+    "ru": "Публичный каталог Dailymotion: поиск через официальный api.dailymotion.com, поток HLS из player/metadata. Ключи не нужны, токен не нужен, DRM нет. Резолвер ua-resolver нормализует metadata в простой JSON, потому что движок KADR декларативен.",
+    "en": "Public Dailymotion catalog: search through the official api.dailymotion.com, HLS stream from player/metadata. No keys, no token, no DRM. The ua-resolver service normalises the metadata into plain JSON because the KADR engine is declarative."
+  },
+  "capabilities": [
+    "catalog",
+    "search",
+    "stream"
+  ],
+  "permissions": {
+    "network": {
+      "hosts": [
+        "api.dailymotion.com",
+        "www.dailymotion.com",
+        "cdndirector.dailymotion.com",
+        "dmcdn.net",
+        "s1.dmcdn.net",
+        "s2.dmcdn.net",
+        "127.0.0.1"
+      ],
+      "local_network": true
+    }
+  },
+  "config": [
+    {
+      "key": "base_url",
+      "type": "url",
+      "label": {
+        "ru": "Адрес локального резолвера ua-resolver",
+        "en": "Local ua-resolver base URL"
+      },
+      "required": true
+    }
+  ],
+  "rows": [
+    {
+      "id": "search",
+      "title": {
+        "ru": "Поиск на Dailymotion",
+        "en": "Search Dailymotion"
+      },
+      "request": {
+        "url": "{base}/search?provider=dailymotion&q={query}",
+        "method": "get",
+        "headers": {
+          "accept": "application/json"
+        },
+        "timeout_ms": 60000
+      },
+      "items_pointer": "/items",
+      "map": {
+        "title": "/title",
+        "url": "/id",
+        "poster": "/poster"
+      }
+    }
+  ],
+  "actions": [
+    {
+      "id": "resolve-hls",
+      "title": {
+        "ru": "Воспроизвести HLS (Dailymotion)",
+        "en": "Play HLS (Dailymotion)"
+      },
+      "request": {
+        "url": "http://127.0.0.1:8790/dm?id={item_id}",
+        "method": "get",
+        "headers": {
+          "accept": "application/json"
+        },
+        "timeout_ms": 60000
+      },
+      "url_pointer": "/url"
+    }
+  ]
+}

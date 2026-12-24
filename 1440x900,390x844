@@ -1,0 +1,719 @@
+[
+ {
+  "vw": 1440,
+  "vh": 900,
+  "docScrollW": 1440,
+  "bodyScrollW": 1440,
+  "overflowX": [],
+  "clipped": [
+   "div.sr-only cw=1 sw=114 \"Экран: Поиск\"",
+   "h1.sr-only cw=1 sw=110 \"Поиск\""
+  ],
+  "smallTargets": 0,
+  "smallTargetsList": [],
+  "brokenImgs": 0,
+  "imgTotal": 7,
+  "smallText": 1,
+  "outside": [],
+  "h1": "Поиск",
+  "dialogs": [
+   "Меню"
+  ],
+  "panes": {
+   ".main-pane": {
+    "sw": 1440,
+    "cw": 1440,
+    "sh": 2359,
+    "ch": 900
+   },
+   ".app-shell": {
+    "sw": 1440,
+    "cw": 1440,
+    "sh": 900,
+    "ch": 900
+   },
+   "#sideDrawer": {
+    "sw": 335,
+    "cw": 335,
+    "sh": 900,
+    "ch": 900
+   }
+  },
+  "name": "home",
+  "errs": []
+ },
+ {
+  "vw": 1440,
+  "vh": 900,
+  "docScrollW": 1440,
+  "bodyScrollW": 1440,
+  "overflowX": [],
+  "clipped": [
+   "div.sr-only cw=1 sw=131 \"Экран: Главная\""
+  ],
+  "smallTargets": 1,
+  "smallTargetsList": [
+   "a.tmdb-credit-mark 44x36 \"TMDB\""
+  ],
+  "brokenImgs": 0,
+  "imgTotal": 35,
+  "smallText": 10,
+  "outside": [],
+  "h1": "Во все тяжкие",
+  "dialogs": [
+   "Меню"
+  ],
+  "panes": {
+   ".main-pane": {
+    "sw": 1440,
+    "cw": 1440,
+    "sh": 3327,
+    "ch": 900
+   },
+   ".home-view": {
+    "sw": 1440,
+    "cw": 1440,
+    "sh": 3327,
+    "ch": 3327
+   },
+   ".app-shell": {
+    "sw": 1440,
+    "cw": 1440,
+    "sh": 900,
+    "ch": 900
+   },
+   "#sideDrawer": {
+    "sw": 335,
+    "cw": 335,
+    "sh": 900,
+    "ch": 900
+   }
+  },
+  "name": "films",
+  "errs": []
+ },
+ {
+  "vw": 1440,
+  "vh": 900,
+  "docScrollW": 1440,
+  "bodyScrollW": 1440,
+  "overflowX": [],
+  "clipped": [
+   "div.sr-only cw=1 sw=129 \"Экран: Фильмы\"",
+   "label.sr-only cw=1 sw=233 \"Название новой коллекции\""
+  ],
+  "smallTargets": 1,
+  "smallTargetsList": [
+   "a.tmdb-credit-mark 44x36 \"TMDB\""
+  ],
+  "brokenImgs": 6,
+  "imgTotal": 36,
+  "smallText": 4,
+  "outside": [],
+  "h1": "Фильмы",
+  "dialogs": [
+   "Меню"
+  ],
+  "panes": {
+   ".main-pane": {
+    "sw": 1440,
+    "cw": 1440,
+    "sh": 3417,
+    "ch": 900
+   },
+   ".app-shell": {
+    "sw": 1440,
+    "cw": 1440,
+    "sh": 900,
+    "ch": 900
+   },
+   ".browse-view": {
+    "sw": 1440,
+    "cw": 1440,
+    "sh": 3417,
+    "ch": 3417
+   },
+   "#sideDrawer": {
+    "sw": 335,
+    "cw": 335,
+    "sh": 900,
+    "ch": 900
+   }
+  },
+  "name": "series",
+  "errs": []
+ },
+ {
+  "vw": 1440,
+  "vh": 900,
+  "docScrollW": 1440,
+  "bodyScrollW": 1440,
+  "overflowX": [],
+  "clipped": [
+   "div.sr-only cw=1 sw=139 \"Экран: Сериалы\""
+  ],
+  "smallTargets": 1,
+  "smallTargetsList": [
+   "a.tmdb-credit-mark 44x36 \"TMDB\""
+  ],
+  "brokenImgs": 0,
+  "imgTotal": 18,
+  "smallText": 4,
+  "outside": [],
+  "h1": "Сериалы",
+  "dialogs": [
+   "Меню"
+  ],
+  "panes": {
+   ".main-pane": {
+    "sw": 1440,
+    "cw": 1440,
+    "sh": 1797,
+    "ch": 900
+   },
+   ".app-shell": {
+    "sw": 1440,
+    "cw": 1440,
+    "sh": 900,
+    "ch": 900
+   },
+   ".browse-view": {
+    "sw": 1440,
+    "cw": 1440,
+    "sh": 1797,
+    "ch": 1797
+   },
+   "#sideDrawer": {
+    "sw": 335,
+    "cw": 335,
+    "sh": 900,
+    "ch": 900
+   }
+  },
+  "name": "mine",
+  "errs": []
+ },
+ {
+  "vw": 1440,
+  "vh": 900,
+  "docScrollW": 1440,
+  "bodyScrollW": 1440,
+  "overflowX": [],
+  "clipped": [
+   "div.sr-only cw=1 sw=114 \"Экран: Поиск\"",
+   "h1.sr-only cw=1 sw=110 \"Поиск\""
+  ],
+  "smallTargets": 0,
+  "smallTargetsList": [],
+  "brokenImgs": 0,
+  "imgTotal": 7,
+  "smallText": 1,
+  "outside": [],
+  "h1": "Поиск",
+  "dialogs": [
+   "Меню"
+  ],
+  "panes": {
+   ".main-pane": {
+    "sw": 1440,
+    "cw": 1440,
+    "sh": 2359,
+    "ch": 900
+   },
+   ".app-shell": {
+    "sw": 1440,
+    "cw": 1440,
+    "sh": 900,
+    "ch": 900
+   },
+   "#sideDrawer": {
+    "sw": 335,
+    "cw": 335,
+    "sh": 900,
+    "ch": 900
+   }
+  },
+  "name": "search",
+  "errs": []
+ },
+ {
+  "vw": 1440,
+  "vh": 900,
+  "docScrollW": 1440,
+  "bodyScrollW": 1440,
+  "overflowX": [],
+  "clipped": [
+   "div.sr-only cw=1 sw=98 \"Экран: Моё\"",
+   "label.sr-only cw=1 sw=233 \"Название новой коллекции\""
+  ],
+  "smallTargets": 1,
+  "smallTargetsList": [
+   "a.tmdb-credit-mark 44x36 \"TMDB\""
+  ],
+  "brokenImgs": 0,
+  "imgTotal": 5,
+  "smallText": 8,
+  "outside": [],
+  "h1": "Моё",
+  "dialogs": [
+   "Меню"
+  ],
+  "panes": {
+   ".main-pane": {
+    "sw": 1440,
+    "cw": 1440,
+    "sh": 1905,
+    "ch": 900
+   },
+   ".app-shell": {
+    "sw": 1440,
+    "cw": 1440,
+    "sh": 900,
+    "ch": 900
+   },
+   "#sideDrawer": {
+    "sw": 335,
+    "cw": 335,
+    "sh": 900,
+    "ch": 900
+   }
+  },
+  "name": "detail",
+  "errs": []
+ },
+ {
+  "vw": 1440,
+  "vh": 900,
+  "docScrollW": 1440,
+  "bodyScrollW": 1440,
+  "overflowX": [],
+  "clipped": [
+   "div.sr-only cw=1 sw=98 \"Экран: Моё\"",
+   "label.sr-only cw=1 sw=233 \"Название новой коллекции\""
+  ],
+  "smallTargets": 1,
+  "smallTargetsList": [
+   "a.tmdb-credit-mark 44x36 \"TMDB\""
+  ],
+  "brokenImgs": 0,
+  "imgTotal": 2,
+  "smallText": 2,
+  "outside": [],
+  "h1": "Моё",
+  "dialogs": [
+   "Меню"
+  ],
+  "panes": {
+   ".main-pane": {
+    "sw": 1440,
+    "cw": 1440,
+    "sh": 1297,
+    "ch": 900
+   },
+   ".app-shell": {
+    "sw": 1440,
+    "cw": 1440,
+    "sh": 900,
+    "ch": 900
+   },
+   "#sideDrawer": {
+    "sw": 335,
+    "cw": 335,
+    "sh": 900,
+    "ch": 900
+   }
+  },
+  "name": "plugins",
+  "errs": []
+ },
+ {
+  "vw": 1440,
+  "vh": 900,
+  "docScrollW": 1440,
+  "bodyScrollW": 1440,
+  "overflowX": [],
+  "clipped": [
+   "div.sr-only cw=1 sw=98 \"Экран: Моё\"",
+   "label.sr-only cw=1 sw=233 \"Название новой коллекции\""
+  ],
+  "smallTargets": 1,
+  "smallTargetsList": [
+   "a.tmdb-credit-mark 44x36 \"TMDB\""
+  ],
+  "brokenImgs": 0,
+  "imgTotal": 0,
+  "smallText": 2,
+  "outside": [],
+  "h1": "Моё",
+  "dialogs": [
+   "Меню"
+  ],
+  "panes": {
+   ".main-pane": {
+    "sw": 1440,
+    "cw": 1440,
+    "sh": 1585,
+    "ch": 900
+   },
+   ".app-shell": {
+    "sw": 1440,
+    "cw": 1440,
+    "sh": 900,
+    "ch": 900
+   },
+   "#sideDrawer": {
+    "sw": 335,
+    "cw": 335,
+    "sh": 900,
+    "ch": 900
+   }
+  },
+  "name": "settings",
+  "errs": []
+ },
+ {
+  "vw": 390,
+  "vh": 844,
+  "docScrollW": 390,
+  "bodyScrollW": 390,
+  "overflowX": [],
+  "clipped": [
+   "div.sr-only cw=1 sw=98 \"Экран: Моё\"",
+   "label.sr-only cw=1 sw=233 \"Название новой коллекции\""
+  ],
+  "smallTargets": 1,
+  "smallTargetsList": [
+   "a.tmdb-credit-mark 44x36 \"TMDB\""
+  ],
+  "brokenImgs": 0,
+  "imgTotal": 5,
+  "smallText": 2,
+  "outside": [],
+  "h1": "Моё",
+  "dialogs": [
+   "Меню"
+  ],
+  "panes": {
+   ".main-pane": {
+    "sw": 390,
+    "cw": 390,
+    "sh": 2194,
+    "ch": 844
+   },
+   ".app-shell": {
+    "sw": 390,
+    "cw": 390,
+    "sh": 844,
+    "ch": 844
+   },
+   "#sideDrawer": {
+    "sw": 309,
+    "cw": 309,
+    "sh": 844,
+    "ch": 844
+   }
+  },
+  "name": "home",
+  "errs": []
+ },
+ {
+  "vw": 390,
+  "vh": 844,
+  "docScrollW": 390,
+  "bodyScrollW": 390,
+  "overflowX": [],
+  "clipped": [
+   "div.sr-only cw=1 sw=114 \"Экран: Поиск\"",
+   "h1.sr-only cw=1 sw=110 \"Поиск\""
+  ],
+  "smallTargets": 0,
+  "smallTargetsList": [],
+  "brokenImgs": 0,
+  "imgTotal": 7,
+  "smallText": 1,
+  "outside": [],
+  "h1": "Поиск",
+  "dialogs": [
+   "Меню"
+  ],
+  "panes": {
+   ".main-pane": {
+    "sw": 390,
+    "cw": 390,
+    "sh": 1024,
+    "ch": 844
+   },
+   ".app-shell": {
+    "sw": 390,
+    "cw": 390,
+    "sh": 844,
+    "ch": 844
+   },
+   "#sideDrawer": {
+    "sw": 309,
+    "cw": 309,
+    "sh": 844,
+    "ch": 844
+   }
+  },
+  "name": "films",
+  "errs": []
+ },
+ {
+  "vw": 390,
+  "vh": 844,
+  "docScrollW": 390,
+  "bodyScrollW": 390,
+  "overflowX": [],
+  "clipped": [
+   "div.sr-only cw=1 sw=114 \"Экран: Поиск\"",
+   "h1.sr-only cw=1 sw=110 \"Поиск\""
+  ],
+  "smallTargets": 0,
+  "smallTargetsList": [],
+  "brokenImgs": 0,
+  "imgTotal": 7,
+  "smallText": 1,
+  "outside": [],
+  "h1": "Поиск",
+  "dialogs": [
+   "Меню"
+  ],
+  "panes": {
+   ".main-pane": {
+    "sw": 390,
+    "cw": 390,
+    "sh": 1024,
+    "ch": 844
+   },
+   ".app-shell": {
+    "sw": 390,
+    "cw": 390,
+    "sh": 844,
+    "ch": 844
+   },
+   "#sideDrawer": {
+    "sw": 309,
+    "cw": 309,
+    "sh": 844,
+    "ch": 844
+   }
+  },
+  "name": "series",
+  "errs": []
+ },
+ {
+  "vw": 390,
+  "vh": 844,
+  "docScrollW": 390,
+  "bodyScrollW": 374,
+  "overflowX": [],
+  "clipped": [],
+  "smallTargets": 0,
+  "smallTargetsList": [],
+  "brokenImgs": 0,
+  "imgTotal": 0,
+  "smallText": 0,
+  "outside": [],
+  "h1": "",
+  "dialogs": [],
+  "panes": {},
+  "name": "mine",
+  "errs": []
+ },
+ {
+  "vw": 390,
+  "vh": 844,
+  "docScrollW": 390,
+  "bodyScrollW": 390,
+  "overflowX": [],
+  "clipped": [
+   "div.sr-only cw=1 sw=129 \"Экран: Фильмы\"",
+   "label.sr-only cw=1 sw=233 \"Название новой коллекции\""
+  ],
+  "smallTargets": 1,
+  "smallTargetsList": [
+   "a.tmdb-credit-mark 44x36 \"TMDB\""
+  ],
+  "brokenImgs": 6,
+  "imgTotal": 36,
+  "smallText": 4,
+  "outside": [],
+  "h1": "Фильмы",
+  "dialogs": [
+   "Меню"
+  ],
+  "panes": {
+   ".main-pane": {
+    "sw": 390,
+    "cw": 390,
+    "sh": 7327,
+    "ch": 844
+   },
+   ".app-shell": {
+    "sw": 390,
+    "cw": 390,
+    "sh": 844,
+    "ch": 844
+   },
+   ".browse-view": {
+    "sw": 390,
+    "cw": 390,
+    "sh": 7327,
+    "ch": 7327
+   },
+   "#sideDrawer": {
+    "sw": 309,
+    "cw": 309,
+    "sh": 844,
+    "ch": 844
+   }
+  },
+  "name": "search",
+  "errs": []
+ },
+ {
+  "vw": 390,
+  "vh": 844,
+  "docScrollW": 390,
+  "bodyScrollW": 390,
+  "overflowX": [],
+  "clipped": [
+   "div.sr-only cw=1 sw=139 \"Экран: Сериалы\""
+  ],
+  "smallTargets": 1,
+  "smallTargetsList": [
+   "a.tmdb-credit-mark 44x36 \"TMDB\""
+  ],
+  "brokenImgs": 0,
+  "imgTotal": 18,
+  "smallText": 4,
+  "outside": [],
+  "h1": "Сериалы",
+  "dialogs": [
+   "Меню"
+  ],
+  "panes": {
+   ".main-pane": {
+    "sw": 390,
+    "cw": 390,
+    "sh": 3726,
+    "ch": 844
+   },
+   ".app-shell": {
+    "sw": 390,
+    "cw": 390,
+    "sh": 844,
+    "ch": 844
+   },
+   ".browse-view": {
+    "sw": 390,
+    "cw": 390,
+    "sh": 3726,
+    "ch": 3726
+   },
+   "#sideDrawer": {
+    "sw": 309,
+    "cw": 309,
+    "sh": 844,
+    "ch": 844
+   }
+  },
+  "name": "detail",
+  "errs": []
+ },
+ {
+  "vw": 390,
+  "vh": 844,
+  "docScrollW": 390,
+  "bodyScrollW": 390,
+  "overflowX": [],
+  "clipped": [
+   "div.sr-only cw=1 sw=136 \"Экран: Плагины\"",
+   "label.sr-only cw=1 sw=94 \"Адрес плагина\""
+  ],
+  "smallTargets": 0,
+  "smallTargetsList": [],
+  "brokenImgs": 0,
+  "imgTotal": 0,
+  "smallText": 18,
+  "outside": [],
+  "h1": "Плагины",
+  "dialogs": [
+   "Меню"
+  ],
+  "panes": {
+   ".main-pane": {
+    "sw": 390,
+    "cw": 390,
+    "sh": 5623,
+    "ch": 844
+   },
+   ".app-shell": {
+    "sw": 390,
+    "cw": 390,
+    "sh": 844,
+    "ch": 844
+   },
+   ".plugins-view": {
+    "sw": 390,
+    "cw": 390,
+    "sh": 5623,
+    "ch": 5623
+   },
+   "#sideDrawer": {
+    "sw": 309,
+    "cw": 309,
+    "sh": 844,
+    "ch": 844
+   }
+  },
+  "name": "plugins",
+  "errs": []
+ },
+ {
+  "vw": 390,
+  "vh": 844,
+  "docScrollW": 390,
+  "bodyScrollW": 390,
+  "overflowX": [],
+  "clipped": [
+   "div.sr-only cw=1 sw=98 \"Экран: Моё\"",
+   "label.sr-only cw=1 sw=233 \"Название новой коллекции\""
+  ],
+  "smallTargets": 1,
+  "smallTargetsList": [
+   "a.tmdb-credit-mark 44x36 \"TMDB\""
+  ],
+  "brokenImgs": 0,
+  "imgTotal": 5,
+  "smallText": 8,
+  "outside": [],
+  "h1": "Моё",
+  "dialogs": [
+   "Меню"
+  ],
+  "panes": {
+   ".main-pane": {
+    "sw": 390,
+    "cw": 390,
+    "sh": 3020,
+    "ch": 844
+   },
+   ".app-shell": {
+    "sw": 390,
+    "cw": 390,
+    "sh": 844,
+    "ch": 844
+   },
+   "#sideDrawer": {
+    "sw": 309,
+    "cw": 309,
+    "sh": 844,
+    "ch": 844
+   }
+  },
+  "name": "settings",
+  "errs": []
+ }
+]

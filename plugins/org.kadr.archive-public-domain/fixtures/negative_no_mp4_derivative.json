@@ -1,0 +1,77 @@
+{
+ "_fixture": {
+  "source": "https://archive.org/metadata/HisNewJobCharlesChaplin-1915",
+  "fetched_at": "2026-12-22T16:43:36Z",
+  "checked": "2026-12-22",
+  "note": "feature_films + licenseurl PDM, но открытого MPEG4-дериватива нет (только Archive BitTorrent/Metadata/Item Tile) → резолв обязан вернуть пусто/NotFound"
+ },
+ "metadata": {
+  "mediatype": "movies",
+  "title": "CUKESIM's New Job! ( Charles Chaplin-1915)",
+  "runtime": "20:33",
+  "sound": "sound",
+  "licenseurl": "http://creativecommons.org/publicdomain/mark/1.0/",
+  "identifier": "HisNewJobCharlesChaplin-1915",
+  "uploader": "marcelobicicletero@yahoo.com.ar",
+  "addeddate": "2012-08-02 21:50:12",
+  "publicdate": "2012-08-02 23:04:20",
+  "curation": "[curator]malware@archive.org[/curator][date]20140326121626[/date][comment]checked for malware[/comment]",
+  "backup_location": "ia903905_10",
+  "ia_orig__runtime": "20 minutes 33 seconds",
+  "color": "color",
+  "collection": [
+   "feature_films_unsorted",
+   "feature_films",
+   "moviesandfilms"
+  ],
+  "collection_added": [
+   "feature_films",
+   "moviesandfilms"
+  ],
+  "filesxml": "Sat Apr 4 7:08:00 UTC 2026"
+ },
+ "files": [
+  {
+   "name": "HisNewJobCharlesChaplin-1915_archive.torrent",
+   "format": "Archive BitTorrent",
+   "size": "1788",
+   "source": "metadata",
+   "md5": "799f6e7eb3f23cb1ef440bef0b548e1d"
+  },
+  {
+   "name": "HisNewJobCharlesChaplin-1915_files.xml",
+   "format": "Metadata",
+   "source": "original",
+   "md5": "93efa539a26d4f0bd91df9c5f2efb97f"
+  },
+  {
+   "name": "HisNewJobCharlesChaplin-1915_meta.sqlite",
+   "format": "Metadata",
+   "size": "9216",
+   "source": "original",
+   "md5": "b2dc6d9d935d02199b5fc297e683faee"
+  },
+  {
+   "name": "HisNewJobCharlesChaplin-1915_meta.xml",
+   "format": "Metadata",
+   "size": "1031",
+   "source": "original",
+   "md5": "273dbfbf72a5ad849e67906530a66a53"
+  },
+  {
+   "name": "HisNewJobCharlesChaplin-1915_reviews.xml",
+   "format": "Metadata",
+   "size": "2714",
+   "source": "original",
+   "md5": "0c6d038ef2df3242181b1285d5c8cd22"
+  },
+  {
+   "name": "__ia_thumb.jpg",
+   "format": "Item Tile",
+   "size": "6080",
+   "source": "original",
+   "md5": "415d359cc7cf25086d246abb1f6fd98b"
+  }
+ ],
+ "files_total": 6
+}

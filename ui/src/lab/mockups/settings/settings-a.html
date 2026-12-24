@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KADR — Настройки / A</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #101113;
+      --bg-elev: #17181b;
+      --bg-elev-2: #1d1f23;
+      --bg-soft: #141518;
+      --line: rgba(255,255,255,0.08);
+      --line-strong: rgba(255,255,255,0.16);
+      --text: #f2eee8;
+      --muted: #a8a49d;
+      --dim: #726f6a;
+      --accent: #d7a86a;
+      --accent-soft: rgba(215,168,106,0.12);
+      --accent-line: rgba(215,168,106,0.28);
+      --green: #8fb58a;
+      --danger: #d07a6a;
+      --radius: 14px;
+      --shadow: 0 1px 2px rgba(0,0,0,0.2), 0 12px 32px rgba(0,0,0,0.28);
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      font-family: "Manrope", system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(ellipse 900px 500px at 15% -10%, rgba(215,168,106,0.10), transparent 60%),
+        radial-gradient(ellipse 700px 500px at 85% 100%, rgba(120,110,100,0.08), transparent 60%),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+    .app {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 28px 28px 48px;
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: 260px minmax(0, 1fr);
+      gap: 28px;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      padding: 10px 0;
+      position: sticky;
+      top: 28px;
+      align-self: start;
+    }
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      padding: 6px 16px 28px;
+      border-bottom: 1px solid var(--line);
+      margin-bottom: 22px;
+    }
+    .brand-mark {
+      font-family: "Instrument Serif", Georgia, serif;
+      font-size: 30px;
+      letter-spacing: 0.08em;
+      color: var(--text);
+    }
+    .brand-sub {
+      font-size: 11px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--dim);
+      font-weight: 600;
+    }
+    .nav-group { margin-bottom: 26px; }
+    .nav-label {
+      padding: 0 16px;
+      margin-bottom: 10px;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--dim);
+    }
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 11px 16px;
+      margin: 2px 0;
+      border-radius: 10px;
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 500;
+      cursor: default;
+      transition: background .18s, color .18s;
+      position: relative;
+    }
+    .nav-item:hover { background: rgba(255,255,255,0.04); color: var(--text); }
+    .nav-item.active {
+      background: var(--accent-soft);
+      color: var(--text);
+    }
+    .nav-item.active::before {
+      content: "";
+      position: absolute;
+      left: 0; top: 18%; bottom: 18%;
+      width: 2px;
+      background: var(--accent);
+      border-radius: 2px;
+    }
+    .nav-icon {
+      width: 18px; height: 18px;
+      flex: 0 0 18px;
+      color: currentColor;
+      opacity: 0.9;
+    }
+    .nav-item.active .nav-icon { color: var(--accent); opacity: 1; }
+
+    .sidebar-foot {
+      margin-top: 36px;
+      padding: 18px 16px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .avatar {
+      width: 36px; height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #5a4a3a, #3a3532);
+      display: grid; place-items: center;
+      font-size: 13px; font-weight: 700; color: #e8dcc8;
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+    .sidebar-foot .name { font-size: 13px; font-weight: 600; color: var(--text); }
+    .sidebar-foot .meta { font-size: 11px; color: var(--dim); margin-top: 2px; }
+
+    /* Main */
+    .main { min-width: 0; }
+    .page-head {
+      padding: 10px 4px 28px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 24px;
+      border-bottom: 1px solid var(--line);
+      margin-bottom: 28px;
+    }
+    .eyebrow {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .eyebrow::before {
+      content: "";
+      width: 18px; height: 1px; background: var(--accent);
+    }
+    h1 {
+      font-family: "Instrument Serif", Georgia, serif;
+      font-size: 46px;
+      line-height: 1.1;
+      font-weight: 400;
+      margin: 0;
+      letter-spacing: -0.01em;
+      color: #f6f2eb;
+    }
+    .page-head .lede {
+      margin: 12px 0 0;
+      font-size: 14px;
+      color: var(--muted);
+      max-width: 560px;
+    }
+    .head-actions { display: flex; gap: 10px; align-items: center; padding-bottom: 6px; }
+    .btn {
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 10px 18px;
+      border-radius: 10px;
+      border: 1px solid var(--line-strong);
+      background: transparent;
+      color: var(--text);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn:hover { background: rgba(255,255,255,0.05); }
+    .btn.primary {
+      background: var(--accent);
+      color: #1a140d;
+      border-color: var(--accent);
+    }
+    .btn.primary:hover { background: #e0b47a; }
+
+    /* Sections */
+    .section {
+      margin-bottom: 28px;
+    }
+    .section-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 14px;
+      padding: 0 2px;
+    }
+    .section-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: 0.01em;
+    }
+    .section-desc {
+      font-size: 12px;
+      color: var(--dim);
+      margin-top: 4px;
+    }
+    .card {
+      background: var(--bg-elev);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    .row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 24px;
+      align-items: center;
+      padding: 18px 22px;
+      min-height: 68px;
+    }
+    .row + .row { border-top: 1px solid var(--line); }
+    .row-label {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 3px;
+    }
+    .row-hint {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.55;
+      max-width: 620px;
+    }
+    .row-control {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      justify-self: end;
+    }
+
+    /* Controls */
+    .toggle {
+      width: 44px; height: 26px;
+      background: #3a3d42;
+      border-radius: 999px;
+      padding: 3px;
+      display: flex;
+      align-items: center;
+      cursor: pointer;
+      transition: background .2s;
+      border: 1px solid rgba(255,255,255,0.06);
+      flex: 0 0 auto;
+    }
+    .toggle.on { background: #b88952; }
+    .toggle span {
+      width: 18px; height: 18px;
+      background: #fff;
+      border-radius: 50%;
+      transition: transform .2s;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.35);
+    }
+    .toggle.on span { transform: translateX(18px); }
+
+    .select {
+      font-family: inherit;
+      font-size: 13px;
+      color: var(--text);
+      background: var(--bg-elev-2);
+      border: 1px solid var(--line-strong);
+      padding: 9px 36px 9px 14px;
+      border-radius: 9px;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' fill='none' stroke='%23a8a49d' stroke-width='1.6'%3E%3Cpath d='m4 5.5 3 3 3-3'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 12px center;
+      min-width: 180px;
+      cursor: pointer;
+    }
+    .select:focus { outline: none; border-color: var(--accent-line); }
+
+    .pill-group { display: flex; gap: 6px; flex-wrap: wrap; }
+    .pill {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      color: var(--muted);
+      background: transparent;
+      cursor: pointer;
+    }
+    .pill.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: var(--accent-line);
+    }
+
+    /* Library paths */
+    .path-list { padding: 6px 0; }
+    .path-item {
+      display: grid;
+      grid-template-columns: auto minmax(0,1fr) auto auto;
+      gap: 14px;
+      align-items: center;
+      padding: 14px 22px;
+    }
+    .path-item + .path-item { border-top: 1px solid var(--line); }
+    .path-icon {
+      width: 38px; height: 38px;
+      border-radius: 10px;
+      background: #232529;
+      border: 1px solid var(--line);
+      display: grid; place-items: center;
+      color: var(--muted);
+    }
+    .path-icon svg { width: 18px; height: 18px; }
+    .path-name { font-size: 14px; font-weight: 600; color: var(--text); }
+    .path-loc { font-size: 12px; color: var(--dim); margin-top: 3px; font-family: ui-monospace, "SFMono-Regular", Consolas, monospace; letter-spacing: -0.01em; }
+    .path-badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: 7px;
+      background: rgba(143,181,138,0.10);
+      color: #a9c9a4;
+      border: 1px solid rgba(143,181,138,0.18);
+      white-space: nowrap;
+    }
+    .path-badge.muted {
+      background: rgba(255,255,255,0.04);
+      color: var(--muted);
+      border-color: var(--line);
+    }
+    .icon-btn {
+      width: 34px; height: 34px;
+      display: grid; place-items: center;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--dim);
+      cursor: pointer;
+    }
+    .icon-btn:hover { background: rgba(255,255,255,0.05); color: var(--text); border-color: var(--line); }
+    .icon-btn svg { width: 16px; height: 16px; }
+    .card-foot {
+      padding: 14px 22px;
+      border-top: 1px solid var(--line);
+      background: rgba(0,0,0,0.12);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .btn-ghost {
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--accent);
+      background: transparent;
+      border: none;
+      padding: 8px 0;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn-ghost:hover { color: #e6bf8a; }
+    .btn-ghost svg { width: 15px; height: 15px; }
+    .foot-note { font-size: 12px; color: var(--dim); }
+
+    /* Preview block */
+    .preview-wrap {
+      display: grid;
+      grid-template-columns: 260px minmax(0,1fr);
+      gap: 0;
+    }
+    .preview-poster {
+      position: relative;
+      min-height: 320px;
+      background: #1a1a1a;
+    }
+    .preview-poster img {
+      position: absolute; inset: 0;
+      width: 100%; height: 100%;
+      object-fit: cover;
+      display: block;
+      filter: saturate(0.72) brightness(0.82) contrast(1.02);
+    }
+    .preview-poster::after {
+      content: "";
+      position: absolute; inset: 0;
+      background: linear-gradient(to right, rgba(23,24,27,0.05), rgba(23,24,27,1) 92%),
+                  linear-gradient(to top, rgba(23,24,27,0.7), transparent 40%);
+    }
+    .preview-badge {
+      position: absolute;
+      left: 16px; bottom: 16px;
+      z-index: 2;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #efe6d8;
+      background: rgba(16,17,19,0.55);
+      border: 1px solid rgba(255,255,255,0.14);
+      padding: 7px 10px;
+      border-radius: 6px;
+      backdrop-filter: blur(6px);
+    }
+    .preview-content {
+      padding: 28px 28px 24px 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-width: 0;
+    }
+    .preview-kicker {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--dim);
+      margin-bottom: 14px;
+    }
+    .preview-title {
+      font-family: "Instrument Serif", Georgia, serif;
+      font-size: 34px;
+      line-height: 1.15;
+      margin: 0 0 8px;
+      color: #f4efe8;
+    }
+    .preview-meta {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 18px;
+    }
+    .preview-meta span { color: var(--accent); }
+    .preview-text {
+      font-size: 13px;
+      line-height: 1.75;
+      color: #bebab6;
+      max-width: 520px;
+      margin: 0;
+    }
+    .preview-chips { display: flex; gap: 8px; margin-top: 22px; flex-wrap: wrap; }
+    .chip {
+      font-size: 11px;
+      font-weight: 600;
+      color: #cfc9c1;
+      padding: 7px 12px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--line);
+    }
+
+    .layout-cols {
+      display: grid;
+      grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+      gap: 28px;
+      align-items: start;
+    }
+
+    .about-card {
+      padding: 22px;
+    }
+    .about-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 10px 0;
+      font-size: 13px;
+    }
+    .about-row + .about-row { border-top: 1px solid var(--line); }
+    .about-key { color: var(--muted); }
+    .about-val { color: var(--text); font-weight: 600; text-align: right; }
+    .about-val.ok { color: #a9c9a4; }
+
+    @media (max-width: 1120px) {
+      .app { grid-template-columns: 1fr; }
+      .sidebar { position: static; }
+      .layout-cols { grid-template-columns: 1fr; }
+      .preview-wrap { grid-template-columns: 200px minmax(0,1fr); }
+    }
+    @media (max-width: 720px) {
+      .app { padding: 18px; gap: 18px; }
+      h1 { font-size: 36px; }
+      .row { grid-template-columns: 1fr; gap: 14px; }
+      .row-control { justify-self: start; }
+      .page-head { flex-direction: column; align-items: flex-start; }
+      .preview-wrap { grid-template-columns: 1fr; }
+      .preview-poster { min-height: 260px; }
+      .preview-poster::after {
+        background: linear-gradient(to top, rgba(23,24,27,1) 5%, rgba(23,24,27,0.1) 55%);
+      }
+      .preview-content { padding: 20px 22px 24px; }
+      .path-item { grid-template-columns: auto minmax(0,1fr) auto; }
+      .path-badge { grid-column: 2; justify-self: start; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">KADR</div>
+        <div class="brand-sub">медиатека</div>
+      </div>
+
+      <div class="nav-group">
+        <div class="nav-label">Приложение</div>
+        <div class="nav-item">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          <span>Библиотека</span>
+        </div>
+        <div class="nav-item active">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M8 17a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM16 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z"/></svg>
+          <span>Настройки</span>
+        </div>
+        <div class="nav-item">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 3v3M12 18v3M4.2 7.2l2.1 1.2M17.7 15.6l2.1 1.2M3 12h3M18 12h3M4.2 16.8l2.1-1.2M17.7 8.4l2.1-1.2"/><circle cx="12" cy="12" r="3.5"/></svg>
+          <span>Сканирование</span>
+        </div>
+      </div>
+
+      <div class="nav-group">
+        <div class="nav-label">Разделы</div>
+        <div class="nav-item active">
+          <span style="width:18px;text-align:center;color:var(--accent);font-size:18px;line-height:1;">·</span>
+          <span>Общие</span>
+        </div>
+        <div class="nav-item">
+          <span style="width:18px;text-align:center;font-size:18px;line-height:1;opacity:.5;">·</span>
+          <span>Воспроизведение</span>
+        </div>
+        <div class="nav-item">
+          <span style="width:18px;text-align:center;font-size:18px;line-height:1;opacity:.5;">·</span>
+          <span>Интерфейс</span>
+        </div>
+        <div class="nav-item">
+          <span style="width:18px;text-align:center;font-size:18px;line-height:1;opacity:.5;">·</span>
+          <span>Уведомления</span>
+        </div>
+      </div>
+
+      <div class="sidebar-foot">
+        <div class="avatar">К</div>
+        <div>
+          <div class="name">Локальный профиль</div>
+          <div class="meta">KADR Desktop · v0.4.2</div>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="page-head">
+        <div>
+          <div class="eyebrow">Настройки</div>
+          <h1>Ваша библиотека,<br>ваши правила.</h1>
+          <p class="lede">Управляйте источниками, порядком сканирования и тем, как KADR показывает вашу коллекцию фильмов и сериалов.</p>
+        </div>
+        <div class="head-actions">
+          <button class="btn">Сбросить</button>
+          <button class="btn primary">Сохранить</button>
+        </div>
+      </header>
+
+      <section class="section">
+        <div class="section-head">
+          <div>
+            <div class="section-title">Источники</div>
+            <div class="section-desc">Папки, из которых KADR собирает фильмы и сериалы.</div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="path-list">
+            <div class="path-item">
+              <div class="path-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6H9l2 2h8.5A1.5 1.5 0 0 1 21 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5v-10Z"/></svg>
+              </div>
+              <div>
+                <div class="path-name">Фильмы</div>
+                <div class="path-loc">D:\Media\Movies</div>
+              </div>
+              <div class="path-badge">1 284 объекта</div>
+              <button class="icon-btn" aria-label="Ещё">
+                <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>
+              </button>
+            </div>
+            <div class="path-item">
+              <div class="path-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6H9l2 2h8.5A1.5 1.5 0 0 1 21 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5v-10Z"/></svg>
+              </div>
+              <div>
+                <div class="path-name">Сериалы</div>
+                <div class="path-loc">D:\Media\Series</div>
+              </div>
+              <div class="path-badge">86 сериалов</div>
+              <button class="icon-btn" aria-label="Ещё">
+                <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>
+              </button>
+            </div>
+            <div class="path-item">
+              <div class="path-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6H9l2 2h8.5A1.5 1.5 0 0 1 21 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5v-10Z"/></svg>
+              </div>
+              <div>
+                <div class="path-name">Архив</div>
+                <div class="path-loc">E:\Archive\Cinema</div>
+              </div>
+              <div class="path-badge muted">Отключена</div>
+              <button class="icon-btn" aria-label="Ещё">
+                <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>
+              </button>
+            </div>
+          </div>
+          <div class="card-foot">
+            <button class="btn-ghost">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 5v14M5 12h14"/></svg>
+              Добавить папку
+            </button>
+            <div class="foot-note">Последнее сканирование: сегодня, 09:24</div>
+          </div>
+        </div>
+      </section>
+
+      <div class="layout-cols">
+        <section class="section">
+          <div class="section-head">
+            <div>
+              <div class="section-title">Сканирование и метаданные</div>
+              <div class="section-desc">Как KADR обновляет библиотеку и подтягивает описания.</div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="row">
+              <div>
+                <div class="row-label">Автоматическое сканирование</div>
+                <div class="row-hint">Проверять папки при запуске приложения и подхватывать новые файлы.</div>
+              </div>
+              <div class="row-control">
+                <div class="toggle on"><span></span></div>
+              </div>
+            </div>
+            <div class="row">
+              <div>
+                <div class="row-label">Следить за изменениями</div>
+                <div class="row-hint">Обновлять библиотеку в фоне, когда файлы в папках меняются.</div>
+              </div>
+              <div class="row-control">
+                <div class="toggle on"><span></span></div>
+              </div>
+            </div>
+            <div class="row">
+              <div>
+                <div class="row-label">Подтягивать метаданные</div>
+                <div class="row-hint">Загружать постеры, описания, рейтинги и жанры для новых элементов.</div>
+              </div>
+              <div class="row-control">
+                <div class="toggle on"><span></span></div>
+              </div>
+            </div>
+            <div class="row">
+              <div>
+                <div class="row-label">Язык метаданных</div>
+                <div class="row-hint">Предпочитаемый язык названий и описаний, если он доступен.</div>
+              </div>
+              <div class="row-control">
+                <select class="select">
+                  <option selected>Русский</option>
+                  <option>English</option>
+                  <option>Українська</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="section">
+          <div class="section-head">
+            <div>
+              <div class="section-title">О системе</div>
+              <div class="section-desc">Состояние приложения и хранилища.</div>
+            </div>
+          </div>
+          <div class="card about-card">
+            <div class="about-row">
+              <span class="about-key">Версия</span>
+              <span class="about-val">0.4.2</span>
+            </div>
+            <div class="about-row">
+              <span class="about-key">База данных</span>
+              <span class="about-val ok">В порядке</span>
+            </div>
+            <div class="about-row">
+              <span class="about-key">Объектов в каталоге</span>
+              <span class="about-val">1 370</span>
+            </div>
+            <div class="about-row">
+              <span class="about-key">Кэш постеров</span>
+              <span class="about-val">2,4 ГБ</span>
+            </div>
+            <div class="about-row">
+              <span class="about-key">Хранилище</span>
+              <span class="about-val">Локально</span>
+            </div>
+            <div style="margin-top: 18px; display:flex; gap:10px;">
+              <button class="btn" style="width:100%;">Очистить кэш</button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <section class="section">
+        <div class="section-head">
+          <div>
+            <div class="section-title">Отображение карточек</div>
+            <div class="section-desc">Небольшая настройка того, как выглядят элементы в каталоге.</div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="preview-wrap">
+            <div class="preview-poster">
+              <img src="https://image.tmdb.org/t/p/w500/fqldf2t8ztc9aiwn3k6mlX3tvRT.jpg" alt="Аркейн">
+              <div class="preview-badge">Предпросмотр</div>
+            </div>
+            <div class="preview-content">
+              <div class="preview-kicker">Пример карточки</div>
+              <h2 class="preview-title">Аркейн</h2>
+              <div class="preview-meta">2021 · Сериал · <span>★ 8.7</span></div>
+              <p class="preview-text">История разворачивается в утопическом краю Пилтовер и жестоком подземном мире Заун и рассказывает о становлении двух легендарных чемпионов Лиги.</p>
+              <div class="preview-chips">
+                <span class="chip">мультфильм</span>
+                <span class="chip">фэнтези</span>
+                <span class="chip">2 сезона</span>
+              </div>
+            </div>
+          </div>
+          <div class="row">
+            <div>
+              <div class="row-label">Плотность сетки</div>
+              <div class="row-hint">Сколько карточек помещается на экран в каталоге.</div>
+            </div>
+            <div class="row-control">
+              <div class="pill-group">
+                <button class="pill">Уютная</button>
+                <button class="pill active">Обычная</button>
+                <button class="pill">Плотная</button>
+              </div>
+            </div>
+          </div>
+          <div class="row">
+            <div>
+              <div class="row-label">Показывать рейтинг на постере</div>
+              <div class="row-hint">Небольшая метка с оценкой в углу карточки.</div>
+            </div>
+            <div class="row-control">
+              <div class="toggle on"><span></span></div>
+            </div>
+          </div>
+          <div class="row">
+            <div>
+              <div class="row-label">Показывать оригинальное название</div>
+              <div class="row-hint">Отображать оригинальное название под русским на странице тайтла.</div>
+            </div>
+            <div class="row-control">
+              <div class="toggle"><span></span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

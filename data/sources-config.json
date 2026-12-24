@@ -1,0 +1,8 @@
+{
+  "base_urls": {
+    "org.kadr.ua-official": "http://127.0.0.1:8790",
+    "org.kadr.dailymotion": "http://127.0.0.1:8790",
+    "org.kadr.vidlink": "http://127.0.0.1:8790",
+    "org.kadr.rutube": "http://127.0.0.1:8790"
+  }
+}

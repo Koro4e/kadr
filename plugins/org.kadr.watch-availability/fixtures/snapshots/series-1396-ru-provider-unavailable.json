@@ -1,0 +1,21 @@
+{
+  "contract": "kadr.availability.v1",
+  "status": "provider_unavailable",
+  "reason": "missing_credential",
+  "tmdb_id": 1396,
+  "media_type": "series",
+  "region": "RU",
+  "language": "ru-RU",
+  "dataset": "tmdb_watch_providers",
+  "fetched_at": null,
+  "attribution": {
+    "provider": "JustWatch",
+    "via": "TMDB",
+    "label": "Данные о доступности: JustWatch / TMDB",
+    "notice": "Watch provider data provided by JustWatch (via TMDB). Not endorsed or certified by TMDB or JustWatch.",
+    "terms_url": "https://www.themoviedb.org/documentation/api/terms-of-use"
+  },
+  "link_policy": "tmdb_watch_page_only",
+  "link": null,
+  "offers": []
+}

@@ -1,0 +1,1270 @@
+/* ==========================================================================
+   KADR · «Афиша и Зал» — оболочка (owner: nx-shell)
+   Зона: «Дымка» (drawer), онбординг (.ob-*), детский чип, индикатор связи,
+   skip-link, скроллбар .main-pane, кнопка меню в шапке на десктопе.
+   Подключается после next/{tokens,base,topbar}.css; старые слои (gallery.css,
+   wave23/*, redesign.css, visual.css, kids.css, settings.css) не правим —
+   перебиваем по специфичности или !important там, где старые правила важные.
+   Никаких тёмных поверхностей на бумажных экранах. Vision недоступен.
+   ========================================================================== */
+
+/* ==========================================================================
+   1. «ДЫМКА» КАК ПРОГРАММА НА БУМАГЕ
+   ========================================================================== */
+
+/* --- Слой-скрим: тёплая тень дома, лёгкая дымка, плавное появление -------- */
+.app-shell .kadr-drawer-layer {
+  --k-dur-2: 280ms;
+  --k-dur-3: 420ms;
+  --k-ease: var(--n-ease-curtain);
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: block;
+  /* по умолчанию невидим и не ловит клики; видимость включает .is-open */
+  visibility: hidden;
+  pointer-events: none;
+  background-color: rgba(23, 20, 15, 0) !important;
+  -webkit-backdrop-filter: blur(0px);
+  backdrop-filter: blur(0px);
+  transition: background-color var(--n-dur-move) var(--n-ease-standard),
+    -webkit-backdrop-filter var(--n-dur-move) var(--n-ease-standard),
+    backdrop-filter var(--n-dur-move) var(--n-ease-standard),
+    visibility 0s linear var(--n-dur-move);
+}
+.app-shell .kadr-drawer-layer.is-open,
+.app-shell .kadr-drawer-layer.is-open.is-pinned {
+  visibility: visible;
+  pointer-events: auto;
+  background-color: rgba(23, 20, 15, 0.42) !important;
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+  transition: background-color var(--n-dur-reveal) var(--n-ease-out),
+    -webkit-backdrop-filter var(--n-dur-reveal) var(--n-ease-out),
+    backdrop-filter var(--n-dur-reveal) var(--n-ease-out),
+    visibility 0s linear 0s;
+}
+/* preview-режим (наведение на край) больше не используется — но если App его
+   включит, это тот же бумажный скрим чуть тише, без прозрачной панели */
+.app-shell .kadr-drawer-layer.is-open.is-preview {
+  background-color: rgba(23, 20, 15, 0.34) !important;
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+}
+
+/* --- Панель: лист бумаги с мягкой тенью, без скруглений ------------------- */
+.app-shell .kadr-drawer-layer .kadr-drawer,
+.app-shell #sideDrawer.kadr-drawer {
+  position: absolute;
+  top: 0;
+  right: auto;
+  bottom: 0;
+  left: 0;
+  width: clamp(300px, 26vw, 380px);
+  max-width: 100vw;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0 0 env(safe-area-inset-bottom, 0px);
+  border: 0;
+  border-right: 1px solid var(--n-rule);
+  border-radius: 0;
+  background-color: var(--n-paper-hi);
+  background-image: none;
+  box-shadow: 28px 0 64px -28px rgba(23, 20, 15, 0.45), 2px 0 8px rgba(23, 20, 15, 0.06);
+  color: var(--n-ink);
+  font-family: var(--n-sans);
+  font-size: 15px;
+  line-height: 1.4;
+  text-align: left;
+  opacity: 1;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--n-rule-strong) transparent;
+  -webkit-font-smoothing: antialiased;
+  transform: translate3d(-102%, 0, 0);
+  will-change: transform;
+  transition: transform var(--k-dur-2) var(--n-ease-curtain);
+}
+.app-shell .kadr-drawer-layer.is-open .kadr-drawer,
+.app-shell .kadr-drawer-layer.is-open #sideDrawer.kadr-drawer {
+  transform: translate3d(0, 0, 0);
+  transition: transform var(--k-dur-3) var(--n-ease-out);
+}
+.app-shell .kadr-drawer-layer .kadr-drawer::-webkit-scrollbar { display: block; width: 8px; height: 8px; }
+.app-shell .kadr-drawer-layer .kadr-drawer::-webkit-scrollbar-track { background: transparent; }
+.app-shell .kadr-drawer-layer .kadr-drawer::-webkit-scrollbar-thumb {
+  background: var(--n-rule-strong);
+  border: 2px solid transparent;
+  border-radius: 2px;
+  background-clip: padding-box;
+}
+
+/* --- Шапка листа: знак KADR + кикер + крестик ------------------------------ */
+.app-shell .kadr-drawer-layer .kadr-drawer .kadr-drawer-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  padding: 22px 16px 20px 28px;
+  border-bottom: 1px solid var(--n-rule);
+}
+.app-shell .kadr-drawer-layer .kadr-drawer .kadr-word {
+  position: relative;
+  display: block;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--n-ink);
+  font-family: var(--n-display);
+  font-weight: 700;
+  font-size: 22px;
+  line-height: 1.3;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  white-space: nowrap;
+}
+.app-shell .kadr-drawer-layer .kadr-drawer .kadr-word span,
+.app-shell .kadr-drawer-layer .kadr-drawer .kadr-word > span {
+  color: var(--n-ink);
+}
+/* кикер после знака: «программа · навигация» (обычный inline-flow, чтобы
+   буквы KADR не разъехались по flex-элементам; при нехватке места переносится) */
+.app-shell .kadr-drawer-layer .kadr-drawer .kadr-word::after {
+  content: "программа · навигация";
+  display: inline-block;
+  margin-left: 12px;
+  padding-left: 12px;
+  border-left: 1px solid var(--n-rule-strong);
+  color: var(--n-ink-faint);
+  font-family: var(--n-mono);
+  font-weight: 500;
+  font-size: 12.5px;
+  line-height: 1.3;
+  letter-spacing: 0.04em;
+  text-transform: none;
+  white-space: nowrap;
+  vertical-align: baseline;
+}
+html[lang="en"] .app-shell .kadr-drawer-layer .kadr-drawer .kadr-word::after { content: "programme · nav"; }
+
+.app-shell .kadr-drawer-layer .kadr-drawer .kadr-drawer-close {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--n-r-1);
+  background: transparent;
+  color: var(--n-ink);
+  opacity: 1;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+  transition: background-color var(--n-dur-fast) var(--n-ease-standard), color var(--n-dur-fast) var(--n-ease-standard);
+}
+.app-shell .kadr-drawer-layer .kadr-drawer .kadr-drawer-close::after { content: none; }
+.app-shell .kadr-drawer-layer .kadr-drawer .kadr-drawer-close:hover { background: rgba(23, 20, 15, 0.08); color: var(--n-ink); }
+.app-shell .kadr-drawer-layer .kadr-drawer .kadr-drawer-close:active { background: rgba(23, 20, 15, 0.14); }
+.app-shell .kadr-drawer-layer .kadr-drawer .kadr-drawer-close:focus-visible {
+  outline: 3px solid var(--n-focus);
+  outline-offset: 2px;
+  border-radius: var(--n-r-1);
+  color: var(--n-ink);
+}
+.app-shell .kadr-drawer-layer .kadr-drawer .kadr-drawer-close svg { width: 20px; height: 20px; stroke-width: 1.7; }
+
+/* --- Рубрика «Навигация» --------------------------------------------------- */
+.app-shell .kadr-drawer-layer .kadr-drawer .kadr-drawer-caption {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 26px 28px 10px;
+  color: var(--n-ink-faint);
+  font-family: var(--n-mono);
+  font-weight: 500;
+  font-size: 12.5px;
+  line-height: 1.4;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.app-shell .kadr-drawer-layer .kadr-drawer .kadr-drawer-caption::before {
+  content: "";
+  width: 18px;
+  height: 2px;
+  background: var(--n-signal);
+}
+
+/* --- Оглавление: [номер] [название] ---------------------------------------- */
+.app-shell .kadr-drawer-layer .kadr-drawer .kadr-drawer-nav {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin: 0;
+  padding: 0 16px;
+}
+.app-shell .kadr-drawer-layer .kadr-drawer .kadr-drawer-nav .kadr-drawer-link {
+  position: relative;
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr);
+  align-items: center;
+  column-gap: 4px;
+  width: 100%;
+  height: 60px;
+  min-height: 60px;
+  margin: 0;
+  padding: 0 14px 0 16px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  background-image: none;
+  color: var(--n-ink);
+  font-family: var(--n-sans);
+  font-weight: 500;
+  font-size: 16px;
+  line-height: 1;
+  text-align: left;
+  text-transform: none;
+  letter-spacing: 0;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+  transform: none;
+  transition: background-color var(--n-dur-fast) var(--n-ease-standard), transform var(--n-dur-move) var(--n-ease-out);
+}
+/* разделитель-волосок между пунктами */
+.app-shell .kadr-drawer-layer .kadr-drawer .kadr-drawer-nav .kadr-drawer-link + .kadr-drawer-link {
+  border-top: 1px solid var(--n-rule);
+}
+.app-shell .kadr-drawer-layer .kadr-drawer .kadr-drawer-nav .kadr-drawer-link:hover {
+  background-color: rgba(23, 20, 15, 0.05);
+  color: var(--n-ink);
+  transform: translateX(4px);
+}
+.app-shell .kadr-drawer-layer .kadr-drawer .kadr-drawer-nav .kadr-drawer-link:active {
+  background-color: rgba(23, 20, 15, 0.09);
+}
+.app-shell .kadr-drawer-layer .kadr-drawer .kadr-drawer-nav .kadr-drawer-link:focus-visible {
+  outline: 3px solid var(--n-focus);
+  outline-offset: -3px;
+  background-color: rgba(23, 20, 15, 0.05);
+  color: var(--n-ink);
+  border-radius: 0;
+}
+.app-shell .kadr-drawer-layer .kadr-drawer .kadr-drawer-nav .kadr-drawer-link .kadr-drawer-no {
+  position: static;
+  display: block;
+  align-self: center;
+  margin: 0;
+  padding: 0;
+  color: var(--n-ink-faint);
+  font-family: var(--n-mono);
+  font-weight: 500;
+  font-size: 13px;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  transform: none;
+  transition: color var(--n-dur-fast) var(--n-ease-standard);
+}
+.app-shell .kadr-drawer-layer .kadr-drawer .kadr-drawer-nav .kadr-drawer-link .kadr-drawer-label {
+  display: block;
+  align-self: center;
+  justify-self: stretch;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  background: none;
+  color: inherit;
+  font-family: var(--n-sans);
+  font-weight: 500;
+  font-size: 21px;
+  line-height: 1.15;
+  letter-spacing: -0.005em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-transform: none;
+  transition: color var(--n-dur-fast) var(--n-ease-standard);
+}
+.app-shell .kadr-drawer-layer .kadr-drawer .kadr-drawer-nav .kadr-drawer-link:hover .kadr-drawer-no { color: var(--n-ink-soft); }
+.app-shell .kadr-drawer-layer .kadr-drawer .kadr-drawer-nav .kadr-drawer-link:hover .kadr-drawer-label { background-size: 0 0; color: var(--n-ink); }
+/* активный hover: номер остаётся сигнальным (перебиваем правило hover выше) */
+.app-shell .kadr-drawer-layer .kadr-drawer .kadr-drawer-nav .kadr-drawer-link.is-active:hover .kadr-drawer-no { color: var(--n-signal); }
+.app-shell .kadr-drawer-layer .kadr-drawer .kadr-drawer-nav .kadr-drawer-link.is-active:hover .kadr-drawer-label { background: none; color: var(--n-ink); }
+
+/* активный пункт: сигнальная риска слева, Unbounded 600, сигнальный номер */
+.app-shell .kadr-drawer-layer .kadr-drawer .kadr-drawer-nav .kadr-drawer-link.is-active {
+  background-color: transparent;
+  color: var(--n-ink);
+}
+.app-shell .kadr-drawer-layer .kadr-drawer .kadr-drawer-nav .kadr-drawer-link.is-active::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 13px;
+  bottom: 13px;
+  width: 3px;
+  height: auto;
+  border: 0;
+  border-radius: 0;
+  background: var(--n-signal);
+  background-image: none;
+  opacity: 1;
+  transition: none;
+}
+.app-shell .kadr-drawer-layer .kadr-drawer .kadr-drawer-nav .kadr-drawer-link.is-active .kadr-drawer-label {
+  font-family: var(--n-display);
+  font-weight: 600;
+  font-size: 19px;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: var(--n-ink);
+  background: none;
+}
+.app-shell .kadr-drawer-layer .kadr-drawer .kadr-drawer-nav .kadr-drawer-link.is-active .kadr-drawer-no { color: var(--n-signal); }
+.app-shell .kadr-drawer-layer .kadr-drawer .kadr-drawer-nav .kadr-drawer-link.is-active:hover {
+  background-color: rgba(23, 20, 15, 0.05);
+  transform: translateX(4px);
+}
+
+/* --- Подвал листа: настройки / пульт / выход из детского ------------------- */
+.app-shell .kadr-drawer-layer .kadr-drawer .kadr-drawer-foot {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: auto 0 0;
+  padding: 12px 16px 18px;
+  border-top: 1px solid var(--n-rule);
+}
+/* мягкий «разрыв» до подвала, если пунктов мало и остаётся воздух */
+.app-shell .kadr-drawer-layer .kadr-drawer .kadr-drawer-nav + .kadr-drawer-foot { margin-top: auto; }
+
+.app-shell .kadr-drawer-layer .kadr-drawer .kadr-drawer-settings {
+  position: relative;
+  display: flex;
+  grid-template-columns: none;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  width: 100%;
+  height: 48px;
+  min-height: 48px;
+  margin: 0;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--n-r-1);
+  background: transparent;
+  color: var(--n-ink-soft);
+  font-family: var(--n-sans);
+  font-weight: 500;
+  font-size: 15px;
+  line-height: 1;
+  letter-spacing: 0;
+  text-align: left;
+  white-space: normal;
+  text-transform: none;
+  cursor: pointer;
+  transform: none;
+  transition: background-color var(--n-dur-fast) var(--n-ease-standard), color var(--n-dur-fast) var(--n-ease-standard);
+}
+.app-shell .kadr-drawer-layer .kadr-drawer .kadr-drawer-settings[hidden] { display: none; }
+.app-shell .kadr-drawer-layer .kadr-drawer .kadr-drawer-settings:hover {
+  background-color: rgba(23, 20, 15, 0.05);
+  color: var(--n-ink);
+  transform: none;
+}
+.app-shell .kadr-drawer-layer .kadr-drawer .kadr-drawer-settings:active { background-color: rgba(23, 20, 15, 0.09); }
+.app-shell .kadr-drawer-layer .kadr-drawer .kadr-drawer-settings:focus-visible {
+  outline: 3px solid var(--n-focus);
+  outline-offset: -3px;
+  background-color: rgba(23, 20, 15, 0.05);
+  color: var(--n-ink);
+  border-radius: var(--n-r-1);
+}
+.app-shell .kadr-drawer-layer .kadr-drawer .kadr-drawer-settings .kadr-drawer-icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--n-ink-soft);
+  opacity: 1;
+  stroke-width: 1.6;
+  transition: color var(--n-dur-fast) var(--n-ease-standard);
+}
+.app-shell .kadr-drawer-layer .kadr-drawer .kadr-drawer-settings:hover .kadr-drawer-icon { color: var(--n-ink); opacity: 1; }
+.app-shell .kadr-drawer-layer .kadr-drawer .kadr-drawer-settings .kadr-drawer-label,
+.app-shell .kadr-drawer-layer .kadr-drawer .kadr-drawer-settings .kadr-drawer-label.kadr-drawer-label {
+  display: inline-block;
+  align-self: center;
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  background: none;
+  color: inherit;
+  font-family: var(--n-sans);
+  font-weight: 500;
+  font-size: 15px;
+  line-height: 1.25;
+  letter-spacing: 0;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  text-transform: none;
+}
+/* выход из детского режима — та же строка, но тоном сигнала-охраны */
+.app-shell .kadr-drawer-layer .kadr-drawer .kadr-drawer-settings.kids-drawer-exit { color: var(--n-ink); }
+.app-shell .kadr-drawer-layer .kadr-drawer .kadr-drawer-settings.kids-drawer-exit .kadr-drawer-icon { color: var(--n-warn); }
+/* «Пульт включён» — тихая зелёная точка справа */
+.app-shell .kadr-drawer-layer .kadr-drawer .kadr-drawer-remote-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin-left: auto;
+  border-radius: 50%;
+  background: var(--n-ok);
+  box-shadow: 0 0 0 3px rgba(63, 107, 74, 0.16);
+}
+
+/* --- Строка состояния: моно + точка ---------------------------------------- */
+.app-shell .kadr-drawer-layer .kadr-drawer .kadr-drawer-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 0;
+  margin: 10px 0 0;
+  padding: 12px 12px 0;
+  border-top: 1px solid var(--n-rule);
+  color: var(--n-ink-faint);
+  font-family: var(--n-mono);
+  font-weight: 500;
+  font-size: 12.5px;
+  line-height: 1.5;
+  letter-spacing: 0.01em;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  text-transform: none;
+}
+.app-shell .kadr-drawer-layer .kadr-drawer .kadr-drawer-status .kadr-drawer-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin-top: 1px;
+  border-radius: 50%;
+  background: var(--n-ok);
+  opacity: 1;
+  box-shadow: none;
+}
+.app-shell .kadr-drawer-layer .kadr-drawer .kadr-drawer-status.is-demo {
+  color: var(--n-ink-soft);
+}
+.app-shell .kadr-drawer-layer .kadr-drawer .kadr-drawer-status.is-demo .kadr-drawer-dot {
+  background: var(--n-warn);
+  box-shadow: 0 0 0 3px rgba(168, 107, 30, 0.16);
+  animation: nx-shell-pulse 2.4s ease-in-out infinite;
+}
+
+/* --- Reduced motion / transparency для «Дымки» ----------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  .app-shell .kadr-drawer-layer,
+  .app-shell .kadr-drawer-layer.is-open,
+  .app-shell .kadr-drawer-layer .kadr-drawer,
+  .app-shell .kadr-drawer-layer .kadr-drawer-link,
+  .app-shell .kadr-drawer-layer .kadr-drawer-close,
+  .app-shell .kadr-drawer-layer .kadr-drawer-settings {
+    transition-duration: 1ms !important;
+    transition-delay: 0s !important;
+  }
+  .app-shell .kadr-drawer-layer .kadr-drawer-status.is-demo .kadr-drawer-dot { animation: none; }
+}
+html.kadr-reduced-motion .app-shell .kadr-drawer-layer,
+html.kadr-reduced-motion .app-shell .kadr-drawer-layer .kadr-drawer,
+html.kadr-reduced-motion .app-shell .kadr-drawer-layer .kadr-drawer-link,
+html.kadr-reduced-motion .app-shell .kadr-drawer-layer .kadr-drawer-close,
+html.kadr-reduced-motion .app-shell .kadr-drawer-layer .kadr-drawer-settings,
+html.kadr-reduced-motion .app-shell .kadr-drawer-layer .kadr-drawer-status.is-demo .kadr-drawer-dot {
+  animation: none !important;
+}
+/* без «дымки»: скрим плотнее и без blur */
+@media (prefers-reduced-transparency: reduce) {
+  .app-shell .kadr-drawer-layer.is-open,
+  .app-shell .kadr-drawer-layer.is-open.is-pinned,
+  .app-shell .kadr-drawer-layer.is-open.is-preview {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    background-color: rgba(23, 20, 15, 0.58) !important;
+  }
+}
+@media (prefers-contrast: more) {
+  .app-shell .kadr-drawer-layer.is-open { background-color: rgba(23, 20, 15, 0.72) !important; }
+  .app-shell .kadr-drawer-layer .kadr-drawer { border-right-color: var(--n-ink); }
+  .app-shell .kadr-drawer-layer .kadr-drawer-link .kadr-drawer-no { color: var(--n-ink-soft); }
+}
+
+/* ==========================================================================
+   2. ОНБОРДИНГ: бумажное приглашение (.ob-*)
+   ========================================================================== */
+.ob-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 400;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  background-color: rgba(23, 20, 15, 0.56) !important;
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+  color: var(--n-ink);
+  font-family: var(--n-sans);
+  font-size: 16px;
+  line-height: 1.55;
+  animation: nx-fade var(--n-dur-move) var(--n-ease-standard) both;
+  -webkit-font-smoothing: antialiased;
+}
+.ob-layer .ob-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(620px, 100%);
+  max-height: calc(100dvh - 48px);
+  margin: auto;
+  padding: 26px 40px 24px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  border: 1px solid var(--n-rule);
+  border-radius: var(--n-r-1);
+  background: var(--n-paper-hi);
+  background-color: var(--n-paper-hi);
+  background-image: none;
+  color: var(--n-ink);
+  font-family: var(--n-sans);
+  font-size: 16px;
+  line-height: 1.55;
+  text-align: left;
+  box-shadow: 0 40px 90px -36px rgba(23, 20, 15, 0.62), 0 12px 28px -16px rgba(23, 20, 15, 0.4);
+  scrollbar-width: thin;
+  scrollbar-color: var(--n-rule-strong) transparent;
+  animation: nx-rise var(--n-dur-reveal) var(--n-ease-out) both;
+}
+.ob-layer .ob-panel::-webkit-scrollbar { width: 8px; }
+.ob-layer .ob-panel::-webkit-scrollbar-thumb { background: var(--n-rule-strong); border-radius: 2px; }
+/* «корешок» билета / язычок конверта: тонкая сигнальная лента по верхнему краю */
+.ob-layer .ob-panel::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 72px;
+  height: 3px;
+  background: var(--n-signal);
+}
+
+.ob-layer .ob-panel .ob-top {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 44px;
+  padding: 0;
+  margin: 0;
+}
+.ob-layer .ob-panel .ob-mark {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--n-ink);
+  font-family: var(--n-display);
+  font-weight: 700;
+  font-size: 22px;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+.ob-layer .ob-panel .ob-mark span { color: var(--n-signal); }
+.ob-layer .ob-panel .ob-close {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  margin: 0 -10px 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--n-r-1);
+  background: transparent;
+  color: var(--n-ink);
+  opacity: 1;
+  cursor: pointer;
+  transition: background-color var(--n-dur-fast) var(--n-ease-standard), color var(--n-dur-fast) var(--n-ease-standard);
+}
+.ob-layer .ob-panel .ob-close:hover { background: rgba(23, 20, 15, 0.08); color: var(--n-ink); }
+.ob-layer .ob-panel .ob-close:active { background: rgba(23, 20, 15, 0.14); }
+.ob-layer .ob-panel .ob-close svg { width: 20px; height: 20px; stroke-width: 1.7; }
+
+.ob-layer .ob-panel .ob-body {
+  flex: none;
+  padding: 40px 0 4px;
+  animation: nx-fade var(--n-dur-move) var(--n-ease-standard) both;
+}
+/* кикер с номером шага: «шаг 01 · первый запуск» */
+.ob-layer .ob-panel .ob-body .ob-kicker {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 18px;
+  padding: 0;
+  color: var(--n-ink-soft);
+  font-family: var(--n-mono);
+  font-weight: 500;
+  font-size: 12.5px;
+  line-height: 1.4;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  counter-reset: ob-step;
+}
+.ob-layer .ob-panel .ob-body .ob-kicker::before {
+  content: "";
+  width: 22px;
+  height: 2px;
+  background: var(--n-signal);
+}
+.ob-layer .ob-panel .ob-body .ob-title {
+  margin: 0 0 18px;
+  padding: 0;
+  max-width: 15ch;
+  color: var(--n-ink);
+  font-family: var(--n-display);
+  font-weight: 600;
+  font-size: clamp(28px, 1.6vw + 16px, 40px);
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  font-optical-sizing: auto;
+  text-transform: none;
+}
+.ob-layer .ob-panel .ob-body .ob-text {
+  margin: 0;
+  max-width: 48ch;
+  color: var(--n-ink-soft);
+  font-family: var(--n-sans);
+  font-weight: 400;
+  font-size: 16px;
+  line-height: 1.62;
+  letter-spacing: 0;
+  text-wrap: pretty;
+}
+
+/* Кнопки: та же пара, что .nx-btn (чернила / сигнал на hover) */
+.ob-layer .ob-panel .ob-actions {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 28px 0 0;
+  padding: 0;
+}
+.ob-layer .ob-panel .ob-actions .btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: auto;
+  min-height: 48px;
+  padding: 0 22px;
+  border: 1px solid transparent;
+  border-radius: var(--n-r-1);
+  font-family: var(--n-sans);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.005em;
+  text-transform: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--n-dur-fast) var(--n-ease-standard), color var(--n-dur-fast) var(--n-ease-standard),
+    border-color var(--n-dur-fast) var(--n-ease-standard), transform var(--n-dur-tick) var(--n-ease-standard),
+    box-shadow var(--n-dur-fast) var(--n-ease-standard);
+}
+.ob-layer .ob-panel .ob-actions .btn:active { transform: translateY(1px); }
+/* gallery.css красит .btn/.btn-primary/.btn-ghost через !important — перебиваем
+   повышенной специфичностью (.ob-layer .ob-panel .ob-actions ...) + !important */
+.ob-layer .ob-panel .ob-actions .btn {
+  gap: 10px !important;
+  height: auto !important;
+  min-height: 48px !important;
+  padding: 0 22px !important;
+  border: 1px solid transparent !important;
+  border-radius: var(--n-r-1) !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+  font-family: var(--n-sans) !important;
+  font-size: 15px !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
+  letter-spacing: 0.005em !important;
+  text-transform: none !important;
+}
+.ob-layer .ob-panel .ob-actions .btn svg {
+  flex: none;
+  width: 18px !important;
+  height: 18px !important;
+  stroke-width: 2;
+}
+.ob-layer .ob-panel .ob-actions .btn-primary {
+  background: var(--n-ink) !important;
+  border-color: var(--n-ink) !important;
+  color: var(--n-paper-hi) !important;
+  box-shadow: none !important;
+}
+.ob-layer .ob-panel .ob-actions .btn-primary:hover {
+  background: var(--n-signal) !important;
+  border-color: var(--n-signal) !important;
+  color: #fff !important;
+  box-shadow: none !important;
+  transform: none;
+}
+.ob-layer .ob-panel .ob-actions .btn-primary:active { transform: translateY(1px); }
+.ob-layer .ob-panel .ob-actions .btn-ghost {
+  background: transparent !important;
+  border-color: var(--n-ink) !important;
+  color: var(--n-ink) !important;
+  box-shadow: none !important;
+}
+.ob-layer .ob-panel .ob-actions .btn-ghost:hover {
+  background: var(--n-ink) !important;
+  border-color: var(--n-ink) !important;
+  color: var(--n-paper-hi) !important;
+  box-shadow: none !important;
+}
+.ob-layer .ob-panel .ob-actions .btn:focus-visible,
+.ob-layer .ob-panel .ob-actions .btn-primary:focus-visible,
+.ob-layer .ob-panel .ob-actions .btn-ghost:focus-visible {
+  outline: 3px solid var(--n-focus) !important;
+  outline-offset: 3px !important;
+  box-shadow: none !important;
+  border-radius: var(--n-r-1);
+}
+
+/* Подвал карточки: назад · точки шагов · счётчик · пропустить */
+.ob-layer .ob-panel .ob-foot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 56px;
+  margin: 26px 0 0;
+  padding: 14px 0 0;
+  border-top: 1px solid var(--n-rule);
+}
+.ob-layer .ob-panel .ob-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 10px;
+  margin: 0 -10px 0 0;
+  border: 0;
+  border-radius: var(--n-r-1);
+  background: transparent;
+  color: var(--n-ink-soft);
+  font-family: var(--n-sans);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.005em;
+  cursor: pointer;
+  transition: color var(--n-dur-fast) var(--n-ease-standard), background-color var(--n-dur-fast) var(--n-ease-standard);
+}
+.ob-layer .ob-panel .ob-link:hover { color: var(--n-ink); background: rgba(23, 20, 15, 0.06); }
+.ob-layer .ob-panel .ob-link.ob-skip { margin-left: auto; margin-right: -10px; color: var(--n-ink-soft); }
+.ob-layer .ob-panel .ob-link.ob-skip:hover { color: var(--n-ink); }
+.ob-layer .ob-panel .ob-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  margin: 0;
+}
+/* шаг-точка: пройденные — чернила, текущий — сигнал и длиннее */
+.ob-layer .ob-panel .ob-dots i {
+  display: block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--n-rule-strong);
+  opacity: 1;
+  transform: none;
+  transition: width var(--n-dur-move) var(--n-ease-out), background-color var(--n-dur-move) var(--n-ease-out);
+}
+.ob-layer .ob-panel .ob-dots i.is-on {
+  width: 24px;
+  border-radius: var(--n-r-pill);
+  background: var(--n-signal);
+  transform: none;
+}
+.ob-layer .ob-panel .ob-count {
+  color: var(--n-ink-soft);
+  font-family: var(--n-mono);
+  font-weight: 500;
+  font-size: 12.5px;
+  line-height: 1;
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.ob-layer .ob-panel :focus-visible {
+  outline: 3px solid var(--n-focus);
+  outline-offset: 3px;
+  border-radius: var(--n-r-1);
+  box-shadow: none;
+}
+.ob-layer .ob-panel.ob-panel:focus-visible { outline: none; box-shadow: 0 40px 90px -36px rgba(23, 20, 15, 0.62); }
+
+/* очень узкий экран (320): у панели 300px мало места заголовку — уплотняем поля */
+@media (max-width: 360px) {
+  .app-shell .kadr-drawer-layer .kadr-drawer .kadr-drawer-head { padding: 20px 10px 18px 20px; column-gap: 8px; }
+  .app-shell .kadr-drawer-layer .kadr-drawer .kadr-word { font-size: 20px; column-gap: 8px; }
+  .app-shell .kadr-drawer-layer .kadr-drawer .kadr-word::after { padding-left: 8px; letter-spacing: 0.02em; }
+  .app-shell .kadr-drawer-layer .kadr-drawer .kadr-drawer-caption { padding: 22px 20px 8px; }
+  .app-shell .kadr-drawer-layer .kadr-drawer .kadr-drawer-nav { padding: 0 10px; }
+  .app-shell .kadr-drawer-layer .kadr-drawer .kadr-drawer-foot { padding: 12px 10px 16px; }
+}
+
+@keyframes nx-shell-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ob-layer, .ob-layer .ob-panel, .ob-layer .ob-panel .ob-body, .ob-layer .ob-panel .ob-dots i { animation: none !important; transition: none !important; }
+}
+html.kadr-reduced-motion .ob-layer,
+html.kadr-reduced-motion .ob-layer .ob-panel,
+html.kadr-reduced-motion .ob-layer .ob-panel .ob-body,
+html.kadr-reduced-motion .ob-layer .ob-panel .ob-dots i { animation: none !important; transition: none !important; }
+@media (prefers-reduced-transparency: reduce) {
+  .ob-layer { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; background-color: rgba(23, 20, 15, 0.68) !important; }
+  .ob-layer .ob-panel { background-color: var(--n-paper-hi) !important; }
+}
+@media (prefers-contrast: more) {
+  .ob-layer { background-color: rgba(23, 20, 15, 0.8) !important; }
+  .ob-layer .ob-panel { border-color: var(--n-ink); }
+  .ob-layer .ob-panel .ob-body .ob-text { color: var(--n-ink); }
+  .ob-layer .ob-panel .ob-actions .btn-ghost { border-color: var(--n-ink); }
+  .ob-layer .ob-panel .ob-dots i { background: var(--n-ink-soft); }
+  .ob-layer .ob-panel .ob-dots i.is-on { background: var(--n-signal); }
+  .ob-layer .ob-panel .ob-link, .ob-layer .ob-panel .ob-count { color: var(--n-ink); }
+}
+@media (max-width: 600px) {
+  .ob-layer { padding: 16px; align-items: center; }
+  .ob-layer .ob-panel { padding: 20px 24px 18px; max-height: calc(100dvh - 32px); }
+  .ob-layer .ob-panel .ob-body { padding-top: 30px; }
+  .ob-layer .ob-panel .ob-body .ob-title { font-size: clamp(28px, 7.4vw, 34px); }
+  .ob-layer .ob-panel .ob-actions { gap: 8px; margin-top: 24px; }
+  .ob-layer .ob-panel .ob-actions .btn { flex: 1 1 100%; }
+  .ob-layer .ob-panel .ob-foot { flex-wrap: wrap; gap: 6px 12px; }
+}
+@media (max-width: 360px) {
+  .ob-layer { padding: 10px; }
+  .ob-layer .ob-panel { padding: 18px 18px 14px; max-height: calc(100dvh - 20px); }
+  .ob-layer .ob-panel .ob-body { padding-top: 24px; }
+  .ob-layer .ob-panel .ob-body .ob-title { font-size: 27px; }
+  .ob-layer .ob-panel .ob-body .ob-text { font-size: 15px; }
+  .ob-layer .ob-panel .ob-actions .btn { padding: 0 16px; }
+}
+
+/* ==========================================================================
+   3. МЕЛОЧИ ОБОЛОЧКИ
+   ========================================================================== */
+
+/* --- Чип «Детский режим»: бумажная марка с рамкой, ПОД шапкой по z, справа --- */
+.app-shell .kids-badge {
+  position: fixed;
+  top: calc(72px + 10px);
+  right: var(--n-gutter);
+  bottom: auto;
+  left: auto;
+  z-index: 50; /* ниже .nx-top (70), «Дымки» (200) и онбординга (400) */
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  min-height: 32px;
+  max-width: calc(100vw - 32px);
+  margin: 0;
+  padding: 0 12px 0 10px;
+  border: 1px solid var(--n-rule-strong);
+  border-radius: var(--n-r-1);
+  background: var(--n-paper-hi);
+  background-color: var(--n-paper-hi);
+  color: var(--n-ink);
+  font-family: var(--n-sans);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.005em;
+  text-transform: none;
+  white-space: nowrap;
+  box-shadow: 0 8px 18px -12px rgba(23, 20, 15, 0.45);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  pointer-events: none; /* это status, не кнопка */
+  transform: none;
+  transition: opacity var(--n-dur-fast) var(--n-ease-standard);
+}
+.app-shell .kids-badge svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--n-warn);
+  opacity: 1;
+  stroke-width: 1.8;
+}
+/* пока открыта «Дымка» или онбординг — марка уходит, чтобы не спорить с листом */
+html:has(.kadr-drawer-layer.is-open) .app-shell .kids-badge,
+html:has(.ob-layer) .app-shell .kids-badge { opacity: 0; visibility: hidden; }
+@media (prefers-reduced-transparency: reduce) {
+  .app-shell .kids-badge { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; background-color: var(--n-paper-hi) !important; border-color: var(--n-rule-strong) !important; color: var(--n-ink) !important; }
+}
+@media (max-width: 880px) {
+  .app-shell .kids-badge { top: calc(64px + 10px); right: var(--n-gutter); }
+}
+@media (forced-colors: active) {
+  .app-shell .kids-badge { border: 1px solid CanvasText; background-color: Canvas; color: CanvasText; }
+}
+
+/* --- Индикатор связи: тихий чип внизу слева, не поверх шапки ---------------- */
+.app-shell .kadr-conn,
+.app-shell .kadr-conn.is-local,
+.app-shell .kadr-conn.is-down {
+  position: fixed;
+  top: auto;
+  right: auto;
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  left: clamp(16px, 2vw, 28px);
+  z-index: 40; /* ниже .nx-top (70) и «Дымки» (200) */
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 8px;
+  width: auto;
+  height: auto;
+  min-width: 0;
+  min-height: 32px;
+  max-width: calc(100vw - 32px);
+  margin: 0;
+  padding: 6px 12px 6px 10px;
+  border: 1px solid var(--n-rule);
+  border-radius: var(--n-r-1);
+  background: var(--n-paper-hi);
+  background-color: var(--n-paper-hi);
+  color: var(--n-ink-soft);
+  font-family: var(--n-mono);
+  font-weight: 500;
+  font-size: 12.5px;
+  line-height: 1.35;
+  letter-spacing: 0;
+  white-space: nowrap;
+  text-shadow: none;
+  box-shadow: 0 8px 18px -12px rgba(23, 20, 15, 0.4);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  overflow: visible;
+  opacity: 1;
+  pointer-events: none;
+}
+.app-shell .kadr-conn .kadr-conn-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--n-ink-faint);
+  box-shadow: none;
+}
+.app-shell .kadr-conn.is-local .kadr-conn-dot { background: var(--n-ok); box-shadow: 0 0 0 3px rgba(63, 107, 74, 0.14); }
+.app-shell .kadr-conn .kadr-conn-text {
+  min-width: 0;
+  overflow: visible;
+  overflow-wrap: normal;
+  text-overflow: clip;
+  white-space: nowrap;
+  color: inherit;
+}
+.app-shell .kadr-conn .kadr-conn-prefix {
+  display: inline;
+  color: var(--n-ink-faint);
+  font-weight: 500;
+}
+/* нет связи: сигнальная точка, текст чернилами, кнопка «Повторить» ≥44px */
+.app-shell .kadr-conn.is-down {
+  gap: 10px;
+  min-height: 48px;
+  padding: 2px 2px 2px 12px;
+  border-color: var(--n-rule-strong);
+  border-left: 3px solid var(--n-signal);
+  color: var(--n-ink);
+  pointer-events: auto;
+}
+.app-shell .kadr-conn.is-down .kadr-conn-dot {
+  background: var(--n-signal);
+  box-shadow: 0 0 0 3px rgba(216, 67, 43, 0.18);
+  animation: nx-shell-pulse 1.8s ease-in-out infinite;
+}
+.app-shell .kadr-conn.is-down .kadr-conn-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.app-shell .kadr-conn .kadr-conn-retry,
+.app-shell .kadr-conn-retry {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  height: 44px;
+  margin: 0;
+  padding: 0 16px;
+  border: 1px solid var(--n-ink);
+  border-radius: var(--n-r-1);
+  background: transparent;
+  color: var(--n-ink);
+  font-family: var(--n-sans);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.005em;
+  text-transform: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--n-dur-fast) var(--n-ease-standard), color var(--n-dur-fast) var(--n-ease-standard), border-color var(--n-dur-fast) var(--n-ease-standard);
+}
+.app-shell .kadr-conn .kadr-conn-retry:hover { background: var(--n-signal); border-color: var(--n-signal); color: #fff; }
+.app-shell .kadr-conn .kadr-conn-retry:active { background: var(--n-ink); border-color: var(--n-ink); color: var(--n-paper-hi); }
+.app-shell .kadr-conn .kadr-conn-retry:focus-visible { outline: 3px solid var(--n-focus); outline-offset: 2px; }
+/* при открытой «Дымке» и в онбординге чип не нужен — статус есть на листе */
+html:has(.ob-layer) .app-shell .kadr-conn { opacity: 0; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) {
+  .app-shell .kadr-conn, .app-shell .kadr-conn-retry { transition: none; }
+  .app-shell .kadr-conn.is-down .kadr-conn-dot { animation: none; }
+}
+html.kadr-reduced-motion .app-shell .kadr-conn,
+html.kadr-reduced-motion .app-shell .kadr-conn-retry,
+html.kadr-reduced-motion .app-shell .kadr-conn.is-down .kadr-conn-dot { animation: none !important; transition: none !important; }
+@media (prefers-reduced-transparency: reduce) {
+  .app-shell .kadr-conn,
+  .app-shell .kadr-conn.is-local,
+  .app-shell .kadr-conn.is-down {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    background: var(--n-paper-hi) !important;
+    background-color: var(--n-paper-hi) !important;
+    border-color: var(--n-rule-strong) !important;
+    color: var(--n-ink) !important;
+  }
+  .app-shell .kadr-conn.is-down { border-left: 3px solid var(--n-signal) !important; }
+  .app-shell .kadr-conn.is-local .kadr-conn-prefix { color: var(--n-ink-soft) !important; }
+}
+@media (prefers-contrast: more) {
+  .app-shell .kadr-conn, .app-shell .kadr-conn.is-local, .app-shell .kadr-conn.is-down { border-color: var(--n-ink); color: var(--n-ink); }
+  .app-shell .kadr-conn .kadr-conn-prefix { color: var(--n-ink-soft); }
+}
+@media (max-width: 480px) {
+  .app-shell .kadr-conn,
+  .app-shell .kadr-conn.is-local,
+  .app-shell .kadr-conn.is-down { bottom: calc(10px + env(safe-area-inset-bottom, 0px)); left: 12px; max-width: calc(100vw - 24px); }
+}
+
+/* --- Skip-link: видимая плашка при фокусе поверх шапки --------------------- */
+.app-shell .my-skip,
+.my-skip {
+  position: fixed;
+  top: 12px;
+  right: auto;
+  bottom: auto;
+  left: 16px;
+  z-index: 300; /* поверх .nx-top (70) и «Дымки» (200) */
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 48px;
+  min-height: 48px;
+  max-width: calc(100vw - 24px);
+  margin: 0;
+  padding: 0 22px 0 24px;
+  border: 0;
+  border-radius: var(--n-r-1);
+  background: var(--n-ink);
+  color: var(--n-paper-hi);
+  font-family: var(--n-display);
+  font-weight: 600;
+  font-size: 14px;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  text-transform: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  box-shadow: 0 16px 32px -14px rgba(23, 20, 15, 0.6);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(calc(-100% - 24px));
+  transition: transform var(--n-dur-move) var(--n-ease-out), opacity var(--n-dur-fast) var(--n-ease-standard), visibility 0s linear var(--n-dur-move);
+}
+.app-shell .my-skip::before,
+.my-skip::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 4px;
+  background: var(--n-signal);
+}
+.app-shell .my-skip[tabindex="0"],
+.app-shell .my-skip:focus,
+.app-shell .my-skip:focus-visible,
+.my-skip[tabindex="0"] {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: none;
+  transition: transform var(--n-dur-move) var(--n-ease-out), opacity var(--n-dur-fast) var(--n-ease-standard), visibility 0s linear 0s;
+}
+.app-shell .my-skip:focus-visible {
+  outline: 3px solid var(--n-signal);
+  outline-offset: 3px;
+  border-radius: var(--n-r-1);
+  box-shadow: 0 16px 32px -14px rgba(23, 20, 15, 0.6);
+}
+.app-shell .my-skip:hover { background: var(--n-ink); color: var(--n-paper-hi); }
+@media (prefers-reduced-motion: reduce) {
+  .app-shell .my-skip, .my-skip { transition: none !important; }
+}
+html.kadr-reduced-motion .app-shell .my-skip { transition: none !important; }
+@media (prefers-contrast: more) {
+  .app-shell .my-skip[tabindex="0"], .app-shell .my-skip:focus-visible { background: var(--n-ink); color: #fff; border: 1px solid var(--n-paper-hi); }
+}
+@media (max-width: 480px) {
+  .app-shell .my-skip, .my-skip { left: 12px; padding: 0 16px 0 18px; font-size: 13px; }
+}
+
+/* ==========================================================================
+   4. ДОКУМЕНТ, СКРОЛЛБАР .main-pane, КНОПКА МЕНЮ В ШАПКЕ
+   ========================================================================== */
+
+/* Бумага — документу (base.css красит body в --n-bg; gallery.css — в тёмный --ink).
+   Тёмный body только если html явно в зале (плеер). */
+:root,
+html,
+html[data-surface="paper"] {
+  background: var(--n-paper);
+  background-color: var(--n-paper);
+  color-scheme: light;
+}
+/* зал: html может получить data-surface="hall" от App/main; тогда только тёмный документ.
+   (index.css красит :root в #08080a, а Vite может отдать его отдельным <style data-vite-dev-id>.) */
+html[data-surface="hall"] {
+  background: var(--n-hall);
+  background-color: var(--n-hall);
+  color-scheme: dark;
+}
+html body,
+body {
+  background: var(--n-paper);
+  background-color: var(--n-paper);
+  color: var(--n-ink);
+}
+html[data-surface="hall"] body { background-color: var(--n-hall); color: var(--n-on-hall); }
+
+/* .main-pane — прозрачный контейнер поверх бумаги body; на hall-экранах
+   (главная/деталка) собственный фон задаёт вьюха, shell.css main не красит. */
+.main-pane {
+  background: transparent;
+  background-color: transparent;
+  scrollbar-width: thin;
+  scrollbar-color: var(--n-rule-strong) transparent;
+  overscroll-behavior: contain;
+}
+.main-pane::-webkit-scrollbar,
+.app-shell .main-pane::-webkit-scrollbar,
+.app-shell .main-pane.home-pane::-webkit-scrollbar {
+  display: block;
+  width: 10px;
+  height: 10px;
+  background: transparent;
+}
+.app-shell .main-pane.home-pane {
+  scrollbar-width: thin;
+  scrollbar-color: var(--n-rule-strong) transparent;
+}
+.main-pane::-webkit-scrollbar-track { background: transparent; }
+.main-pane::-webkit-scrollbar-thumb,
+.main-pane.home-pane::-webkit-scrollbar-thumb,
+.app-shell .main-pane::-webkit-scrollbar-thumb {
+  background: var(--n-rule-strong);
+  background-color: var(--n-rule-strong);
+  border: 3px solid transparent;
+  border-radius: 2px;
+  background-clip: padding-box;
+}
+.main-pane::-webkit-scrollbar-thumb:hover,
+.app-shell .main-pane::-webkit-scrollbar-thumb:hover {
+  background: var(--n-ink-faint);
+  background-color: var(--n-ink-faint);
+  border: 3px solid transparent;
+  background-clip: padding-box;
+}
+.main-pane::-webkit-scrollbar-corner { background: transparent; }
+/* на тёмном герое/в зале ползунок светлее, чтобы читаться на угле */
+.main-pane:has([data-surface="hall"]) { scrollbar-color: var(--n-rule-dark) transparent; }
+
+/* Шапка: на десктопе кнопка «Меню» тоже видна и стоит между Поиском и Настройками
+   (порядок задан в NxTopbar.tsx: Поиск, Меню, Настройки). */
+@media (min-width: 881px) {
+  .nx-top .nx-top__tools { gap: 4px; }
+  .nx-top .nx-top__icon--menu { display: grid; }
+}
+@media (max-width: 480px) {
+  .app-shell .kadr-conn .kadr-conn-retry { padding: 0 12px; }
+}

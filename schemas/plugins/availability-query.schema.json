@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kadr.local/schemas/plugins/availability-query.schema.json",
+  "title": "KADR watch-availability query (kadr.availability.v1)",
+  "description": "Вход провайдера доступности (kind=availability, capability=availability.query). Регион приходит ТОЛЬКО из настроек пользователя; провайдер не определяет гео и не обходит гео-ограничения. tmdb_id=null означает «тайтл ещё не сопоставлен с TMDB» — провайдер обязан ответить not_matched без сетевого вызова.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["contract", "tmdb_id", "media_type", "region"],
+  "properties": {
+    "contract": { "const": "kadr.availability.v1" },
+    "query_id": { "type": "string", "minLength": 1, "maxLength": 64 },
+    "tmdb_id": { "type": ["integer", "null"], "minimum": 1, "maximum": 2147483647 },
+    "media_type": { "enum": ["movie", "series"] },
+    "region": {
+      "type": "string",
+      "pattern": "^[A-Z]{2}$",
+      "description": "ISO 3166-1 alpha-2 из настроек пользователя (settings.watch_region). Не вычисляется по IP, не подменяется VPN/прокси."
+    },
+    "language": { "type": "string", "pattern": "^[a-z]{2}-[A-Z]{2}$", "default": "ru-RU" }
+  }
+}

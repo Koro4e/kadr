@@ -1,0 +1,239 @@
+{
+  "captured_at_utc": "2026-12-22T16:06:28+00:00",
+  "source": "read-only GET to the local dev KADR API (sc serve, port 8793) on this workstation",
+  "note": "Live network harvest through KADR metadata provider (TMDB watch/providers). Only availability data; no media URLs.",
+  "cases": [
+    {
+      "name": "breaking-bad-1396-ru",
+      "endpoint": "GET /api/.../api/titles/local-title:6733d5f6c52cf890/watch-providers?region=RU",
+      "http_status": 200,
+      "available": true,
+      "reason": null,
+      "region": "RU",
+      "total": 1,
+      "link": "https://www.themoviedb.org/tv/1396-breaking-bad/watch?locale=RU",
+      "offers": [
+        "ads:TvIgle"
+      ],
+      "attribution": "JustWatch",
+      "sha256_of_raw_response": "a9105080dc8cb8d23409a417509228937e637abe1c078631203067c0c3cbaeff"
+    },
+    {
+      "name": "breaking-bad-1396-de",
+      "endpoint": "GET /api/.../api/titles/local-title:6733d5f6c52cf890/watch-providers?region=DE",
+      "http_status": 200,
+      "available": true,
+      "reason": null,
+      "region": "DE",
+      "total": 7,
+      "link": "https://www.themoviedb.org/tv/1396-breaking-bad/watch?locale=DE",
+      "offers": [
+        "flatrate:Netflix",
+        "flatrate:Netflix Standard with Ads",
+        "buy:Apple TV Store",
+        "buy:Amazon Video",
+        "buy:MagentaTV",
+        "buy:maxdome Store",
+        "buy:Videoload"
+      ],
+      "attribution": "JustWatch",
+      "sha256_of_raw_response": "3e9bccba3c2e1cb1111a5ed7ed013bba3278478660853ee2d69955e6536c7cd1"
+    },
+    {
+      "name": "breaking-bad-1396-fr",
+      "endpoint": "GET /api/.../api/titles/local-title:6733d5f6c52cf890/watch-providers?region=FR",
+      "http_status": 200,
+      "available": true,
+      "reason": null,
+      "region": "FR",
+      "total": 8,
+      "link": "https://www.themoviedb.org/tv/1396-breaking-bad/watch?locale=FR",
+      "offers": [
+        "flatrate:Netflix",
+        "flatrate:Netflix Standard with Ads",
+        "buy:Apple TV Store",
+        "buy:Orange VOD",
+        "buy:Canal VOD",
+        "buy:Amazon Video",
+        "buy:VIVA by videofutur",
+        "buy:Premiere Max"
+      ],
+      "attribution": "JustWatch",
+      "sha256_of_raw_response": "e27232f519ac173d3bb51f921d342abc93f434f2e5ce7931084597b229d001f4"
+    },
+    {
+      "name": "breaking-bad-1396-gb",
+      "endpoint": "GET /api/.../api/titles/local-title:6733d5f6c52cf890/watch-providers?region=GB",
+      "http_status": 200,
+      "available": true,
+      "reason": null,
+      "region": "GB",
+      "total": 5,
+      "link": "https://www.themoviedb.org/tv/1396-breaking-bad/watch?locale=GB",
+      "offers": [
+        "flatrate:Netflix",
+        "flatrate:Netflix Standard with Ads",
+        "buy:Apple TV Store",
+        "buy:Amazon Video",
+        "buy:Sky Store"
+      ],
+      "attribution": "JustWatch",
+      "sha256_of_raw_response": "2fc435ff3f98bca1a467651897c955b19ae16325e683bce938e6646581c69840"
+    },
+    {
+      "name": "breaking-bad-1396-us",
+      "endpoint": "GET /api/.../api/titles/local-title:6733d5f6c52cf890/watch-providers?region=US",
+      "http_status": 200,
+      "available": true,
+      "reason": null,
+      "region": "US",
+      "total": 6,
+      "link": "https://www.themoviedb.org/tv/1396-breaking-bad/watch?locale=US",
+      "offers": [
+        "flatrate:Netflix",
+        "flatrate:Netflix Standard with Ads",
+        "buy:Amazon Video",
+        "buy:Apple TV Store",
+        "buy:Google Play Movies",
+        "buy:Fandango At Home"
+      ],
+      "attribution": "JustWatch",
+      "sha256_of_raw_response": "ec908eaa5efe91dc1315e902593343f5734dd2c7ce8fb25df10b021fc2e89dd5"
+    },
+    {
+      "name": "matrix-603-ru",
+      "endpoint": "GET /api/.../api/titles/local-title:f039b141029325bb/watch-providers?region=RU",
+      "http_status": 200,
+      "available": true,
+      "reason": null,
+      "region": "RU",
+      "total": 1,
+      "link": "https://www.themoviedb.org/movie/603-the-matrix/watch?locale=RU",
+      "offers": [
+        "ads:More TV"
+      ],
+      "attribution": "JustWatch",
+      "sha256_of_raw_response": "be1bba120f5aca94f8672f15828ea9eb5c43d96670de640bbfecdafdb1f5e0f7"
+    },
+    {
+      "name": "matrix-603-de",
+      "endpoint": "GET /api/.../api/titles/local-title:f039b141029325bb/watch-providers?region=DE",
+      "http_status": 200,
+      "available": true,
+      "reason": null,
+      "region": "DE",
+      "total": 11,
+      "link": "https://www.themoviedb.org/movie/603-the-matrix/watch?locale=DE",
+      "offers": [
+        "flatrate:HBO Max",
+        "flatrate:HBO Max Amazon Channel",
+        "rent:Apple TV Store",
+        "rent:Amazon Video",
+        "rent:YouTube",
+        "rent:MagentaTV",
+        "rent:maxdome Store",
+        "rent:Sky Store",
+        "rent:Rakuten TV",
+        "rent:Videoload",
+        "rent:Freenet meinVOD"
+      ],
+      "attribution": "JustWatch",
+      "sha256_of_raw_response": "e8f33eb07148fa8984a843d52d6287ef8eaacc755eb2386faab8539b0093ace9"
+    },
+    {
+      "name": "matrix-603-fr",
+      "endpoint": "GET /api/.../api/titles/local-title:f039b141029325bb/watch-providers?region=FR",
+      "http_status": 200,
+      "available": true,
+      "reason": null,
+      "region": "FR",
+      "total": 13,
+      "link": "https://www.themoviedb.org/movie/603-the-matrix/watch?locale=FR",
+      "offers": [
+        "flatrate:HBO Max",
+        "flatrate:HBO Max Amazon Channel",
+        "rent:Apple TV Store",
+        "rent:Orange VOD",
+        "rent:YouTube",
+        "rent:Rakuten TV",
+        "rent:Canal VOD",
+        "rent:Sooner",
+        "rent:Amazon Video",
+        "rent:Pathé Home",
+        "rent:VIVA by videofutur",
+        "rent:Premiere Max",
+        "rent:ARTE VOD"
+      ],
+      "attribution": "JustWatch",
+      "sha256_of_raw_response": "2534f5f0959efb04bd5a653503c652c630b29645c336ad77b00f5bb17954207e"
+    },
+    {
+      "name": "inception-27205-ru",
+      "endpoint": "GET /api/.../api/titles/local-title:a329604f324925cf/watch-providers?region=RU",
+      "http_status": 200,
+      "available": true,
+      "reason": null,
+      "region": "RU",
+      "total": 0,
+      "link": null,
+      "offers": [],
+      "attribution": "JustWatch",
+      "sha256_of_raw_response": "ff98af73f6783d2250a117d398070b1c813f9ba5625b3d742cbc662afd67f323"
+    },
+    {
+      "name": "inception-27205-de",
+      "endpoint": "GET /api/.../api/titles/local-title:a329604f324925cf/watch-providers?region=DE",
+      "http_status": 200,
+      "available": true,
+      "reason": null,
+      "region": "DE",
+      "total": 15,
+      "link": "https://www.themoviedb.org/movie/27205-inception/watch?locale=DE",
+      "offers": [
+        "flatrate:Amazon Prime Video",
+        "flatrate:Amazon Prime Video with Ads",
+        "flatrate:RTL+",
+        "flatrate:RTL+ Max Amazon Channel",
+        "flatrate:HBO Max",
+        "flatrate:HBO Max Amazon Channel",
+        "rent:Apple TV Store",
+        "rent:Amazon Video",
+        "rent:YouTube",
+        "rent:MagentaTV",
+        "rent:maxdome Store",
+        "rent:Sky Store",
+        "rent:Rakuten TV",
+        "rent:Videoload",
+        "rent:Freenet meinVOD"
+      ],
+      "attribution": "JustWatch",
+      "sha256_of_raw_response": "6315c04fa160ff9aa369412233795bb03da7ee2e8a1d418a76406d290792a7c9"
+    },
+    {
+      "name": "shawshank-278-ru",
+      "endpoint": "GET /api/.../api/titles/local-title:4714415dcd1b5a84/watch-providers?region=RU",
+      "http_status": 200,
+      "available": false,
+      "reason": "not_matched",
+      "region": "RU",
+      "total": null,
+      "link": null,
+      "offers": [],
+      "attribution": "JustWatch",
+      "sha256_of_raw_response": "8ef7ec027ba56f1e5f762fecc58aec4cbbdfc73e3387edffad4a73a8a227825c"
+    },
+    {
+      "name": "shawshank-278-de",
+      "endpoint": "GET /api/.../api/titles/local-title:4714415dcd1b5a84/watch-providers?region=DE",
+      "http_status": 200,
+      "available": false,
+      "reason": "not_matched",
+      "region": "DE",
+      "total": null,
+      "link": null,
+      "offers": [],
+      "attribution": "JustWatch",
+      "sha256_of_raw_response": "442d463aa64b84c21bfd216edee96ee163532232aa13b6121b75e5dee91d19f3"
+    }
+  ]
+}

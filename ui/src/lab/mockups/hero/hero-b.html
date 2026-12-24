@@ -1,0 +1,498 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>KADR ? Hero B</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=Literata:opsz,wght@7..72,500;7..72,600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --paper: #f6f2ea;
+      --paper-warm: #efe8db;
+      --ink: #1d1c19;
+      --muted: #66635d;
+      --line: rgba(29,28,25,.12);
+      --line-strong: rgba(29,28,25,.24);
+      --forest: #23473b;
+      --forest-soft: #e7efe9;
+      --card: #fbf8f2;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      font-family: "Golos Text", system-ui, -apple-system, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(ellipse 50% 40% at 15% 0%, rgba(210, 198, 170, .35), transparent 70%),
+        linear-gradient(180deg, #f3eee4 0%, #f7f4ee 100%);
+      -webkit-font-smoothing: antialiased;
+    }
+    .wrap {
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 28px 28px 40px;
+    }
+    .masthead {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 24px;
+      padding: 6px 0 20px;
+      border-bottom: 1px solid var(--line-strong);
+      margin-bottom: 28px;
+    }
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 18px;
+    }
+    .brand-mark {
+      font-family: "Literata", Georgia, serif;
+      font-size: 34px;
+      line-height: 1;
+      font-weight: 600;
+      letter-spacing: -.01em;
+      color: #1a1a17;
+    }
+    .brand-tag {
+      font-size: 12px;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+      color: #6b6861;
+      padding-bottom: 4px;
+    }
+    .mastnav {
+      display: flex;
+      gap: 24px;
+      font-size: 14px;
+      color: #5c5a55;
+    }
+    .mastnav a {
+      color: inherit;
+      text-decoration: none;
+      padding-bottom: 4px;
+      border-bottom: 1px solid transparent;
+    }
+    .mastnav a.active {
+      color: var(--ink);
+      border-bottom-color: var(--ink);
+    }
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(340px, .8fr);
+      gap: 32px;
+      align-items: stretch;
+    }
+    .feature {
+      display: grid;
+      grid-template-columns: minmax(280px, 420px) minmax(0, 1fr);
+      gap: 0;
+      min-height: 680px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 28px;
+      overflow: hidden;
+      box-shadow: 0 10px 40px rgba(50, 42, 28, .06);
+    }
+    .feature-visual {
+      position: relative;
+      min-height: 520px;
+      background: #d8d2c8;
+    }
+    .feature-visual img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      filter: saturate(.72) brightness(.97) contrast(1.02);
+    }
+    .feature-visual .badge {
+      position: absolute;
+      left: 22px;
+      top: 22px;
+      z-index: 1;
+      padding: 9px 14px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      background: rgba(251,248,242,.94);
+      color: #2a2926;
+      border-radius: 999px;
+      box-shadow: 0 4px 14px rgba(0,0,0,.08);
+    }
+    .feature-body {
+      padding: 42px 42px 36px 40px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 24px;
+      background:
+        linear-gradient(180deg, rgba(255,255,255,.0), rgba(232, 226, 214, .18));
+    }
+    .kicker {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+      color: #6a665f;
+    }
+    .kicker-line {
+      width: 32px;
+      height: 1px;
+      background: #8a857d;
+      flex: 0 0 auto;
+    }
+    h1 {
+      margin: 0;
+      font-family: "Literata", Georgia, serif;
+      font-size: clamp(42px, 4.8vw, 74px);
+      line-height: .96;
+      font-weight: 500;
+      letter-spacing: -.03em;
+      color: #181816;
+      max-width: 700px;
+      text-wrap: balance;
+    }
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px 16px;
+      font-size: 15px;
+      color: #3f3d39;
+    }
+    .rating {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      color: #1f1e1b;
+    }
+    .rating-mark {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: var(--forest-soft);
+      color: var(--forest);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+    }
+    .sep {
+      width: 4px; height: 4px;
+      border-radius: 50%;
+      background: #b9b4aa;
+      flex: 0 0 auto;
+    }
+    .pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .pill {
+      padding: 8px 13px;
+      border-radius: 999px;
+      background: #f1ece2;
+      border: 1px solid rgba(29,28,25,.06);
+      font-size: 12px;
+      color: #5a5853;
+    }
+    .synopsis {
+      margin: 0;
+      max-width: 620px;
+      font-size: 17px;
+      line-height: 1.8;
+      color: #4e4c47;
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-top: 8px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 15px 24px;
+      border-radius: 14px;
+      border: 1px solid transparent;
+      font-size: 14px;
+      font-weight: 600;
+      font-family: inherit;
+      text-decoration: none;
+      cursor: pointer;
+      transition: background-color .18s ease, border-color .18s ease, transform .18s ease;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn-primary {
+      background: var(--forest);
+      color: #f6f8f6;
+      box-shadow: 0 8px 24px rgba(35,71,59,.16);
+    }
+    .btn-primary:hover { background: #2a5648; }
+    .btn-secondary {
+      background: transparent;
+      color: var(--ink);
+      border-color: var(--line-strong);
+    }
+    .btn-secondary:hover { background: rgba(29,28,25,.035); }
+    .btn-tertiary {
+      padding-left: 6px;
+      padding-right: 6px;
+      color: #4e4c47;
+      background: transparent;
+    }
+    .btn-tertiary:hover { color: var(--ink); }
+    .rail {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .rail-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 8px 0 18px;
+      border-bottom: 1px solid var(--line);
+      margin-bottom: 18px;
+    }
+    .rail-head h2 {
+      margin: 0;
+      font-family: "Literata", Georgia, serif;
+      font-size: 28px;
+      font-weight: 500;
+      letter-spacing: -.02em;
+    }
+    .rail-head span {
+      font-size: 13px;
+      color: #6a6862;
+    }
+    .picks {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .pick {
+      display: grid;
+      grid-template-columns: 84px minmax(0, 1fr);
+      gap: 16px;
+      align-items: center;
+      padding: 12px;
+      border-radius: 18px;
+      background: rgba(251,248,242,.7);
+      border: 1px solid rgba(29,28,25,.07);
+      transition: background-color .18s ease, transform .18s ease;
+    }
+    .pick:hover {
+      background: #fbf8f2;
+      transform: translateY(-1px);
+    }
+    .pick-poster {
+      aspect-ratio: 2/3;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #d9d3c9;
+    }
+    .pick-poster img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      filter: saturate(.8);
+    }
+    .pick-top {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+      font-size: 11px;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: #77746d;
+    }
+    .pick-num {
+      font-weight: 700;
+      color: #8a857d;
+    }
+    .pick h3 {
+      margin: 0;
+      font-size: 18px;
+      line-height: 1.25;
+      font-weight: 600;
+      letter-spacing: -.01em;
+      color: #1f1e1b;
+    }
+    .pick p {
+      margin: 8px 0 0;
+      font-size: 13px;
+      color: #66635d;
+    }
+    .rail-note {
+      margin-top: auto;
+      padding-top: 22px;
+      font-size: 13px;
+      line-height: 1.75;
+      color: #6a6862;
+      max-width: 340px;
+    }
+    @media (max-width: 1180px) {
+      .hero {
+        grid-template-columns: 1fr;
+      }
+      .rail-note { max-width: none; }
+    }
+    @media (max-width: 860px) {
+      .feature {
+        grid-template-columns: 1fr;
+        min-height: auto;
+      }
+      .feature-visual {
+        min-height: 56vw;
+      }
+      .feature-body {
+        padding: 28px 24px 30px;
+      }
+    }
+    @media (max-width: 640px) {
+      .wrap { padding: 18px 16px 28px; }
+      .masthead {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .mastnav {
+        flex-wrap: wrap;
+        gap: 10px 18px;
+      }
+      .brand-tag { display: none; }
+      h1 { font-size: 46px; }
+      .synopsis { font-size: 16px; line-height: 1.75; }
+      .actions { flex-direction: column; align-items: stretch; }
+      .btn { justify-content: center; }
+      .btn-tertiary { justify-content: flex-start; padding-left: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="masthead">
+      <div class="brand">
+        <div class="brand-mark">KADR</div>
+        <div class="brand-tag">???????? ??????????????</div>
+      </div>
+      <nav class="mastnav" aria-label="???????">
+        <a class="active" href="#">???????</a>
+        <a href="#">???????</a>
+        <a href="#">???????</a>
+        <a href="#">?????????</a>
+      </nav>
+    </header>
+
+    <main class="hero">
+      <section class="feature" aria-label="????????? ??????">
+        <div class="feature-visual">
+          <span class="badge">?????? ??????</span>
+          <img src="https://image.tmdb.org/t/p/w500/mwfzsYOcgRNBGzAmBtbnNeJZJdV.jpg" alt="??????: Аркейн">
+        </div>
+
+        <div class="feature-body">
+          <div class="kicker">
+            <span class="kicker-line" aria-hidden="true"></span>
+            <span>?????????? ????????</span>
+          </div>
+
+          <h1>Аркейн</h1>
+
+          <div class="meta-row">
+            <span class="rating"><span class="rating-mark" aria-hidden="true">?</span>8,7</span>
+            <span class="sep" aria-hidden="true"></span>
+            <span>2021</span>
+            <span class="sep" aria-hidden="true"></span>
+            <span>??????</span>
+            <span class="sep" aria-hidden="true"></span>
+            <span>2 ?????? ? 18 ?????</span>
+          </div>
+
+          <div class="pills" aria-label="?????">
+            <span class="pill">мультфильм</span><span class="pill">Боевик и Приключения</span><span class="pill">НФ и Фэнтези</span>
+          </div>
+
+          <p class="synopsis">История разворачивается в утопическом краю Пилтовер и жестоком подземном мире Заун и рассказывает о становлении двух легендарных чемпионов Лиги и о той силе, что разведёт их по разные стороны баррикад.</p>
+
+          <div class="actions">
+            <a class="btn btn-primary" href="#">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><path d="M8 5.5v13l11-6.5L8 5.5Z"/></svg>
+              ???????? ??????
+            </a>
+            <a class="btn btn-secondary" href="#">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+              ? ??? ?????????
+            </a>
+            <a class="btn btn-tertiary" href="#">? ??????? ?</a>
+          </div>
+        </div>
+      </section>
+
+      <aside class="rail" aria-label="??? ? ??????????">
+        <div class="rail-head">
+          <h2>??? ? ??????????</h2>
+          <span>3 ??????</span>
+        </div>
+        <div class="picks">
+          
+            <article class="pick">
+              <div class="pick-poster">
+                <img src="https://image.tmdb.org/t/p/w500/sjvCNO13MKN5C76d2InFQXRaorZ.jpg" alt="Дом Дракона" loading="lazy">
+              </div>
+              <div class="pick-body">
+                <div class="pick-top">
+                  <span class="pick-num">01</span>
+                  <span class="pick-kind">??????</span>
+                </div>
+                <h3>Дом Дракона</h3>
+                <p>2022 ? ? 8,4</p>
+              </div>
+            </article>
+            <article class="pick">
+              <div class="pick-poster">
+                <img src="https://image.tmdb.org/t/p/w500/3JcJfU9wm6sA2R6LQtnsBJsHMmY.jpg" alt="Мандалорец" loading="lazy">
+              </div>
+              <div class="pick-body">
+                <div class="pick-top">
+                  <span class="pick-num">02</span>
+                  <span class="pick-kind">??????</span>
+                </div>
+                <h3>Мандалорец</h3>
+                <p>2019 ? ? 8,4</p>
+              </div>
+            </article>
+            <article class="pick">
+              <div class="pick-poster">
+                <img src="https://image.tmdb.org/t/p/w500/fnIJeT9GZvscKm5PbmAvhTYDsLh.jpg" alt="Бегущий по лезвию 2049" loading="lazy">
+              </div>
+              <div class="pick-body">
+                <div class="pick-top">
+                  <span class="pick-num">03</span>
+                  <span class="pick-kind">?????</span>
+                </div>
+                <h3>Бегущий по лезвию 2049</h3>
+                <p>2017 ? ? 7,6</p>
+              </div>
+            </article>
+        </div>
+        <p class="rail-note">????????? ????? ??? ????????? ??????: ??? ????, ? ???????? ????????? ? ??????? ????????? ? ?????????.</p>
+      </aside>
+    </main>
+  </div>
+</body>
+</html>

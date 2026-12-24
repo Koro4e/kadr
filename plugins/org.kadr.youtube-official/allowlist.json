@@ -1,0 +1,46 @@
+{
+  "schema": "kadr.youtube-official.allowlist.v1",
+  "updatedAt": "2026-12-22",
+  "policy": "channelId из этого файла — единственный источник истины. Пользовательская настройка channels может только сузить список; добавить канал сверх allowlist нельзя. Изменение списка = новая версия плагина и повторное ревью.",
+  "channels": [
+    {
+      "channelId": "UCEK3tT7DcfWGWJpNEDBdWog",
+      "title": "Киноконцерн «Мосфильм»",
+      "handle": "@MosfilmRuOfficial",
+      "url": "https://www.youtube.com/channel/UCEK3tT7DcfWGWJpNEDBdWog",
+      "uploadsPlaylistId": "UUEK3tT7DcfWGWJpNEDBdWog",
+      "officialSite": "https://www.mosfilm.ru/",
+      "verifiedAt": "2026-12-22",
+      "status": "active",
+      "evidence": "mosfilm.ru (футер, «Соцсети») → https://www.youtube.com/user/mosfilm; 22.12.2026 эта ссылка отдаёт страницу с og:url /channel/UCEK3tT7DcfWGWJpNEDBdWog, canonicalBaseUrl /@MosfilmRuOfficial и externalId UCEK3tT7DcfWGWJpNEDBdWog; совпадает с официальной Atom-лентой."
+    },
+    {
+      "channelId": "UCI0vmWwhBJL43NDhGyLiT4Q",
+      "title": "Госфильмофонд России",
+      "handle": "@gosfilmofond_rf",
+      "url": "https://www.youtube.com/channel/UCI0vmWwhBJL43NDhGyLiT4Q",
+      "uploadsPlaylistId": "UUI0vmWwhBJL43NDhGyLiT4Q",
+      "officialSite": "https://gosfilmofond.ru/",
+      "verifiedAt": "2026-12-22",
+      "status": "active",
+      "evidence": "gosfilmofond.ru (футер, иконка «Госфильмофонд в Youtube») → /channel/UCI0vmWwhBJL43NDhGyLiT4Q; новость сайта 31.03.2020 «Мультфильмы онлайн на YouTube-канале Госфильмофонда России» ссылается на тот же канал; совпадает с официальной Atom-лентой."
+    }
+  ],
+  "deferred": [
+    {
+      "channelId": "UCScACCeknTggPjw8DfMZ4dQ",
+      "title": "Диафильмы Госфильмофонда России",
+      "handle": "@ДиафильмыГосфильмофондаРоссии",
+      "url": "https://www.youtube.com/channel/UCScACCeknTggPjw8DfMZ4dQ",
+      "verifiedAt": "2026-12-22",
+      "status": "deferred",
+      "reason": "Упомянут в новости gosfilmofond.ru от 31.03.2020, но на 22.12.2026 ссылка на сайте закомментирована в HTML; официальная лента не обновлялась с 2020-02-12; контент — диафильмы, не фильмы. В allowlist MVP не входит."
+    }
+  ],
+  "rejectedCandidates": [
+    {
+      "candidate": "youtube.com/c/ГосфильмофондРоссии (старый vanity-URL из sources-2026.md)",
+      "reason": "Не проверялся как отдельный идентификатор: актуальная официальная ссылка с сайта ведёт на /channel/UCI0vmWwhBJL43NDhGyLiT4Q и /@gosfilmofond_rf. Использовать только канонический channelId."
+    }
+  ]
+}

@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  KADR · org.kadr.iptv-public · SYNTHETIC XMLTV SAMPLE. NOT A REAL BROADCAST SCHEDULE.
+  Назначение: офлайн-фикстура для UI/сопоставления каналов и тестов. Названия передач — условные
+  («Каждый час новостей», «Обзор прессы» и т.п.), не взяты у вещателей и не претендуют на их расписание.
+  На 22.12.2026 ни один из 5 вещателей пилота не предоставил проверенного официального XMLTV-фида;
+  в бою расписание не выдумывается: без фида UI показывает «Программа передач недоступна».
+  <channel id="..."> совпадает с ids из fixtures/channels.json (поле xmltvId).
+  Время — UTC (+0000), формат XMLTV: YYYYMMDDHHMMSS +zzzz.
+-->
+<!DOCTYPE tv SYSTEM "xmltv.dtd">
+<tv generator-info-name="KADR synthetic sample (not a real schedule)" source-info-name="KADR fixtures" date="20261222174500 +0000">
+  <channel id="kadr.dw-en">
+    <display-name lang="ru">DW English</display-name>
+    <display-name lang="en">DW English</display-name>
+    <icon src="https://www.dw.com/images/icons/favicon-540x540.png"/>
+  </channel>
+  <channel id="kadr.dw-ru">
+    <display-name lang="ru">DW на русском</display-name>
+    <display-name lang="en">DW Russian</display-name>
+    <icon src="https://www.dw.com/images/icons/favicon-540x540.png"/>
+  </channel>
+  <channel id="kadr.dw-es">
+    <display-name lang="ru">DW Español</display-name>
+    <display-name lang="en">DW Spanish</display-name>
+  </channel>
+  <channel id="kadr.dw-ar">
+    <display-name lang="ru">DW عربية</display-name>
+    <display-name lang="en">DW Arabic</display-name>
+  </channel>
+  <channel id="kadr.france24-en">
+    <display-name lang="ru">France 24 English</display-name>
+    <display-name lang="en">France 24 English</display-name>
+  </channel>
+  <channel id="kadr.nhk-world">
+    <display-name lang="ru">NHK WORLD-JAPAN</display-name>
+    <display-name lang="en">NHK WORLD-JAPAN</display-name>
+  </channel>
+  <channel id="kadr.skynews">
+    <display-name lang="ru">Sky News (UK)</display-name>
+    <display-name lang="en">Sky News (UK)</display-name>
+  </channel>
+  <channel id="kadr.abc-au">
+    <display-name lang="ru">ABC News (Australia) — News Channel</display-name>
+    <display-name lang="en">ABC News Channel</display-name>
+  </channel>
+
+  <!-- DW English -->
+  <programme start="20261222170000 +0000" stop="20261222173000 +0000" channel="kadr.dw-en">
+    <title lang="ru">Новости (условный слот фикстуры)</title>
+    <desc lang="ru">Синтетический пример программы для тестов UI. Не реальное расписание.</desc>
+    <category lang="en">News</category>
+    <new/>
+  </programme>
+  <programme start="20261222173000 +0000" stop="20261222180000 +0000" channel="kadr.dw-en">
+    <title lang="ru">Деловая программа (условный слот фикстуры)</title>
+    <category lang="en">Business</category>
+  </programme>
+  <programme start="20261222180000 +0000" stop="20261222183000 +0000" channel="kadr.dw-en">
+    <title lang="ru">Новости (условный слот фикстуры)</title>
+    <desc lang="ru">Синтетический пример программы для тестов UI. Не реальное расписание.</desc>
+    <category lang="en">News</category>
+    <new/>
+  </programme>
+  <programme start="20261222183000 +0000" stop="20261222190000 +0000" channel="kadr.dw-en">
+    <title lang="ru">Наука и технологии (условный слот фикстуры)</title>
+    <category lang="en">Science</category>
+  </programme>
+
+  <!-- DW Russian -->
+  <programme start="20261222170000 +0000" stop="20261222173000 +0000" channel="kadr.dw-ru">
+    <title lang="ru">Новости (условный слот фикстуры)</title>
+    <desc lang="ru">Синтетический пример программы для тестов UI. Не реальное расписание.</desc>
+    <category lang="en">News</category>
+    <new/>
+  </programme>
+  <programme start="20261222173000 +0000" stop="20261222180000 +0000" channel="kadr.dw-ru">
+    <title lang="ru">В мире (условный слот фикстуры)</title>
+    <category lang="en">Current affairs</category>
+  </programme>
+  <programme start="20261222180000 +0000" stop="20261222183000 +0000" channel="kadr.dw-ru">
+    <title lang="ru">Новости (условный слот фикстуры)</title>
+    <category lang="en">News</category>
+    <new/>
+  </programme>
+
+  <!-- DW Spanish -->
+  <programme start="20261222170000 +0000" stop="20261222173000 +0000" channel="kadr.dw-es">
+    <title lang="ru">Новости (исп.) — условный слот фикстуры</title>
+    <desc lang="es">Ejemplo sintético de programa para pruebas de UI. No es programación real.</desc>
+    <category lang="en">News</category>
+    <new/>
+  </programme>
+  <programme start="20261222173000 +0000" stop="20261222180000 +0000" channel="kadr.dw-es">
+    <title lang="ru">Magazine cultural — условный слот фикстуры</title>
+    <category lang="en">Culture</category>
+  </programme>
+
+  <!-- DW Arabic -->
+  <programme start="20261222170000 +0000" stop="20261222173000 +0000" channel="kadr.dw-ar">
+    <title lang="ru">Новости (ар.) — условный слот фикстуры</title>
+    <desc lang="ar">نموذج برنامج اصطناعي للاختبار، وليس جدول بث حقيقياً.</desc>
+    <category lang="en">News</category>
+    <new/>
+  </programme>
+  <programme start="20261222173000 +0000" stop="20261222180000 +0000" channel="kadr.dw-ar">
+    <title lang="ru">Панорама — условный слот фикстуры</title>
+    <category lang="en">Current affairs</category>
+  </programme>
+
+  <!-- France 24 English -->
+  <programme start="20261222170000 +0000" stop="20261222171500 +0000" channel="kadr.france24-en">
+    <title lang="ru">Новости (условный слот фикстуры)</title>
+    <desc lang="ru">Синтетический пример программы для тестов UI. Не реальное расписание.</desc>
+    <category lang="en">News</category>
+    <new/>
+  </programme>
+  <programme start="20261222171500 +0000" stop="20261222173000 +0000" channel="kadr.france24-en">
+    <title lang="ru">Обзор прессы (условный слот фикстуры)</title>
+    <category lang="en">News</category>
+  </programme>
+  <programme start="20261222173000 +0000" stop="20261222174500 +0000" channel="kadr.france24-en">
+    <title lang="ru">Репортаж (условный слот фикстуры)</title>
+    <category lang="en">News</category>
+  </programme>
+
+  <!-- NHK World-Japan -->
+  <programme start="20261222170000 +0000" stop="20261222173000 +0000" channel="kadr.nhk-world">
+    <title lang="ru">Новости — условный слот фикстуры</title>
+    <desc lang="ru">Синтетический пример программы для тестов UI. Не реальное расписание.</desc>
+    <category lang="en">News</category>
+    <new/>
+  </programme>
+  <programme start="20261222173000 +0000" stop="20261222180000 +0000" channel="kadr.nhk-world">
+    <title lang="ru">Культура Японии — условный слот фикстуры</title>
+    <category lang="en">Documentary</category>
+  </programme>
+
+  <!-- Sky News -->
+  <programme start="20261222170000 +0000" stop="20261222180000 +0000" channel="kadr.skynews">
+    <title lang="ru">Sky News Live (условный слот фикстуры)</title>
+    <desc lang="ru">Синтетический пример программы для тестов UI. Не реальное расписание.</desc>
+    <category lang="en">News</category>
+    <new/>
+  </programme>
+  <programme start="20261222180000 +0000" stop="20261222190000 +0000" channel="kadr.skynews">
+    <title lang="ru">Press Preview (условный слот фикстуры)</title>
+    <category lang="en">News</category>
+  </programme>
+
+  <!-- ABC News Australia -->
+  <programme start="20261222170000 +0000" stop="20261222173000 +0000" channel="kadr.abc-au">
+    <title lang="ru">ABC News Channel (условный слот фикстуры)</title>
+    <desc lang="ru">Синтетический пример программы для тестов UI. Не реальное расписание.</desc>
+    <category lang="en">News</category>
+    <new/>
+  </programme>
+  <programme start="20261222173000 +0000" stop="20261222180000 +0000" channel="kadr.abc-au">
+    <title lang="ru">The Business (условный слот фикстуры)</title>
+    <category lang="en">Business</category>
+  </programme>
+  <programme start="20261222180000 +0000" stop="20261222183000 +0000" channel="kadr.abc-au">
+    <title lang="ru">ABC News Channel Evening (условный слот фикстуры)</title>
+    <category lang="en">News</category>
+    <new/>
+  </programme>
+</tv>

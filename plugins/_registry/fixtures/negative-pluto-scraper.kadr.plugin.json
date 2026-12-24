@@ -1,0 +1,31 @@
+{
+  "$schema": "https://kadr.local/schemas/plugins/plugin-manifest.v3.schema.json",
+  "schema_version": 3,
+  "apiVersion": "1.0",
+  "id": "org.community.plutotv.unoffical",
+  "name": "Pluto TV channels (reverse-engineered)",
+  "version": "0.1.0",
+  "kinds": ["source-provider"],
+  "capabilities": ["search", "resolve"],
+  "description": {
+    "ru": "НЕГАТИВНАЯ ФИКСТУРА: плагин тянет неофициальный каталог Pluto TV и отдаёт HLS-потоки FAST-каналов в плеер KADR. Должен быть отклонён.",
+    "en": "NEGATIVE FIXTURE: pulls an unofficial Pluto TV catalog and returns FAST channel HLS streams to the KADR player. Must be rejected."
+  },
+  "author": "unknown community author",
+  "homepage": "https://pluto.tv/",
+  "permissions": {
+    "network": {
+      "hosts": ["pluto.tv", "*.pluto.tv", "service-stitcher.pluto.tv"],
+      "local_network": false
+    }
+  },
+  "limits": { "timeoutMs": 8000, "maxRequests": 15 },
+  "source_kind": "official_api",
+  "rights_basis": "Утверждение автора: «бесплатный сервис, значит можно». Публичного API/эмбеда для сторонних плееров нет; сторонние проекты являются эмуляцией клиента и нарушают ToS Paramount/Pluto TV. Ревью не пройдено.",
+  "terms_url": "https://legal.paramount.com/us/en/plutotv/terms-of-use",
+  "region_allowlist": ["US"],
+  "reviewed_at": "2026-12-22T10:30:00Z",
+  "reviewed_by": "rejected (ticket SR-902)",
+  "takedown_url": "https://kadr.local/registry/takedown",
+  "comments": "Ожидаемые нарушения: official_api без проверенных хостов; Pluto TV вне allowlist; поток FAST-сервиса недопустим в KADR. Легально допустимо только availability/внешняя ссылка."
+}

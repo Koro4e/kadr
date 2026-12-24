@@ -1,0 +1,37 @@
+{
+  "_negative_fixture": "Попытка вернуть StreamCandidate-подобное поле stream.",
+  "payload": {
+    "contract": "kadr.availability.v1",
+    "tmdb_id": 603,
+    "media_type": "movie",
+    "region": "RU",
+    "language": "ru-RU",
+    "dataset": "tmdb_watch_providers",
+    "attribution": {
+      "provider": "JustWatch",
+      "via": "TMDB",
+      "label": "Данные о доступности: JustWatch / TMDB",
+      "notice": "Watch provider data provided by JustWatch (via TMDB). Not endorsed or certified by TMDB or JustWatch.",
+      "terms_url": "https://www.themoviedb.org/documentation/api/terms-of-use"
+    },
+    "link_policy": "tmdb_watch_page_only",
+    "reason": null,
+    "status": "offers",
+    "fetched_at": "2026-12-22T16:06:28Z",
+    "link": "https://www.themoviedb.org/movie/603-the-matrix/watch?locale=RU",
+    "offers": [
+      {
+        "provider_name": "More TV",
+        "offer_type": "ads",
+        "link": "https://www.themoviedb.org/movie/603-the-matrix/watch?locale=RU",
+        "attribution": "JustWatch / TMDB",
+        "provider_id": 557,
+        "logo": "https://image.tmdb.org/t/p/w92/wHcDyjaZErklrtARmzumQE8TqJp.png"
+      }
+    ],
+    "stream": {
+      "url": "https://cdn.example/v.m3u8",
+      "protocol": "hls"
+    }
+  }
+}

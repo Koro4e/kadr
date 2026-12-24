@@ -1,0 +1,31 @@
+{
+ "_fixture": {
+  "source": "https://archive.org/advancedsearch.php?q=<allowlist>&title=(cuckoo)",
+  "fetched_at": "2026-12-22T16:43:39Z",
+  "checked": "2026-12-22",
+  "note": "живой ответ advancedsearch.php по строке search (запрос cuckoo); ожидается ровно the-cuckoo-bird-1939, т.к. ACuckooInTheNest исключён из allowlist",
+  "latency_ms": 540
+ },
+ "response": {
+  "numFound": 1,
+  "start": 0,
+  "docs": [
+   {
+    "collection": [
+     "feature_films_unsorted",
+     "feature_films",
+     "moviesandfilms",
+     "fav-erika_colby",
+     "fav-cathu",
+     "fav-ava_mohammadi595",
+     "fav-aron_g256"
+    ],
+    "creator": "Mannie Davis, Connie Rasinski",
+    "identifier": "the-cuckoo-bird-1939",
+    "licenseurl": "https://creativecommons.org/publicdomain/mark/1.0/",
+    "title": "The Cuckoo Bird (1939)",
+    "year": 1939
+   }
+  ]
+ }
+}

@@ -1,0 +1,1769 @@
+{
+  "probedAt": "2026-12-22T16:28:47Z",
+  "client": "httpx 0.28.1",
+  "method": "plain HTTPS GET of the public master playlist; no referer/user-agent spoofing, no geo bypass, no DRM circumvention",
+  "results": [
+    {
+      "id": "dw-en",
+      "label": "DW English (Deutsche Welle)",
+      "url": "https://dwamdstream102.akamaized.net/hls/live/2015525/dwstream102/master.m3u8",
+      "host": "dwamdstream102.akamaized.net",
+      "probedAt": "2026-12-22T16:28:42Z",
+      "status": 200,
+      "contentType": "application/vnd.apple.mpegurl, application/x-mpegURL",
+      "ttfbMs": 220,
+      "totalMs": 221,
+      "bytes": 3106,
+      "finalHost": "dwamdstream102.akamaized.net",
+      "redirects": [],
+      "server": null,
+      "cacheControl": "max-age=0, no-cache, no-store",
+      "accessControlAllowOrigin": "*",
+      "isHls": true,
+      "masterPlaylist": true,
+      "variants": [
+        {
+          "bandwidth": 1061313,
+          "averageBandwidth": 884428,
+          "resolution": "480x270",
+          "frameRate": "50.000",
+          "codecs": "avc1.4D401F,mp4a.40.2",
+          "uri": "https://dwamdstream102.akamaized.net/hls/live/2015525/dwstream102/stream01/streamPlaylist.m3u8"
+        },
+        {
+          "bandwidth": 1061313,
+          "averageBandwidth": 884428,
+          "resolution": "480x270",
+          "frameRate": "50.000",
+          "codecs": "avc1.4D401F,mp4a.40.2",
+          "uri": "https://dwamdstream102.akamaized.net/hls/live/2015525-b/dwstream102/stream01/streamPlaylist.m3u8"
+        },
+        {
+          "bandwidth": 1661313,
+          "averageBandwidth": 1384428,
+          "resolution": "640x360",
+          "frameRate": "50.000",
+          "codecs": "avc1.4D401F,mp4a.40.2",
+          "uri": "https://dwamdstream102.akamaized.net/hls/live/2015525/dwstream102/stream02/streamPlaylist.m3u8"
+        },
+        {
+          "bandwidth": 1661313,
+          "averageBandwidth": 1384428,
+          "resolution": "640x360",
+          "frameRate": "50.000",
+          "codecs": "avc1.4D401F,mp4a.40.2",
+          "uri": "https://dwamdstream102.akamaized.net/hls/live/2015525-b/dwstream102/stream02/streamPlaylist.m3u8"
+        },
+        {
+          "bandwidth": 2141313,
+          "averageBandwidth": 1784428,
+          "resolution": "960x540",
+          "frameRate": "50.000",
+          "codecs": "avc1.4D4020,mp4a.40.2",
+          "uri": "https://dwamdstream102.akamaized.net/hls/live/2015525/dwstream102/stream03/streamPlaylist.m3u8"
+        },
+        {
+          "bandwidth": 2141313,
+          "averageBandwidth": 1784428,
+          "resolution": "960x540",
+          "frameRate": "50.000",
+          "codecs": "avc1.4D4020,mp4a.40.2",
+          "uri": "https://dwamdstream102.akamaized.net/hls/live/2015525-b/dwstream102/stream03/streamPlaylist.m3u8"
+        },
+        {
+          "bandwidth": 4061313,
+          "averageBandwidth": 3384428,
+          "resolution": "1280x720",
+          "frameRate": "50.000",
+          "codecs": "avc1.640029,mp4a.40.2",
+          "uri": "https://dwamdstream102.akamaized.net/hls/live/2015525/dwstream102/stream04/streamPlaylist.m3u8"
+        },
+        {
+          "bandwidth": 4061313,
+          "averageBandwidth": 3384428,
+          "resolution": "1280x720",
+          "frameRate": "50.000",
+          "codecs": "avc1.640029,mp4a.40.2",
+          "uri": "https://dwamdstream102.akamaized.net/hls/live/2015525-b/dwstream102/stream04/streamPlaylist.m3u8"
+        },
+        {
+          "bandwidth": 6221313,
+          "averageBandwidth": 5184428,
+          "resolution": "1920x1080",
+          "frameRate": "50.000",
+          "codecs": "avc1.64002A,mp4a.40.2",
+          "uri": "https://dwamdstream102.akamaized.net/hls/live/2015525/dwstream102/stream05/streamPlaylist.m3u8"
+        },
+        {
+          "bandwidth": 6221313,
+          "averageBandwidth": 5184428,
+          "resolution": "1920x1080",
+          "frameRate": "50.000",
+          "codecs": "avc1.64002A,mp4a.40.2",
+          "uri": "https://dwamdstream102.akamaized.net/hls/live/2015525-b/dwstream102/stream05/streamPlaylist.m3u8"
+        }
+      ],
+      "resolutions": [
+        "480x270",
+        "640x360",
+        "960x540",
+        "1280x720",
+        "1920x1080"
+      ],
+      "maxResolution": "1920x1080",
+      "codecs": [
+        "avc1.4D401F,mp4a.40.2",
+        "avc1.4D4020,mp4a.40.2",
+        "avc1.640029,mp4a.40.2",
+        "avc1.64002A,mp4a.40.2"
+      ],
+      "encryption": null,
+      "mediaSequence": null,
+      "targetDuration": null,
+      "playlistType": null,
+      "hasLowLatencyParts": false,
+      "daiUrlPresent": false
+    },
+    {
+      "id": "dw-ru",
+      "label": "DW Russian",
+      "url": "https://dwamdstream110.akamaized.net/hls/live/2017971/dwstream110/master.m3u8",
+      "host": "dwamdstream110.akamaized.net",
+      "probedAt": "2026-12-22T16:28:43Z",
+      "status": 200,
+      "contentType": "application/vnd.apple.mpegurl, application/x-mpegURL",
+      "ttfbMs": 96,
+      "totalMs": 96,
+      "bytes": 3106,
+      "finalHost": "dwamdstream110.akamaized.net",
+      "redirects": [],
+      "server": null,
+      "cacheControl": "max-age=0, no-cache, no-store",
+      "accessControlAllowOrigin": "*",
+      "isHls": true,
+      "masterPlaylist": true,
+      "variants": [
+        {
+          "bandwidth": 1061313,
+          "averageBandwidth": 884428,
+          "resolution": "480x270",
+          "frameRate": "50.000",
+          "codecs": "avc1.4D401E,mp4a.40.2",
+          "uri": "https://dwamdstream110.akamaized.net/hls/live/2017971/dwstream110/stream01/streamPlaylist.m3u8"
+        },
+        {
+          "bandwidth": 1061313,
+          "averageBandwidth": 884428,
+          "resolution": "480x270",
+          "frameRate": "50.000",
+          "codecs": "avc1.4D401E,mp4a.40.2",
+          "uri": "https://dwamdstream110.akamaized.net/hls/live/2017971-b/dwstream110/stream01/streamPlaylist.m3u8"
+        },
+        {
+          "bandwidth": 1661313,
+          "averageBandwidth": 1384428,
+          "resolution": "640x360",
+          "frameRate": "50.000",
+          "codecs": "avc1.4D401F,mp4a.40.2",
+          "uri": "https://dwamdstream110.akamaized.net/hls/live/2017971/dwstream110/stream02/streamPlaylist.m3u8"
+        },
+        {
+          "bandwidth": 1661313,
+          "averageBandwidth": 1384428,
+          "resolution": "640x360",
+          "frameRate": "50.000",
+          "codecs": "avc1.4D401F,mp4a.40.2",
+          "uri": "https://dwamdstream110.akamaized.net/hls/live/2017971-b/dwstream110/stream02/streamPlaylist.m3u8"
+        },
+        {
+          "bandwidth": 2141313,
+          "averageBandwidth": 1784428,
+          "resolution": "960x540",
+          "frameRate": "50.000",
+          "codecs": "avc1.4D401F,mp4a.40.2",
+          "uri": "https://dwamdstream110.akamaized.net/hls/live/2017971/dwstream110/stream03/streamPlaylist.m3u8"
+        },
+        {
+          "bandwidth": 2141313,
+          "averageBandwidth": 1784428,
+          "resolution": "960x540",
+          "frameRate": "50.000",
+          "codecs": "avc1.4D401F,mp4a.40.2",
+          "uri": "https://dwamdstream110.akamaized.net/hls/live/2017971-b/dwstream110/stream03/streamPlaylist.m3u8"
+        },
+        {
+          "bandwidth": 4061313,
+          "averageBandwidth": 3384428,
+          "resolution": "1280x720",
+          "frameRate": "50.000",
+          "codecs": "avc1.640020,mp4a.40.2",
+          "uri": "https://dwamdstream110.akamaized.net/hls/live/2017971/dwstream110/stream04/streamPlaylist.m3u8"
+        },
+        {
+          "bandwidth": 4061313,
+          "averageBandwidth": 3384428,
+          "resolution": "1280x720",
+          "frameRate": "50.000",
+          "codecs": "avc1.640020,mp4a.40.2",
+          "uri": "https://dwamdstream110.akamaized.net/hls/live/2017971-b/dwstream110/stream04/streamPlaylist.m3u8"
+        },
+        {
+          "bandwidth": 6221313,
+          "averageBandwidth": 5184428,
+          "resolution": "1920x1080",
+          "frameRate": "50.000",
+          "codecs": "avc1.64002A,mp4a.40.2",
+          "uri": "https://dwamdstream110.akamaized.net/hls/live/2017971/dwstream110/stream05/streamPlaylist.m3u8"
+        },
+        {
+          "bandwidth": 6221313,
+          "averageBandwidth": 5184428,
+          "resolution": "1920x1080",
+          "frameRate": "50.000",
+          "codecs": "avc1.64002A,mp4a.40.2",
+          "uri": "https://dwamdstream110.akamaized.net/hls/live/2017971-b/dwstream110/stream05/streamPlaylist.m3u8"
+        }
+      ],
+      "resolutions": [
+        "480x270",
+        "640x360",
+        "960x540",
+        "1280x720",
+        "1920x1080"
+      ],
+      "maxResolution": "1920x1080",
+      "codecs": [
+        "avc1.4D401E,mp4a.40.2",
+        "avc1.4D401F,mp4a.40.2",
+        "avc1.640020,mp4a.40.2",
+        "avc1.64002A,mp4a.40.2"
+      ],
+      "encryption": null,
+      "mediaSequence": null,
+      "targetDuration": null,
+      "playlistType": null,
+      "hasLowLatencyParts": false,
+      "daiUrlPresent": false
+    },
+    {
+      "id": "dw-de",
+      "label": "DW Deutsch",
+      "url": "https://dwamdstream101.akamaized.net/hls/live/2015524/dwstream101/master.m3u8",
+      "host": "dwamdstream101.akamaized.net",
+      "probedAt": "2026-12-22T16:28:43Z",
+      "status": 200,
+      "contentType": "application/vnd.apple.mpegurl, application/x-mpegURL",
+      "ttfbMs": 108,
+      "totalMs": 108,
+      "bytes": 3106,
+      "finalHost": "dwamdstream101.akamaized.net",
+      "redirects": [],
+      "server": null,
+      "cacheControl": "max-age=0, no-cache, no-store",
+      "accessControlAllowOrigin": "*",
+      "isHls": true,
+      "masterPlaylist": true,
+      "variants": [
+        {
+          "bandwidth": 1061313,
+          "averageBandwidth": 884428,
+          "resolution": "480x270",
+          "frameRate": "50.000",
+          "codecs": "avc1.4D401E,mp4a.40.2",
+          "uri": "https://dwamdstream101.akamaized.net/hls/live/2015524/dwstream101/stream01/streamPlaylist.m3u8"
+        },
+        {
+          "bandwidth": 1061313,
+          "averageBandwidth": 884428,
+          "resolution": "480x270",
+          "frameRate": "50.000",
+          "codecs": "avc1.4D401E,mp4a.40.2",
+          "uri": "https://dwamdstream101.akamaized.net/hls/live/2015524-b/dwstream101/stream01/streamPlaylist.m3u8"
+        },
+        {
+          "bandwidth": 1661313,
+          "averageBandwidth": 1384428,
+          "resolution": "640x360",
+          "frameRate": "50.000",
+          "codecs": "avc1.4D401F,mp4a.40.2",
+          "uri": "https://dwamdstream101.akamaized.net/hls/live/2015524/dwstream101/stream02/streamPlaylist.m3u8"
+        },
+        {
+          "bandwidth": 1661313,
+          "averageBandwidth": 1384428,
+          "resolution": "640x360",
+          "frameRate": "50.000",
+          "codecs": "avc1.4D401F,mp4a.40.2",
+          "uri": "https://dwamdstream101.akamaized.net/hls/live/2015524-b/dwstream101/stream02/streamPlaylist.m3u8"
+        },
+        {
+          "bandwidth": 2141313,
+          "averageBandwidth": 1784428,
+          "resolution": "960x540",
+          "frameRate": "50.000",
+          "codecs": "avc1.4D401F,mp4a.40.2",
+          "uri": "https://dwamdstream101.akamaized.net/hls/live/2015524/dwstream101/stream03/streamPlaylist.m3u8"
+        },
+        {
+          "bandwidth": 2141313,
+          "averageBandwidth": 1784428,
+          "resolution": "960x540",
+          "frameRate": "50.000",
+          "codecs": "avc1.4D401F,mp4a.40.2",
+          "uri": "https://dwamdstream101.akamaized.net/hls/live/2015524-b/dwstream101/stream03/streamPlaylist.m3u8"
+        },
+        {
+          "bandwidth": 4061313,
+          "averageBandwidth": 3384428,
+          "resolution": "1280x720",
+          "frameRate": "50.000",
+          "codecs": "avc1.640020,mp4a.40.2",
+          "uri": "https://dwamdstream101.akamaized.net/hls/live/2015524/dwstream101/stream04/streamPlaylist.m3u8"
+        },
+        {
+          "bandwidth": 4061313,
+          "averageBandwidth": 3384428,
+          "resolution": "1280x720",
+          "frameRate": "50.000",
+          "codecs": "avc1.640020,mp4a.40.2",
+          "uri": "https://dwamdstream101.akamaized.net/hls/live/2015524-b/dwstream101/stream04/streamPlaylist.m3u8"
+        },
+        {
+          "bandwidth": 6221313,
+          "averageBandwidth": 5184428,
+          "resolution": "1920x1080",
+          "frameRate": "50.000",
+          "codecs": "avc1.64002A,mp4a.40.2",
+          "uri": "https://dwamdstream101.akamaized.net/hls/live/2015524/dwstream101/stream05/streamPlaylist.m3u8"
+        },
+        {
+          "bandwidth": 6221313,
+          "averageBandwidth": 5184428,
+          "resolution": "1920x1080",
+          "frameRate": "50.000",
+          "codecs": "avc1.64002A,mp4a.40.2",
+          "uri": "https://dwamdstream101.akamaized.net/hls/live/2015524-b/dwstream101/stream05/streamPlaylist.m3u8"
+        }
+      ],
+      "resolutions": [
+        "480x270",
+        "640x360",
+        "960x540",
+        "1280x720",
+        "1920x1080"
+      ],
+      "maxResolution": "1920x1080",
+      "codecs": [
+        "avc1.4D401E,mp4a.40.2",
+        "avc1.4D401F,mp4a.40.2",
+        "avc1.640020,mp4a.40.2",
+        "avc1.64002A,mp4a.40.2"
+      ],
+      "encryption": null,
+      "mediaSequence": null,
+      "targetDuration": null,
+      "playlistType": null,
+      "hasLowLatencyParts": false,
+      "daiUrlPresent": false
+    },
+    {
+      "id": "dw-es",
+      "label": "DW Español",
+      "url": "https://dwamdstream104.akamaized.net/hls/live/2015530/dwstream104/master.m3u8",
+      "host": "dwamdstream104.akamaized.net",
+      "probedAt": "2026-12-22T16:28:43Z",
+      "status": 200,
+      "contentType": "application/vnd.apple.mpegurl, application/x-mpegURL",
+      "ttfbMs": 76,
+      "totalMs": 76,
+      "bytes": 3106,
+      "finalHost": "dwamdstream104.akamaized.net",
+      "redirects": [],
+      "server": null,
+      "cacheControl": "max-age=0, no-cache, no-store",
+      "accessControlAllowOrigin": "*",
+      "isHls": true,
+      "masterPlaylist": true,
+      "variants": [
+        {
+          "bandwidth": 1061313,
+          "averageBandwidth": 884428,
+          "resolution": "480x270",
+          "frameRate": "50.000",
+          "codecs": "avc1.4D401E,mp4a.40.2",
+          "uri": "https://dwamdstream104.akamaized.net/hls/live/2015530/dwstream104/stream01/streamPlaylist.m3u8"
+        },
+        {
+          "bandwidth": 1061313,
+          "averageBandwidth": 884428,
+          "resolution": "480x270",
+          "frameRate": "50.000",
+          "codecs": "avc1.4D401E,mp4a.40.2",
+          "uri": "https://dwamdstream104.akamaized.net/hls/live/2015530-b/dwstream104/stream01/streamPlaylist.m3u8"
+        },
+        {
+          "bandwidth": 1661313,
+          "averageBandwidth": 1384428,
+          "resolution": "640x360",
+          "frameRate": "50.000",
+          "codecs": "avc1.4D401F,mp4a.40.2",
+          "uri": "https://dwamdstream104.akamaized.net/hls/live/2015530/dwstream104/stream02/streamPlaylist.m3u8"
+        },
+        {
+          "bandwidth": 1661313,
+          "averageBandwidth": 1384428,
+          "resolution": "640x360",
+          "frameRate": "50.000",
+          "codecs": "avc1.4D401F,mp4a.40.2",
+          "uri": "https://dwamdstream104.akamaized.net/hls/live/2015530-b/dwstream104/stream02/streamPlaylist.m3u8"
+        },
+        {
+          "bandwidth": 2141313,
+          "averageBandwidth": 1784428,
+          "resolution": "960x540",
+          "frameRate": "50.000",
+          "codecs": "avc1.4D401F,mp4a.40.2",
+          "uri": "https://dwamdstream104.akamaized.net/hls/live/2015530/dwstream104/stream03/streamPlaylist.m3u8"
+        },
+        {
+          "bandwidth": 2141313,
+          "averageBandwidth": 1784428,
+          "resolution": "960x540",
+          "frameRate": "50.000",
+          "codecs": "avc1.4D401F,mp4a.40.2",
+          "uri": "https://dwamdstream104.akamaized.net/hls/live/2015530-b/dwstream104/stream03/streamPlaylist.m3u8"
+        },
+        {
+          "bandwidth": 4061313,
+          "averageBandwidth": 3384428,
+          "resolution": "1280x720",
+          "frameRate": "50.000",
+          "codecs": "avc1.640020,mp4a.40.2",
+          "uri": "https://dwamdstream104.akamaized.net/hls/live/2015530/dwstream104/stream04/streamPlaylist.m3u8"
+        },
+        {
+          "bandwidth": 4061313,
+          "averageBandwidth": 3384428,
+          "resolution": "1280x720",
+          "frameRate": "50.000",
+          "codecs": "avc1.640020,mp4a.40.2",
+          "uri": "https://dwamdstream104.akamaized.net/hls/live/2015530-b/dwstream104/stream04/streamPlaylist.m3u8"
+        },
+        {
+          "bandwidth": 6221313,
+          "averageBandwidth": 5184428,
+          "resolution": "1920x1080",
+          "frameRate": "50.000",
+          "codecs": "avc1.64002A,mp4a.40.2",
+          "uri": "https://dwamdstream104.akamaized.net/hls/live/2015530/dwstream104/stream05/streamPlaylist.m3u8"
+        },
+        {
+          "bandwidth": 6221313,
+          "averageBandwidth": 5184428,
+          "resolution": "1920x1080",
+          "frameRate": "50.000",
+          "codecs": "avc1.64002A,mp4a.40.2",
+          "uri": "https://dwamdstream104.akamaized.net/hls/live/2015530-b/dwstream104/stream05/streamPlaylist.m3u8"
+        }
+      ],
+      "resolutions": [
+        "480x270",
+        "640x360",
+        "960x540",
+        "1280x720",
+        "1920x1080"
+      ],
+      "maxResolution": "1920x1080",
+      "codecs": [
+        "avc1.4D401E,mp4a.40.2",
+        "avc1.4D401F,mp4a.40.2",
+        "avc1.640020,mp4a.40.2",
+        "avc1.64002A,mp4a.40.2"
+      ],
+      "encryption": null,
+      "mediaSequence": null,
+      "targetDuration": null,
+      "playlistType": null,
+      "hasLowLatencyParts": false,
+      "daiUrlPresent": false
+    },
+    {
+      "id": "dw-ar",
+      "label": "DW Arabic",
+      "url": "https://dwamdstream103.akamaized.net/hls/live/2015526/dwstream103/master.m3u8",
+      "host": "dwamdstream103.akamaized.net",
+      "probedAt": "2026-12-22T16:28:43Z",
+      "status": 200,
+      "contentType": "application/vnd.apple.mpegurl, application/x-mpegURL",
+      "ttfbMs": 104,
+      "totalMs": 104,
+      "bytes": 3106,
+      "finalHost": "dwamdstream103.akamaized.net",
+      "redirects": [],
+      "server": null,
+      "cacheControl": "max-age=0, no-cache, no-store",
+      "accessControlAllowOrigin": "*",
+      "isHls": true,
+      "masterPlaylist": true,
+      "variants": [
+        {
+          "bandwidth": 1061313,
+          "averageBandwidth": 884428,
+          "resolution": "480x270",
+          "frameRate": "50.000",
+          "codecs": "avc1.4D401E,mp4a.40.2",
+          "uri": "https://dwamdstream103.akamaized.net/hls/live/2015526/dwstream103/stream01/streamPlaylist.m3u8"
+        },
+        {
+          "bandwidth": 1061313,
+          "averageBandwidth": 884428,
+          "resolution": "480x270",
+          "frameRate": "50.000",
+          "codecs": "avc1.4D401E,mp4a.40.2",
+          "uri": "https://dwamdstream103.akamaized.net/hls/live/2015526-b/dwstream103/stream01/streamPlaylist.m3u8"
+        },
+        {
+          "bandwidth": 1661313,
+          "averageBandwidth": 1384428,
+          "resolution": "640x360",
+          "frameRate": "50.000",
+          "codecs": "avc1.4D401F,mp4a.40.2",
+          "uri": "https://dwamdstream103.akamaized.net/hls/live/2015526/dwstream103/stream02/streamPlaylist.m3u8"
+        },
+        {
+          "bandwidth": 1661313,
+          "averageBandwidth": 1384428,
+          "resolution": "640x360",
+          "frameRate": "50.000",
+          "codecs": "avc1.4D401F,mp4a.40.2",
+          "uri": "https://dwamdstream103.akamaized.net/hls/live/2015526-b/dwstream103/stream02/streamPlaylist.m3u8"
+        },
+        {
+          "bandwidth": 2141313,
+          "averageBandwidth": 1784428,
+          "resolution": "960x540",
+          "frameRate": "50.000",
+          "codecs": "avc1.4D401F,mp4a.40.2",
+          "uri": "https://dwamdstream103.akamaized.net/hls/live/2015526/dwstream103/stream03/streamPlaylist.m3u8"
+        },
+        {
+          "bandwidth": 2141313,
+          "averageBandwidth": 1784428,
+          "resolution": "960x540",
+          "frameRate": "50.000",
+          "codecs": "avc1.4D401F,mp4a.40.2",
+          "uri": "https://dwamdstream103.akamaized.net/hls/live/2015526-b/dwstream103/stream03/streamPlaylist.m3u8"
+        },
+        {
+          "bandwidth": 4061313,
+          "averageBandwidth": 3384428,
+          "resolution": "1280x720",
+          "frameRate": "50.000",
+          "codecs": "avc1.640020,mp4a.40.2",
+          "uri": "https://dwamdstream103.akamaized.net/hls/live/2015526/dwstream103/stream04/streamPlaylist.m3u8"
+        },
+        {
+          "bandwidth": 4061313,
+          "averageBandwidth": 3384428,
+          "resolution": "1280x720",
+          "frameRate": "50.000",
+          "codecs": "avc1.640020,mp4a.40.2",
+          "uri": "https://dwamdstream103.akamaized.net/hls/live/2015526-b/dwstream103/stream04/streamPlaylist.m3u8"
+        },
+        {
+          "bandwidth": 6221313,
+          "averageBandwidth": 5184428,
+          "resolution": "1920x1080",
+          "frameRate": "50.000",
+          "codecs": "avc1.64002A,mp4a.40.2",
+          "uri": "https://dwamdstream103.akamaized.net/hls/live/2015526/dwstream103/stream05/streamPlaylist.m3u8"
+        },
+        {
+          "bandwidth": 6221313,
+          "averageBandwidth": 5184428,
+          "resolution": "1920x1080",
+          "frameRate": "50.000",
+          "codecs": "avc1.64002A,mp4a.40.2",
+          "uri": "https://dwamdstream103.akamaized.net/hls/live/2015526-b/dwstream103/stream05/streamPlaylist.m3u8"
+        }
+      ],
+      "resolutions": [
+        "480x270",
+        "640x360",
+        "960x540",
+        "1280x720",
+        "1920x1080"
+      ],
+      "maxResolution": "1920x1080",
+      "codecs": [
+        "avc1.4D401E,mp4a.40.2",
+        "avc1.4D401F,mp4a.40.2",
+        "avc1.640020,mp4a.40.2",
+        "avc1.64002A,mp4a.40.2"
+      ],
+      "encryption": null,
+      "mediaSequence": null,
+      "targetDuration": null,
+      "playlistType": null,
+      "hasLowLatencyParts": false,
+      "daiUrlPresent": false
+    },
+    {
+      "id": "france24-en",
+      "label": "France 24 English",
+      "url": "https://live.france24.com/hls/live/2037218/F24_EN_HI_HLS/master_5000.m3u8",
+      "host": "live.france24.com",
+      "probedAt": "2026-12-22T16:28:43Z",
+      "status": 200,
+      "contentType": "application/x-mpegURL",
+      "ttfbMs": 103,
+      "totalMs": 103,
+      "bytes": 843,
+      "finalHost": "live.france24.com",
+      "redirects": [],
+      "server": null,
+      "cacheControl": "max-age=0, no-cache, no-store",
+      "accessControlAllowOrigin": "*",
+      "isHls": true,
+      "masterPlaylist": false,
+      "variants": [],
+      "resolutions": [],
+      "maxResolution": null,
+      "codecs": [],
+      "encryption": null,
+      "mediaSequence": [
+        "177211"
+      ],
+      "targetDuration": [
+        "10"
+      ],
+      "playlistType": null,
+      "hasLowLatencyParts": false,
+      "daiUrlPresent": false
+    },
+    {
+      "id": "france24-fr",
+      "label": "France 24 Français",
+      "url": "https://live.france24.com/hls/live/2037179/F24_FR_HI_HLS/master_5000.m3u8",
+      "host": "live.france24.com",
+      "probedAt": "2026-12-22T16:28:43Z",
+      "status": 200,
+      "contentType": "application/x-mpegURL",
+      "ttfbMs": 49,
+      "totalMs": 49,
+      "bytes": 952,
+      "finalHost": "live.france24.com",
+      "redirects": [],
+      "server": null,
+      "cacheControl": "max-age=0, no-cache, no-store",
+      "accessControlAllowOrigin": "*",
+      "isHls": true,
+      "masterPlaylist": false,
+      "variants": [],
+      "resolutions": [],
+      "maxResolution": null,
+      "codecs": [],
+      "encryption": null,
+      "mediaSequence": [
+        "179795684"
+      ],
+      "targetDuration": [
+        "11"
+      ],
+      "playlistType": null,
+      "hasLowLatencyParts": false,
+      "daiUrlPresent": false
+    },
+    {
+      "id": "france24-ar",
+      "label": "France 24 Arabic",
+      "url": "https://live.france24.com/hls/live/2037222/F24_AR_HI_HLS/master_5000.m3u8",
+      "host": "live.france24.com",
+      "probedAt": "2026-12-22T16:28:43Z",
+      "status": 200,
+      "contentType": "application/x-mpegURL",
+      "ttfbMs": 47,
+      "totalMs": 47,
+      "bytes": 952,
+      "finalHost": "live.france24.com",
+      "redirects": [],
+      "server": null,
+      "cacheControl": "max-age=0, no-cache, no-store",
+      "accessControlAllowOrigin": "*",
+      "isHls": true,
+      "masterPlaylist": false,
+      "variants": [],
+      "resolutions": [],
+      "maxResolution": null,
+      "codecs": [],
+      "encryption": null,
+      "mediaSequence": [
+        "179795683"
+      ],
+      "targetDuration": [
+        "11"
+      ],
+      "playlistType": null,
+      "hasLowLatencyParts": false,
+      "daiUrlPresent": false
+    },
+    {
+      "id": "euronews-en",
+      "label": "Euronews English",
+      "url": "https://cdn-euronews.akamaized.net/live/eds/euronews-en/25002/index.m3u8",
+      "host": "cdn-euronews.akamaized.net",
+      "probedAt": "2026-12-22T16:28:43Z",
+      "status": 200,
+      "contentType": "application/x-mpegURL",
+      "ttfbMs": 215,
+      "totalMs": 215,
+      "bytes": 1102,
+      "finalHost": "cdn-euronews.akamaized.net",
+      "redirects": [],
+      "server": "NEA-CDN-SW",
+      "cacheControl": "max-age=0, no-cache, no-store",
+      "accessControlAllowOrigin": "*",
+      "isHls": true,
+      "masterPlaylist": true,
+      "variants": [
+        {
+          "bandwidth": 450594,
+          "averageBandwidth": 409632,
+          "resolution": "428x240",
+          "frameRate": "25.000",
+          "codecs": "avc1.64001f,mp4a.40.2",
+          "uri": "euronews-en-avc1_250000=11-mp4a_143200_eng=2.m3u8"
+        },
+        {
+          "bandwidth": 578854,
+          "averageBandwidth": 526231,
+          "resolution": "640x360",
+          "frameRate": "25.000",
+          "codecs": "avc1.64001f,mp4a.40.2",
+          "uri": "euronews-en-avc1_360000=13-mp4a_143200_eng=2.m3u8"
+        },
+        {
+          "bandwidth": 718775,
+          "averageBandwidth": 653431,
+          "resolution": "854x480",
+          "frameRate": "25.000",
+          "codecs": "avc1.64001f,mp4a.40.2",
+          "uri": "euronews-en-avc1_480000=12-mp4a_143200_eng=2.m3u8"
+        },
+        {
+          "bandwidth": 1208495,
+          "averageBandwidth": 1098631,
+          "resolution": "1024x576",
+          "frameRate": "25.000",
+          "codecs": "avc1.64001f,mp4a.40.2",
+          "uri": "euronews-en-avc1_900000=10-mp4a_143200_eng=2.m3u8"
+        },
+        {
+          "bandwidth": 2491094,
+          "averageBandwidth": 2264632,
+          "resolution": "1280x720",
+          "frameRate": "25.000",
+          "codecs": "avc1.64001f,mp4a.40.2",
+          "uri": "euronews-en-avc1_2000000=8-mp4a_143200_eng=2.m3u8"
+        },
+        {
+          "bandwidth": 4006894,
+          "averageBandwidth": 3642631,
+          "resolution": "1280x720",
+          "frameRate": "25.000",
+          "codecs": "avc1.64001f,mp4a.40.2",
+          "uri": "euronews-en-avc1_3300000=9-mp4a_143200_eng=2.m3u8"
+        }
+      ],
+      "resolutions": [
+        "428x240",
+        "640x360",
+        "854x480",
+        "1024x576",
+        "1280x720"
+      ],
+      "maxResolution": "1280x720",
+      "codecs": [
+        "avc1.64001f,mp4a.40.2"
+      ],
+      "encryption": null,
+      "mediaSequence": null,
+      "targetDuration": null,
+      "playlistType": null,
+      "hasLowLatencyParts": false,
+      "daiUrlPresent": false
+    },
+    {
+      "id": "nhk-world",
+      "label": "NHK World-Japan",
+      "url": "https://masterpl.hls.nhkworld.jp/hls/w/live/smarttv.m3u8",
+      "host": "masterpl.hls.nhkworld.jp",
+      "probedAt": "2026-12-22T16:28:43Z",
+      "status": 200,
+      "contentType": "application/vnd.apple.mpegurl",
+      "ttfbMs": 79,
+      "totalMs": 80,
+      "bytes": 1468,
+      "finalHost": "masterpl.hls.nhkworld.jp",
+      "redirects": [],
+      "server": null,
+      "cacheControl": "max-age=60",
+      "accessControlAllowOrigin": null,
+      "isHls": true,
+      "masterPlaylist": true,
+      "variants": [
+        {
+          "bandwidth": 1856404,
+          "averageBandwidth": 1790800,
+          "resolution": "1280x720",
+          "frameRate": "29.970",
+          "codecs": "avc1.4d401f,mp4a.40.2",
+          "uri": "https://media-tyo.hls.nhkworld.jp/hls/w/live/1/sig/530224ae7fe14c4d840b06a0299d12f2255183a4d5ef16447a48ddc0b8f204d7/v3.m3u8"
+        },
+        {
+          "bandwidth": 7003216,
+          "averageBandwidth": 6740800,
+          "resolution": "1920x1080",
+          "frameRate": "29.970",
+          "codecs": "avc1.4d4029,mp4a.40.2",
+          "uri": "https://media-tyo.hls.nhkworld.jp/hls/w/live/1/sig/c2e0bd3bd02d18fc032dd5d462d58f63094856bfdad60eca71fa35f83fca3439/v1.m3u8"
+        },
+        {
+          "bandwidth": 3572008,
+          "averageBandwidth": 3440800,
+          "resolution": "1280x720",
+          "frameRate": "29.970",
+          "codecs": "avc1.4d401f,mp4a.40.2",
+          "uri": "https://media-tyo.hls.nhkworld.jp/hls/w/live/1/sig/e52230f79050aa333c4ac6430f40a08f0898e6ec1c43d5cb9bcb82f9573797c4/v2.m3u8"
+        }
+      ],
+      "resolutions": [
+        "1280x720",
+        "1920x1080"
+      ],
+      "maxResolution": "1920x1080",
+      "codecs": [
+        "avc1.4d401f,mp4a.40.2",
+        "avc1.4d4029,mp4a.40.2"
+      ],
+      "encryption": null,
+      "mediaSequence": null,
+      "targetDuration": null,
+      "playlistType": null,
+      "hasLowLatencyParts": false,
+      "daiUrlPresent": false
+    },
+    {
+      "id": "nhk-world-tyo",
+      "label": "NHK World-Japan (Tokyo edge)",
+      "url": "https://media-tyo.hls.nhkworld.jp/hls/w/live/master.m3u8",
+      "host": "media-tyo.hls.nhkworld.jp",
+      "probedAt": "2026-12-22T16:28:43Z",
+      "status": 200,
+      "contentType": "application/vnd.apple.mpegurl",
+      "ttfbMs": 363,
+      "totalMs": 363,
+      "bytes": 2015,
+      "finalHost": "media-tyo.hls.nhkworld.jp",
+      "redirects": [],
+      "server": null,
+      "cacheControl": "max-age=60",
+      "accessControlAllowOrigin": null,
+      "isHls": true,
+      "masterPlaylist": true,
+      "variants": [
+        {
+          "bandwidth": 1856404,
+          "averageBandwidth": 1790800,
+          "resolution": "1280x720",
+          "frameRate": "29.970",
+          "codecs": "avc1.4d401f,mp4a.40.2",
+          "uri": "https://media-tyo.hls.nhkworld.jp/hls/w/live/1/sig/530224ae7fe14c4d840b06a0299d12f2255183a4d5ef16447a48ddc0b8f204d7/v3.m3u8"
+        },
+        {
+          "bandwidth": 3572008,
+          "averageBandwidth": 3440800,
+          "resolution": "1280x720",
+          "frameRate": "29.970",
+          "codecs": "avc1.4d401f,mp4a.40.2",
+          "uri": "https://media-tyo.hls.nhkworld.jp/hls/w/live/1/sig/e52230f79050aa333c4ac6430f40a08f0898e6ec1c43d5cb9bcb82f9573797c4/v2.m3u8"
+        },
+        {
+          "bandwidth": 1170162,
+          "averageBandwidth": 1130800,
+          "resolution": "640x360",
+          "frameRate": "29.970",
+          "codecs": "avc1.4d401f,mp4a.40.2",
+          "uri": "https://media-tyo.hls.nhkworld.jp/hls/w/live/1/sig/9fa6ed96d14643b974161813fcecb801cae7f22afcd40cb156763780c6446a35/v4.m3u8"
+        },
+        {
+          "bandwidth": 369547,
+          "averageBandwidth": 360800,
+          "resolution": "320x180",
+          "frameRate": "29.970",
+          "codecs": "avc1.4d401f,mp4a.40.2",
+          "uri": "https://media-tyo.hls.nhkworld.jp/hls/w/live/1/sig/6847a0ee41836b524f602816c9a9e3836b4591c5dfeacd44bcbeb82f016a596b/v5.m3u8"
+        }
+      ],
+      "resolutions": [
+        "320x180",
+        "640x360",
+        "1280x720"
+      ],
+      "maxResolution": "1280x720",
+      "codecs": [
+        "avc1.4d401f,mp4a.40.2"
+      ],
+      "encryption": null,
+      "mediaSequence": null,
+      "targetDuration": null,
+      "playlistType": null,
+      "hasLowLatencyParts": false,
+      "daiUrlPresent": false
+    },
+    {
+      "id": "nhk-world-osa",
+      "label": "NHK World-Japan (Osaka edge)",
+      "url": "https://media-osa.hls.nhkworld.jp/hls/w/live/master.m3u8",
+      "host": "media-osa.hls.nhkworld.jp",
+      "probedAt": "2026-12-22T16:28:44Z",
+      "status": 200,
+      "contentType": "application/vnd.apple.mpegurl",
+      "ttfbMs": 92,
+      "totalMs": 93,
+      "bytes": 2015,
+      "finalHost": "media-osa.hls.nhkworld.jp",
+      "redirects": [],
+      "server": null,
+      "cacheControl": "max-age=60",
+      "accessControlAllowOrigin": null,
+      "isHls": true,
+      "masterPlaylist": true,
+      "variants": [
+        {
+          "bandwidth": 1856404,
+          "averageBandwidth": 1790800,
+          "resolution": "1280x720",
+          "frameRate": "29.970",
+          "codecs": "avc1.4d401f,mp4a.40.2",
+          "uri": "https://media-osa.hls.nhkworld.jp/hls/w/live/1/sig/f15f9e1edc8ea58b08e14cf65578954528742cadb8d571e09bbbd5850f67daa2/v3.m3u8"
+        },
+        {
+          "bandwidth": 3572008,
+          "averageBandwidth": 3440800,
+          "resolution": "1280x720",
+          "frameRate": "29.970",
+          "codecs": "avc1.4d401f,mp4a.40.2",
+          "uri": "https://media-osa.hls.nhkworld.jp/hls/w/live/1/sig/45ae6bf6dcf644cfbf5fe0e13dc72d6333bcfdbb60a040d574b3fd4f93c64313/v2.m3u8"
+        },
+        {
+          "bandwidth": 1170162,
+          "averageBandwidth": 1130800,
+          "resolution": "640x360",
+          "frameRate": "29.970",
+          "codecs": "avc1.4d401f,mp4a.40.2",
+          "uri": "https://media-osa.hls.nhkworld.jp/hls/w/live/1/sig/c303faf0ade850e4bb1724a12e2d7d2250e06c165c8c99ed9ad7702a1bb39234/v4.m3u8"
+        },
+        {
+          "bandwidth": 369547,
+          "averageBandwidth": 360800,
+          "resolution": "320x180",
+          "frameRate": "29.970",
+          "codecs": "avc1.4d401f,mp4a.40.2",
+          "uri": "https://media-osa.hls.nhkworld.jp/hls/w/live/1/sig/968f59f6c88b367265e70dcb307042a6e20f3185c0960a3b604b2f31e1b6ad97/v5.m3u8"
+        }
+      ],
+      "resolutions": [
+        "320x180",
+        "640x360",
+        "1280x720"
+      ],
+      "maxResolution": "1280x720",
+      "codecs": [
+        "avc1.4d401f,mp4a.40.2"
+      ],
+      "encryption": null,
+      "mediaSequence": null,
+      "targetDuration": null,
+      "playlistType": null,
+      "hasLowLatencyParts": false,
+      "daiUrlPresent": false
+    },
+    {
+      "id": "aljazeera-en",
+      "label": "Al Jazeera English",
+      "url": "https://live-hls-web-aje.getaj.net/AJE/index.m3u8",
+      "host": "live-hls-web-aje.getaj.net",
+      "probedAt": "2026-12-22T16:28:44Z",
+      "error": "ConnectError: [Errno 11001] getaddrinfo failed"
+    },
+    {
+      "id": "aljazeera-en-apps",
+      "label": "Al Jazeera English (apps edge)",
+      "url": "https://live-hls-apps-aje-fa.getaj.net/AJE/index.m3u8",
+      "host": "live-hls-apps-aje-fa.getaj.net",
+      "probedAt": "2026-12-22T16:28:44Z",
+      "status": 200,
+      "contentType": "application/vnd.apple.mpegurl",
+      "ttfbMs": 238,
+      "totalMs": 238,
+      "bytes": 809,
+      "finalHost": "live-hls-apps-aje-fa.getaj.net",
+      "redirects": [],
+      "server": "Google-Edge-Cache",
+      "cacheControl": "public, max-age=3, must-revalidate",
+      "accessControlAllowOrigin": null,
+      "isHls": true,
+      "masterPlaylist": true,
+      "variants": [
+        {
+          "bandwidth": 6128079,
+          "averageBandwidth": 4786035,
+          "resolution": "1920x1080",
+          "frameRate": "25.000",
+          "codecs": "avc1.640028,mp4a.40.2",
+          "uri": "01.m3u8"
+        },
+        {
+          "bandwidth": 3625413,
+          "averageBandwidth": 2844730,
+          "resolution": "1280x720",
+          "frameRate": "25.000",
+          "codecs": "avc1.64001f,mp4a.40.2",
+          "uri": "02.m3u8"
+        },
+        {
+          "bandwidth": 2044783,
+          "averageBandwidth": 1618643,
+          "resolution": "853x480",
+          "frameRate": "25.000",
+          "codecs": "avc1.64001e,mp4a.40.2",
+          "uri": "03.m3u8"
+        },
+        {
+          "bandwidth": 1254468,
+          "averageBandwidth": 1005600,
+          "resolution": "640x360",
+          "frameRate": "25.000",
+          "codecs": "avc1.64001e,mp4a.40.2",
+          "uri": "04.m3u8"
+        },
+        {
+          "bandwidth": 793450,
+          "averageBandwidth": 647991,
+          "resolution": "427x240",
+          "frameRate": "25.000",
+          "codecs": "avc1.640015,mp4a.40.2",
+          "uri": "05.m3u8"
+        }
+      ],
+      "resolutions": [
+        "427x240",
+        "640x360",
+        "853x480",
+        "1280x720",
+        "1920x1080"
+      ],
+      "maxResolution": "1920x1080",
+      "codecs": [
+        "avc1.640015,mp4a.40.2",
+        "avc1.64001e,mp4a.40.2",
+        "avc1.64001f,mp4a.40.2",
+        "avc1.640028,mp4a.40.2"
+      ],
+      "encryption": null,
+      "mediaSequence": null,
+      "targetDuration": null,
+      "playlistType": null,
+      "hasLowLatencyParts": false,
+      "daiUrlPresent": false
+    },
+    {
+      "id": "alarabiya-en",
+      "label": "Al Arabiya English",
+      "url": "https://live.alarabiya.net/alarabiapublish/english/playlist_dvr.m3u8",
+      "host": "live.alarabiya.net",
+      "probedAt": "2026-12-22T16:28:44Z",
+      "status": 200,
+      "contentType": "application/vnd.apple.mpegurl",
+      "ttfbMs": 92,
+      "totalMs": 93,
+      "bytes": 165,
+      "finalHost": "live.alarabiya.net",
+      "redirects": [],
+      "server": "KWIKcache",
+      "cacheControl": "max-age=1",
+      "accessControlAllowOrigin": "*",
+      "isHls": true,
+      "masterPlaylist": true,
+      "variants": [
+        {
+          "bandwidth": 10198049,
+          "averageBandwidth": null,
+          "resolution": "1920x1080",
+          "frameRate": "25",
+          "codecs": "avc1.640028,mp4a.40.2",
+          "uri": "chunks_dvr.m3u8"
+        }
+      ],
+      "resolutions": [
+        "1920x1080"
+      ],
+      "maxResolution": "1920x1080",
+      "codecs": [
+        "avc1.640028,mp4a.40.2"
+      ],
+      "encryption": null,
+      "mediaSequence": null,
+      "targetDuration": null,
+      "playlistType": null,
+      "hasLowLatencyParts": false,
+      "daiUrlPresent": false
+    },
+    {
+      "id": "bloomberg-eu",
+      "label": "Bloomberg TV Europe",
+      "url": "https://bloomberg.com/media-manifest/streams/eu.m3u8",
+      "host": "bloomberg.com",
+      "probedAt": "2026-12-22T16:28:44Z",
+      "status": 200,
+      "contentType": "application/vnd.apple.mpegurl; charset=utf-8",
+      "ttfbMs": 533,
+      "totalMs": 533,
+      "bytes": 911,
+      "finalHost": "www.bloomberg.com",
+      "redirects": [
+        "https://bloomberg.com/media-manifest/streams/eu.m3u8"
+      ],
+      "server": null,
+      "cacheControl": "public, max-age=300",
+      "accessControlAllowOrigin": "*",
+      "isHls": true,
+      "masterPlaylist": true,
+      "variants": [
+        {
+          "bandwidth": 1200000,
+          "averageBandwidth": null,
+          "resolution": "1280x720",
+          "frameRate": null,
+          "codecs": "avc1.64001f,mp4a.40.2",
+          "uri": "https://liveprodeuwest.global.ssl.fastly.net/eu1/Channel-EUTVqvs-AWS-ireland-2/Source-EUTVqvs-10000-1-sknn1p-BP-HD-4-KZVY3t6YToC2_live.m3u8"
+        },
+        {
+          "bandwidth": 800000,
+          "averageBandwidth": null,
+          "resolution": "960x540",
+          "frameRate": null,
+          "codecs": "avc1.64001f,mp4a.40.2",
+          "uri": "https://liveprodeuwest.global.ssl.fastly.net/eu1/Channel-EUTVqvs-AWS-ireland-2/Source-EUTVqvs-10000-1-sknn1p-BP-HD-5-N96E3tz8tVF7_live.m3u8"
+        },
+        {
+          "bandwidth": 600000,
+          "averageBandwidth": null,
+          "resolution": "640x360",
+          "frameRate": null,
+          "codecs": "avc1.64001e,mp4a.40.2",
+          "uri": "https://liveprodeuwest.global.ssl.fastly.net/eu1/Channel-EUTVqvs-AWS-ireland-2/Source-EUTVqvs-10000-1-sknn1p-BP-HD-6-Q08N9tYQcGH7_live.m3u8"
+        },
+        {
+          "bandwidth": 400000,
+          "averageBandwidth": null,
+          "resolution": "480x272",
+          "frameRate": null,
+          "codecs": "avc1.640015,mp4a.40.2",
+          "uri": "https://liveprodeuwest.global.ssl.fastly.net/eu1/Channel-EUTVqvs-AWS-ireland-2/Source-EUTVqvs-10000-1-sknn1p-BP-HD-7-W79w3hV3uBIo_live.m3u8"
+        }
+      ],
+      "resolutions": [
+        "480x272",
+        "640x360",
+        "960x540",
+        "1280x720"
+      ],
+      "maxResolution": "1280x720",
+      "codecs": [
+        "avc1.640015,mp4a.40.2",
+        "avc1.64001e,mp4a.40.2",
+        "avc1.64001f,mp4a.40.2"
+      ],
+      "encryption": null,
+      "mediaSequence": null,
+      "targetDuration": null,
+      "playlistType": null,
+      "hasLowLatencyParts": false,
+      "daiUrlPresent": false
+    },
+    {
+      "id": "bloomberg-us",
+      "label": "Bloomberg TV US",
+      "url": "https://bloomberg.com/media-manifest/streams/us.m3u8",
+      "host": "bloomberg.com",
+      "probedAt": "2026-12-22T16:28:45Z",
+      "status": 200,
+      "contentType": "application/vnd.apple.mpegurl; charset=utf-8",
+      "ttfbMs": 273,
+      "totalMs": 273,
+      "bytes": 2152,
+      "finalHost": "www.bloomberg.com",
+      "redirects": [
+        "https://bloomberg.com/media-manifest/streams/us.m3u8"
+      ],
+      "server": null,
+      "cacheControl": "public, max-age=300",
+      "accessControlAllowOrigin": "*",
+      "isHls": true,
+      "masterPlaylist": true,
+      "variants": [
+        {
+          "bandwidth": 1200000,
+          "averageBandwidth": null,
+          "resolution": "1280x720",
+          "frameRate": null,
+          "codecs": "avc1.64001f,mp4a.40.2",
+          "uri": "https://liveproduseast.global.ssl.fastly.net/us/Channel-USTV-AWS-virginia-2/Source-USTV-10000-1-slxdlg-BP-HD-4-86X4McEAF4SL_live.m3u8"
+        },
+        {
+          "bandwidth": 800000,
+          "averageBandwidth": null,
+          "resolution": "960x540",
+          "frameRate": null,
+          "codecs": "avc1.64001f,mp4a.40.2",
+          "uri": "https://liveproduseast.global.ssl.fastly.net/us/Channel-USTV-AWS-virginia-2/Source-USTV-10000-1-slxdlg-BP-HD-5-gL7znhDRHxT3_live.m3u8"
+        },
+        {
+          "bandwidth": 600000,
+          "averageBandwidth": null,
+          "resolution": "640x360",
+          "frameRate": null,
+          "codecs": "avc1.64001e,mp4a.40.2",
+          "uri": "https://liveproduseast.global.ssl.fastly.net/us/Channel-USTV-AWS-virginia-2/Source-USTV-10000-1-slxdlg-BP-HD-6-l58G2tjrUlU7_live.m3u8"
+        },
+        {
+          "bandwidth": 400000,
+          "averageBandwidth": null,
+          "resolution": "480x272",
+          "frameRate": null,
+          "codecs": "avc1.640015,mp4a.40.2",
+          "uri": "https://liveproduseast.global.ssl.fastly.net/us/Channel-USTV-AWS-virginia-2/Source-USTV-10000-1-slxdlg-BP-HD-7-oQALjcQ9CJcP_live.m3u8"
+        }
+      ],
+      "resolutions": [
+        "480x272",
+        "640x360",
+        "960x540",
+        "1280x720"
+      ],
+      "maxResolution": "1280x720",
+      "codecs": [
+        "avc1.640015,mp4a.40.2",
+        "avc1.64001e,mp4a.40.2",
+        "avc1.64001f,mp4a.40.2"
+      ],
+      "encryption": null,
+      "mediaSequence": null,
+      "targetDuration": null,
+      "playlistType": null,
+      "hasLowLatencyParts": false,
+      "daiUrlPresent": false
+    },
+    {
+      "id": "cgtn-en",
+      "label": "CGTN English",
+      "url": "https://english-livebkali.cgtn.com/live/encgtn.m3u8",
+      "host": "english-livebkali.cgtn.com",
+      "probedAt": "2026-12-22T16:28:45Z",
+      "status": 200,
+      "contentType": "application/vnd.apple.mpegurl",
+      "ttfbMs": 462,
+      "totalMs": 463,
+      "bytes": 431,
+      "finalHost": "english-livebkali.cgtn.com",
+      "redirects": [],
+      "server": "Tengine",
+      "cacheControl": null,
+      "accessControlAllowOrigin": "*",
+      "isHls": true,
+      "masterPlaylist": true,
+      "variants": [
+        {
+          "bandwidth": 4540800,
+          "averageBandwidth": null,
+          "resolution": "1920x1080",
+          "frameRate": null,
+          "codecs": "avc1.4d4028,mp4a.40.2",
+          "uri": "encgtn_0.m3u8"
+        },
+        {
+          "bandwidth": 2340800,
+          "averageBandwidth": null,
+          "resolution": "1280x720",
+          "frameRate": null,
+          "codecs": "avc1.4d401f,mp4a.40.2",
+          "uri": "encgtn_1.m3u8"
+        },
+        {
+          "bandwidth": 1075800,
+          "averageBandwidth": null,
+          "resolution": "640x360",
+          "frameRate": null,
+          "codecs": "avc1.4d401e,mp4a.40.2",
+          "uri": "encgtn_2.m3u8"
+        },
+        {
+          "bandwidth": 635800,
+          "averageBandwidth": null,
+          "resolution": "320x180",
+          "frameRate": null,
+          "codecs": "avc1.4d4015,mp4a.40.2",
+          "uri": "encgtn_3.m3u8"
+        }
+      ],
+      "resolutions": [
+        "320x180",
+        "640x360",
+        "1280x720",
+        "1920x1080"
+      ],
+      "maxResolution": "1920x1080",
+      "codecs": [
+        "avc1.4d4015,mp4a.40.2",
+        "avc1.4d401e,mp4a.40.2",
+        "avc1.4d401f,mp4a.40.2",
+        "avc1.4d4028,mp4a.40.2"
+      ],
+      "encryption": null,
+      "mediaSequence": null,
+      "targetDuration": null,
+      "playlistType": null,
+      "hasLowLatencyParts": false,
+      "daiUrlPresent": false
+    },
+    {
+      "id": "arirang-1",
+      "label": "Arirang TV",
+      "url": "https://amdlive-ch01-ctnd-com.akamaized.net/arirang_1ch/smil:arirang_1ch.smil/playlist.m3u8",
+      "host": "amdlive-ch01-ctnd-com.akamaized.net",
+      "probedAt": "2026-12-22T16:28:45Z",
+      "status": 200,
+      "contentType": "application/x-mpegURL",
+      "ttfbMs": 344,
+      "totalMs": 345,
+      "bytes": 366,
+      "finalHost": "amdlive-ch01-ctnd-com.akamaized.net",
+      "redirects": [],
+      "server": "nginx/1.10.2/kauth_2.4.17",
+      "cacheControl": "max-age=0, no-cache, no-store",
+      "accessControlAllowOrigin": "*",
+      "isHls": true,
+      "masterPlaylist": true,
+      "variants": [
+        {
+          "bandwidth": 656000,
+          "averageBandwidth": null,
+          "resolution": "640x360",
+          "frameRate": null,
+          "codecs": null,
+          "uri": "chunklist_b656000_sleng.m3u8"
+        },
+        {
+          "bandwidth": 1256000,
+          "averageBandwidth": null,
+          "resolution": "960x540",
+          "frameRate": null,
+          "codecs": null,
+          "uri": "chunklist_b1256000_sleng.m3u8"
+        },
+        {
+          "bandwidth": 2256000,
+          "averageBandwidth": null,
+          "resolution": "1280x720",
+          "frameRate": null,
+          "codecs": null,
+          "uri": "chunklist_b2256000_sleng.m3u8"
+        },
+        {
+          "bandwidth": 3256000,
+          "averageBandwidth": null,
+          "resolution": "1920x1080",
+          "frameRate": null,
+          "codecs": null,
+          "uri": "chunklist_b3256000_sleng.m3u8"
+        }
+      ],
+      "resolutions": [
+        "640x360",
+        "960x540",
+        "1280x720",
+        "1920x1080"
+      ],
+      "maxResolution": "1920x1080",
+      "codecs": [],
+      "encryption": null,
+      "mediaSequence": null,
+      "targetDuration": null,
+      "playlistType": null,
+      "hasLowLatencyParts": false,
+      "daiUrlPresent": false
+    },
+    {
+      "id": "skynews-fast",
+      "label": "Sky News (fast feed from news.sky.com/watch-live)",
+      "url": "https://linear901-oo-hls0-prd-gtm.delivery.skycdp.com/17501/sde-fast-skynews/master.m3u8",
+      "host": "linear901-oo-hls0-prd-gtm.delivery.skycdp.com",
+      "probedAt": "2026-12-22T16:28:46Z",
+      "status": 200,
+      "contentType": "application/vnd.apple.mpegurl",
+      "ttfbMs": 167,
+      "totalMs": 167,
+      "bytes": 1331,
+      "finalHost": "linear901-oo-hls0-prd-gtm.delivery.skycdp.com",
+      "redirects": [],
+      "server": "CloudFront",
+      "cacheControl": "max-age=2",
+      "accessControlAllowOrigin": "*",
+      "isHls": true,
+      "masterPlaylist": true,
+      "variants": [
+        {
+          "bandwidth": 635461,
+          "averageBandwidth": null,
+          "resolution": "512x288",
+          "frameRate": "25.000",
+          "codecs": "avc1.4D4020,mp4a.40.2",
+          "uri": "stream02/streamPlaylist.m3u8"
+        },
+        {
+          "bandwidth": 343244,
+          "averageBandwidth": null,
+          "resolution": "256x144",
+          "frameRate": "25.000",
+          "codecs": "avc1.4D4020,mp4a.40.2",
+          "uri": "stream01/streamPlaylist.m3u8"
+        },
+        {
+          "bandwidth": 1208656,
+          "averageBandwidth": null,
+          "resolution": "768x432",
+          "frameRate": "25.000",
+          "codecs": "avc1.4D4020,mp4a.40.2",
+          "uri": "stream03/streamPlaylist.m3u8"
+        },
+        {
+          "bandwidth": 2321331,
+          "averageBandwidth": null,
+          "resolution": "1024x576",
+          "frameRate": "25.000",
+          "codecs": "avc1.4D4020,mp4a.40.2",
+          "uri": "stream04/streamPlaylist.m3u8"
+        },
+        {
+          "bandwidth": 3613831,
+          "averageBandwidth": null,
+          "resolution": "1280x720",
+          "frameRate": "25.000",
+          "codecs": "avc1.640020,mp4a.40.2",
+          "uri": "stream05/streamPlaylist.m3u8"
+        },
+        {
+          "bandwidth": 5670591,
+          "averageBandwidth": null,
+          "resolution": "1280x720",
+          "frameRate": "25.000",
+          "codecs": "avc1.640020,mp4a.40.2",
+          "uri": "stream06/streamPlaylist.m3u8"
+        },
+        {
+          "bandwidth": 9042331,
+          "averageBandwidth": null,
+          "resolution": "1920x1080",
+          "frameRate": "25.000",
+          "codecs": "avc1.640029,mp4a.40.2",
+          "uri": "stream07/streamPlaylist.m3u8"
+        }
+      ],
+      "resolutions": [
+        "256x144",
+        "512x288",
+        "768x432",
+        "1024x576",
+        "1280x720",
+        "1920x1080"
+      ],
+      "maxResolution": "1920x1080",
+      "codecs": [
+        "avc1.4D4020,mp4a.40.2",
+        "avc1.640020,mp4a.40.2",
+        "avc1.640029,mp4a.40.2"
+      ],
+      "encryption": null,
+      "mediaSequence": null,
+      "targetDuration": null,
+      "playlistType": null,
+      "hasLowLatencyParts": false,
+      "daiUrlPresent": false
+    },
+    {
+      "id": "abc-au",
+      "label": "ABC News (Australia) — official page HLS",
+      "url": "https://abc-news-dmd-streams-1.akamaized.net/out/v1/abc83881886746b0802dc3e7ca2bc792/index.m3u8",
+      "host": "abc-news-dmd-streams-1.akamaized.net",
+      "probedAt": "2026-12-22T16:28:46Z",
+      "status": 200,
+      "contentType": "application/x-mpegURL",
+      "ttfbMs": 447,
+      "totalMs": 447,
+      "bytes": 848,
+      "finalHost": "abc-news-dmd-streams-1.akamaized.net",
+      "redirects": [
+        "https://abc-news-dmd-streams-1.akamaized.net/out/v1/abc83881886746b0802dc3e7ca2bc792/index.m3u8"
+      ],
+      "server": "nginx/1.30.8",
+      "cacheControl": "max-age=0, no-cache, no-store",
+      "accessControlAllowOrigin": "*",
+      "isHls": true,
+      "masterPlaylist": true,
+      "variants": [
+        {
+          "bandwidth": 4806181,
+          "averageBandwidth": 4541064,
+          "resolution": "1280x720",
+          "frameRate": "25.000",
+          "codecs": "avc1.4D401F,mp4a.40.2",
+          "uri": "index_5.m3u8"
+        },
+        {
+          "bandwidth": 1910365,
+          "averageBandwidth": 1826228,
+          "resolution": "1024x576",
+          "frameRate": "25.000",
+          "codecs": "avc1.4D401F,mp4a.40.2",
+          "uri": "index_6.m3u8"
+        },
+        {
+          "bandwidth": 993999,
+          "averageBandwidth": 967137,
+          "resolution": "640x360",
+          "frameRate": "25.000",
+          "codecs": "avc1.4D401E,mp4a.40.2",
+          "uri": "index_7.m3u8"
+        },
+        {
+          "bandwidth": 737035,
+          "averageBandwidth": 726228,
+          "resolution": "512x288",
+          "frameRate": "25.000",
+          "codecs": "avc1.4D4015,mp4a.40.2",
+          "uri": "index_8.m3u8"
+        }
+      ],
+      "resolutions": [
+        "512x288",
+        "640x360",
+        "1024x576",
+        "1280x720"
+      ],
+      "maxResolution": "1280x720",
+      "codecs": [
+        "avc1.4D4015,mp4a.40.2",
+        "avc1.4D401E,mp4a.40.2",
+        "avc1.4D401F,mp4a.40.2"
+      ],
+      "encryption": null,
+      "mediaSequence": null,
+      "targetDuration": null,
+      "playlistType": null,
+      "hasLowLatencyParts": false,
+      "daiUrlPresent": false
+    },
+    {
+      "id": "trtworld",
+      "label": "TRT World",
+      "url": "https://tv-trtworld.medya.trt.com.tr/master.m3u8",
+      "host": "tv-trtworld.medya.trt.com.tr",
+      "probedAt": "2026-12-22T16:28:46Z",
+      "status": 200,
+      "contentType": "application/x-mpegURL",
+      "ttfbMs": 154,
+      "totalMs": 154,
+      "bytes": 790,
+      "finalHost": "tv-trtworld.medya.trt.com.tr",
+      "redirects": [],
+      "server": null,
+      "cacheControl": "max-age=0, no-cache, no-store",
+      "accessControlAllowOrigin": "*",
+      "isHls": true,
+      "masterPlaylist": true,
+      "variants": [
+        {
+          "bandwidth": 6969600,
+          "averageBandwidth": 6705600,
+          "resolution": "1920x1080",
+          "frameRate": "25.000",
+          "codecs": "avc1.640028,mp4a.40.2",
+          "uri": "master_1080.m3u8"
+        },
+        {
+          "bandwidth": 563200,
+          "averageBandwidth": 545600,
+          "resolution": "640x360",
+          "frameRate": "25.000",
+          "codecs": "avc1.64001e,mp4a.40.2",
+          "uri": "master_360.m3u8"
+        },
+        {
+          "bandwidth": 1284800,
+          "averageBandwidth": 1240800,
+          "resolution": "854x480",
+          "frameRate": "25.000",
+          "codecs": "avc1.64001e,mp4a.40.2",
+          "uri": "master_480.m3u8"
+        },
+        {
+          "bandwidth": 4716800,
+          "averageBandwidth": 4540800,
+          "resolution": "1280x720",
+          "frameRate": "25.000",
+          "codecs": "avc1.64001f,mp4a.40.2",
+          "uri": "master_720.m3u8"
+        },
+        {
+          "bandwidth": 11545600,
+          "averageBandwidth": 11105600,
+          "resolution": "2560x1440",
+          "frameRate": "25.000",
+          "codecs": "avc1.640033,mp4a.40.2",
+          "uri": "master_1440.m3u8"
+        }
+      ],
+      "resolutions": [
+        "640x360",
+        "854x480",
+        "1280x720",
+        "1920x1080",
+        "2560x1440"
+      ],
+      "maxResolution": "2560x1440",
+      "codecs": [
+        "avc1.64001e,mp4a.40.2",
+        "avc1.64001f,mp4a.40.2",
+        "avc1.640028,mp4a.40.2",
+        "avc1.640033,mp4a.40.2"
+      ],
+      "encryption": null,
+      "mediaSequence": null,
+      "targetDuration": null,
+      "playlistType": null,
+      "hasLowLatencyParts": false,
+      "daiUrlPresent": false
+    },
+    {
+      "id": "cbs247",
+      "label": "CBS News 24/7 (first HLS found on cbsnews.com/live; SSAI)",
+      "url": "https://news20e7hhcb.airspace-cdn.cbsivideo.com/index.m3u8",
+      "host": "news20e7hhcb.airspace-cdn.cbsivideo.com",
+      "probedAt": "2026-12-22T16:28:47Z",
+      "status": 200,
+      "contentType": "application/x-mpegURL",
+      "ttfbMs": 204,
+      "totalMs": 205,
+      "bytes": 2974,
+      "finalHost": "news20e7hhcb.airspace-cdn.cbsivideo.com",
+      "redirects": [],
+      "server": null,
+      "cacheControl": "max-age=0, no-cache",
+      "accessControlAllowOrigin": "*",
+      "isHls": true,
+      "masterPlaylist": true,
+      "variants": [
+        {
+          "bandwidth": 441000,
+          "averageBandwidth": 401000,
+          "resolution": "400x224",
+          "frameRate": "29.97",
+          "codecs": "mp4a.40.2,avc1.64000D",
+          "uri": "index-english=128000-video=249984.m3u8"
+        },
+        {
+          "bandwidth": 733000,
+          "averageBandwidth": 666000,
+          "resolution": "512x288",
+          "frameRate": "29.97",
+          "codecs": "mp4a.40.2,avc1.640015",
+          "uri": "index-english=128000-video=499968.m3u8"
+        },
+        {
+          "bandwidth": 1083000,
+          "averageBandwidth": 984000,
+          "resolution": "640x360",
+          "frameRate": "29.97",
+          "codecs": "mp4a.40.2,avc1.64001E",
+          "uri": "index-english=128000-video=800000.m3u8"
+        },
+        {
+          "bandwidth": 1549000,
+          "averageBandwidth": 1408000,
+          "resolution": "768x432",
+          "frameRate": "29.97",
+          "codecs": "mp4a.40.2,avc1.64001E",
+          "uri": "index-english=128000-video=1200000.m3u8"
+        },
+        {
+          "bandwidth": 2249000,
+          "averageBandwidth": 2044000,
+          "resolution": "960x540",
+          "frameRate": "29.97",
+          "codecs": "mp4a.40.2,avc1.64001F",
+          "uri": "index-english=128000-video=1800000.m3u8"
+        },
+        {
+          "bandwidth": 4231000,
+          "averageBandwidth": 3846000,
+          "resolution": "1280x720",
+          "frameRate": "29.97",
+          "codecs": "mp4a.40.2,avc1.64001F",
+          "uri": "index-english=128000-video=3499968.m3u8"
+        },
+        {
+          "bandwidth": 5980000,
+          "averageBandwidth": 5436000,
+          "resolution": "1920x1080",
+          "frameRate": "29.97",
+          "codecs": "mp4a.40.2,avc1.640028",
+          "uri": "index-english=128000-video=5000000.m3u8"
+        },
+        {
+          "bandwidth": 150000,
+          "averageBandwidth": 136000,
+          "resolution": null,
+          "frameRate": null,
+          "codecs": "mp4a.40.2",
+          "uri": "index-english=128000.m3u8"
+        }
+      ],
+      "resolutions": [
+        "400x224",
+        "512x288",
+        "640x360",
+        "768x432",
+        "960x540",
+        "1280x720",
+        "1920x1080"
+      ],
+      "maxResolution": "1920x1080",
+      "codecs": [
+        "mp4a.40.2",
+        "mp4a.40.2,avc1.64000D",
+        "mp4a.40.2,avc1.640015",
+        "mp4a.40.2,avc1.64001E",
+        "mp4a.40.2,avc1.64001F",
+        "mp4a.40.2,avc1.640028"
+      ],
+      "encryption": null,
+      "mediaSequence": null,
+      "targetDuration": null,
+      "playlistType": null,
+      "hasLowLatencyParts": false,
+      "daiUrlPresent": false
+    }
+  ]
+}

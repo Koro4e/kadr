@@ -1,0 +1,911 @@
+{
+  "schema": "kadr.iptv-public.channels.v1",
+  "generatedBy": "tools/build_channels.py",
+  "generatedAt": "2026-12-22T16:54:02Z",
+  "checkedAt": "2026-12-22",
+  "policy": "Узкий opt-in пилот: только бесплатные линейные эфиры, которые вещатель сам публикует для свободного просмотра на своём сайте/официальном домене. Не iptv-org-плейлист; iptv-org использован только как индекс-подсказка. Лицензия iptv-org (CC0/Unlicense) не является лицензией на контент. Нет DRM-обхода, нет подмены Referer/User-Agent, нет вырезания рекламы/логотипов, нет ретрансляции.",
+  "legalStatus": "Пилот НЕ является verified для реестра: письменного разрешения на воспроизведение HLS в стороннем плеере ни один вещатель не дал; у DW/ABC личный некоммерческий просмотр прямо допускается, у France 24/Sky News условия не прочитаны полностью, у NHK прочитаны частично. Плагин поставляется disabled by default и как community-кандидат до юридического ревью (policy_check official_api требует verified_hosts из подписанной записи).",
+  "plugin": {
+    "id": "org.kadr.iptv-public",
+    "kinds": [
+      "source-provider"
+    ],
+    "source_kind": "official_api",
+    "defaultEnabled": false,
+    "separateChannel": "live",
+    "notMixedWithVod": true
+  },
+  "counts": {
+    "pilotChannels": 8,
+    "pilotBroadcasters": 5,
+    "pilotLanguages": 4,
+    "probedCandidates": 23,
+    "pilotMasterHosts": 9,
+    "pilotSegmentHosts": 8
+  },
+  "verifiedHosts": {
+    "masterAndRedirect": [
+      "dwamdstream102.akamaized.net",
+      "dwamdstream110.akamaized.net",
+      "dwamdstream104.akamaized.net",
+      "dwamdstream103.akamaized.net",
+      "live.france24.com",
+      "masterpl.hls.nhkworld.jp",
+      "media-tyo.hls.nhkworld.jp",
+      "linear901-oo-hls0-prd-gtm.delivery.skycdp.com",
+      "abc-news-dmd-streams-1.akamaized.net"
+    ],
+    "segment": [
+      "dwamdstream102.akamaized.net",
+      "dwamdstream110.akamaized.net",
+      "dwamdstream104.akamaized.net",
+      "dwamdstream103.akamaized.net",
+      "live.france24.com",
+      "media-tyo.hls.nhkworld.jp",
+      "linear901-oo-hls0-prd-gtm.delivery.skycdp.com",
+      "abc-news-dmd-streams-1.akamaized.net"
+    ],
+    "all": [
+      "abc-news-dmd-streams-1.akamaized.net",
+      "dwamdstream102.akamaized.net",
+      "dwamdstream103.akamaized.net",
+      "dwamdstream104.akamaized.net",
+      "dwamdstream110.akamaized.net",
+      "linear901-oo-hls0-prd-gtm.delivery.skycdp.com",
+      "live.france24.com",
+      "masterpl.hls.nhkworld.jp",
+      "media-tyo.hls.nhkworld.jp"
+    ]
+  },
+  "epg": {
+    "verifiedXmltvFeeds": 0,
+    "policy": "EPG подключается только для канала, у которого найден официальный XMLTV-фид (собственный домен вещателя) или письменно подтверждённый фид; ни один из 5 вещателей пилота такого фида на 22.12.2026 не предоставил. iptv-org/epg — набор grabber-скриптов для сторонних телегидов (sky.com, guidatv.sky.it, aljazeera.com и др.), не официальный EPG вещателей и не разрешение на перепубликацию расписания; i.mjh.nz — независимый агрегатор (ETag есть: NZ d1e0db18…, AU 3ad752ce…; If-None-Match в нашей пробе вернул 200, не 304).",
+    "sampleFixture": "fixtures/epg.sample.xml",
+    "sampleFixtureNote": "Синтетический пример XMLTV (не реальное расписание) для UI-тестов; id каналов = xmltvId из этого файла; в шапке файла стоит пометка SYNTHETIC / NOT A REAL BROADCAST SCHEDULE.",
+    "hostContract": "Когда фид появится: GET с If-None-Match: <etag> / If-Modified-Since; хранить ETag, Last-Modified, max-age и тело в KV (сжато/лимит 32 МБ); 304 → взять из кэша; 200 → заменить; TTL-fallback 30 мин; таймаут 10 с; никакого парсинга HTML телегидов."
+  },
+  "pilot": [
+    {
+      "id": "kadr.dw-en",
+      "xmltvId": "kadr.dw-en",
+      "name": "DW English",
+      "broadcaster": "Deutsche Welle (DW)",
+      "broadcasterRu": "Дойче Велле (DW)",
+      "iso": "DE",
+      "broadcasterKind": "international public broadcaster (федеральный общественный медиасервис ФРГ)",
+      "language": "en",
+      "feed": "English",
+      "officialPage": "https://www.dw.com/en/live-tv/channel-english",
+      "termsUrl": "https://corporate.dw.com/en/general-terms-and-conditions/a-878547",
+      "termsExtraUrls": [
+        "https://corporate.dw.com/en/free-use-of-dw-content/a-77069962"
+      ],
+      "termsStatus": "read",
+      "termsSummary": "General T&Cs: «The content of this site is strictly for private use… prohibited without the prior permission of Deutsche Welle» (воспроизведение, показ, публикация, электронная обработка). «Using DW content»: linking/embedding разрешены, если контент берётся непосредственно с официального сайта/канала, не изменён и используется официальный embed; «Private use is permitted» при исключительно частном, непубличном, некоммерческом использовании. Прямого письменного разрешения на воспроизведение HLS-потока в стороннем плеере нет.",
+      "rightsBasis": "Вещатель сам публикует бесплатный линейный эфир и указывает URL HLS-потока в HTML официальной страницы Live TV. KADR — частный некоммерческий просмотр без записи, ретрансляции и изменений; реклама/брендирование DW не вырезаются.",
+      "publicationEvidence": "hls-url-in-official-page-html",
+      "publicationNote": "regex по HTML https://www.dw.com/en/live-tv/channel-english → https://dwamdstream102.akamaized.net/hls/live/2015525/dwstream102/master.m3u8 (эфир бесплатный, без регистрации на странице).",
+      "inPilot": true,
+      "drm": false,
+      "drmNote": "Ни мастер, ни медиа-плейлист не содержат #EXT-X-KEY с AES/SAMPLE-AES; сегменты открытые (GET Range 0-2047 → 206). Обхода шифрования/DRM нет.",
+      "hls": {
+        "masterUrl": "https://dwamdstream102.akamaized.net/hls/live/2015525/dwstream102/master.m3u8",
+        "masterHost": "dwamdstream102.akamaized.net",
+        "finalHost": "dwamdstream102.akamaized.net",
+        "redirectLocations": [],
+        "hlsMasterPlaylist": true,
+        "variantsListed": 10,
+        "resolutions": [
+          "480x270",
+          "640x360",
+          "960x540",
+          "1280x720",
+          "1920x1080"
+        ],
+        "maxResolution": "1920x1080",
+        "codecs": [
+          "avc1.4D401F,mp4a.40.2",
+          "avc1.4D4020,mp4a.40.2",
+          "avc1.640029,mp4a.40.2",
+          "avc1.64002A,mp4a.40.2"
+        ],
+        "mediaPlaylistHost": "dwamdstream102.akamaized.net",
+        "targetDurationSecs": "6",
+        "mediaPlaylistEncryption": "NONE",
+        "segmentContentType": "video/MP2T",
+        "container": "MPEG-TS (0x47 sync byte)",
+        "accessControlAllowOrigin": "*"
+      },
+      "probe": {
+        "probedAtUtc": "2026-12-22T16:28:42Z",
+        "masterStatus": 200,
+        "masterContentType": "application/vnd.apple.mpegurl, application/x-mpegURL",
+        "masterTtfbMs": 220,
+        "masterBytes": 3106,
+        "segmentStatus": 206,
+        "segmentContentType": "video/MP2T",
+        "segmentFirstBytesHex": "474000190000b00d",
+        "segmentReceivedBytes": 2048,
+        "probeRegion": "DE/EU (тестовая машина; egress-регион не проверялся отдельно)"
+      },
+      "epg": {
+        "xmltvUrl": null,
+        "status": "none",
+        "note": "Проверенного программного XMLTV-фида для этого канала нет: iptv-org guides — только агрегированные ссылки на сторонние телегиды, i.mjh.nz содержит канал без программ (0 programmes) либо не содержит. Расписание не выдумывается; UI показывает «Программа передач недоступна»."
+      },
+      "verifiedAt": "2026-12-22"
+    },
+    {
+      "id": "kadr.dw-ru",
+      "xmltvId": "kadr.dw-ru",
+      "name": "DW на русском",
+      "broadcaster": "Deutsche Welle (DW)",
+      "broadcasterRu": "Дойче Велле (DW)",
+      "iso": "DE",
+      "broadcasterKind": "international public broadcaster (федеральный общественный медиасервис ФРГ)",
+      "language": "ru",
+      "feed": "Russian",
+      "officialPage": "https://www.dw.com/en/live-tv/channel-english",
+      "termsUrl": "https://corporate.dw.com/en/general-terms-and-conditions/a-878547",
+      "termsExtraUrls": [
+        "https://corporate.dw.com/en/free-use-of-dw-content/a-77069962"
+      ],
+      "termsStatus": "read",
+      "termsSummary": "General T&Cs: «The content of this site is strictly for private use… prohibited without the prior permission of Deutsche Welle» (воспроизведение, показ, публикация, электронная обработка). «Using DW content»: linking/embedding разрешены, если контент берётся непосредственно с официального сайта/канала, не изменён и используется официальный embed; «Private use is permitted» при исключительно частном, непубличном, некоммерческом использовании. Прямого письменного разрешения на воспроизведение HLS-потока в стороннем плеере нет.",
+      "rightsBasis": "Вещатель сам публикует бесплатный линейный эфир и указывает URL HLS-потока в HTML официальной страницы Live TV. KADR — частный некоммерческий просмотр без записи, ретрансляции и изменений; реклама/брендирование DW не вырезаются.",
+      "publicationEvidence": "hls-url-in-official-page-html",
+      "publicationNote": "regex по HTML https://www.dw.com/ru/live-tv/channel-russian (HTTP 200) → https://dwamdstream110.akamaized.net/hls/live/2017971/dwstream110/master.m3u8.",
+      "inPilot": true,
+      "drm": false,
+      "drmNote": "Ни мастер, ни медиа-плейлист не содержат #EXT-X-KEY с AES/SAMPLE-AES; сегменты открытые (GET Range 0-2047 → 206). Обхода шифрования/DRM нет.",
+      "hls": {
+        "masterUrl": "https://dwamdstream110.akamaized.net/hls/live/2017971/dwstream110/master.m3u8",
+        "masterHost": "dwamdstream110.akamaized.net",
+        "finalHost": "dwamdstream110.akamaized.net",
+        "redirectLocations": [],
+        "hlsMasterPlaylist": true,
+        "variantsListed": 10,
+        "resolutions": [
+          "480x270",
+          "640x360",
+          "960x540",
+          "1280x720",
+          "1920x1080"
+        ],
+        "maxResolution": "1920x1080",
+        "codecs": [
+          "avc1.4D401E,mp4a.40.2",
+          "avc1.4D401F,mp4a.40.2",
+          "avc1.640020,mp4a.40.2",
+          "avc1.64002A,mp4a.40.2"
+        ],
+        "mediaPlaylistHost": "dwamdstream110.akamaized.net",
+        "targetDurationSecs": "6",
+        "mediaPlaylistEncryption": "NONE",
+        "segmentContentType": "video/MP2T",
+        "container": "MPEG-TS (0x47 sync byte)",
+        "accessControlAllowOrigin": "*"
+      },
+      "probe": {
+        "probedAtUtc": "2026-12-22T16:28:43Z",
+        "masterStatus": 200,
+        "masterContentType": "application/vnd.apple.mpegurl, application/x-mpegURL",
+        "masterTtfbMs": 96,
+        "masterBytes": 3106,
+        "segmentStatus": 206,
+        "segmentContentType": "video/MP2T",
+        "segmentFirstBytesHex": "474000140000b00d",
+        "segmentReceivedBytes": 2048,
+        "probeRegion": "DE/EU (тестовая машина; egress-регион не проверялся отдельно)"
+      },
+      "epg": {
+        "xmltvUrl": null,
+        "status": "none",
+        "note": "Проверенного программного XMLTV-фида для этого канала нет: iptv-org guides — только агрегированные ссылки на сторонние телегиды, i.mjh.nz содержит канал без программ (0 programmes) либо не содержит. Расписание не выдумывается; UI показывает «Программа передач недоступна»."
+      },
+      "verifiedAt": "2026-12-22"
+    },
+    {
+      "id": "kadr.dw-es",
+      "xmltvId": "kadr.dw-es",
+      "name": "DW Español",
+      "broadcaster": "Deutsche Welle (DW)",
+      "broadcasterRu": "Дойче Велле (DW)",
+      "iso": "DE",
+      "broadcasterKind": "international public broadcaster (федеральный общественный медиасервис ФРГ)",
+      "language": "es",
+      "feed": "Espanol",
+      "officialPage": "https://www.dw.com/en/live-tv/channel-english",
+      "termsUrl": "https://corporate.dw.com/en/general-terms-and-conditions/a-878547",
+      "termsExtraUrls": [
+        "https://corporate.dw.com/en/free-use-of-dw-content/a-77069962"
+      ],
+      "termsStatus": "read",
+      "termsSummary": "General T&Cs: «The content of this site is strictly for private use… prohibited without the prior permission of Deutsche Welle» (воспроизведение, показ, публикация, электронная обработка). «Using DW content»: linking/embedding разрешены, если контент берётся непосредственно с официального сайта/канала, не изменён и используется официальный embed; «Private use is permitted» при исключительно частном, непубличном, некоммерческом использовании. Прямого письменного разрешения на воспроизведение HLS-потока в стороннем плеере нет.",
+      "rightsBasis": "Вещатель сам публикует бесплатный линейный эфир и указывает URL HLS-потока в HTML официальной страницы Live TV. KADR — частный некоммерческий просмотр без записи, ретрансляции и изменений; реклама/брендирование DW не вырезаются.",
+      "publicationEvidence": "hls-url-in-official-page-html",
+      "publicationNote": "regex по HTML https://www.dw.com/es/live-tv/channel-spanish (HTTP 200) → https://dwamdstream104.akamaized.net/hls/live/2015530/dwstream104/master.m3u8.",
+      "inPilot": true,
+      "drm": false,
+      "drmNote": "Ни мастер, ни медиа-плейлист не содержат #EXT-X-KEY с AES/SAMPLE-AES; сегменты открытые (GET Range 0-2047 → 206). Обхода шифрования/DRM нет.",
+      "hls": {
+        "masterUrl": "https://dwamdstream104.akamaized.net/hls/live/2015530/dwstream104/master.m3u8",
+        "masterHost": "dwamdstream104.akamaized.net",
+        "finalHost": "dwamdstream104.akamaized.net",
+        "redirectLocations": [],
+        "hlsMasterPlaylist": true,
+        "variantsListed": 10,
+        "resolutions": [
+          "480x270",
+          "640x360",
+          "960x540",
+          "1280x720",
+          "1920x1080"
+        ],
+        "maxResolution": "1920x1080",
+        "codecs": [
+          "avc1.4D401E,mp4a.40.2",
+          "avc1.4D401F,mp4a.40.2",
+          "avc1.640020,mp4a.40.2",
+          "avc1.64002A,mp4a.40.2"
+        ],
+        "mediaPlaylistHost": "dwamdstream104.akamaized.net",
+        "targetDurationSecs": "6",
+        "mediaPlaylistEncryption": "NONE",
+        "segmentContentType": "video/MP2T",
+        "container": "MPEG-TS (0x47 sync byte)",
+        "accessControlAllowOrigin": "*"
+      },
+      "probe": {
+        "probedAtUtc": "2026-12-22T16:28:43Z",
+        "masterStatus": 200,
+        "masterContentType": "application/vnd.apple.mpegurl, application/x-mpegURL",
+        "masterTtfbMs": 76,
+        "masterBytes": 3106,
+        "segmentStatus": 206,
+        "segmentContentType": "video/MP2T",
+        "segmentFirstBytesHex": "474000120000b00d",
+        "segmentReceivedBytes": 2048,
+        "probeRegion": "DE/EU (тестовая машина; egress-регион не проверялся отдельно)"
+      },
+      "epg": {
+        "xmltvUrl": null,
+        "status": "none",
+        "note": "Проверенного программного XMLTV-фида для этого канала нет: iptv-org guides — только агрегированные ссылки на сторонние телегиды, i.mjh.nz содержит канал без программ (0 programmes) либо не содержит. Расписание не выдумывается; UI показывает «Программа передач недоступна»."
+      },
+      "verifiedAt": "2026-12-22"
+    },
+    {
+      "id": "kadr.dw-ar",
+      "xmltvId": "kadr.dw-ar",
+      "name": "DW عربية",
+      "broadcaster": "Deutsche Welle (DW)",
+      "broadcasterRu": "Дойче Велле (DW)",
+      "iso": "DE",
+      "broadcasterKind": "international public broadcaster (федеральный общественный медиасервис ФРГ)",
+      "language": "ar",
+      "feed": "Arabic",
+      "officialPage": "https://www.dw.com/en/live-tv/channel-english",
+      "termsUrl": "https://corporate.dw.com/en/general-terms-and-conditions/a-878547",
+      "termsExtraUrls": [
+        "https://corporate.dw.com/en/free-use-of-dw-content/a-77069962"
+      ],
+      "termsStatus": "read",
+      "termsSummary": "General T&Cs: «The content of this site is strictly for private use… prohibited without the prior permission of Deutsche Welle» (воспроизведение, показ, публикация, электронная обработка). «Using DW content»: linking/embedding разрешены, если контент берётся непосредственно с официального сайта/канала, не изменён и используется официальный embed; «Private use is permitted» при исключительно частном, непубличном, некоммерческом использовании. Прямого письменного разрешения на воспроизведение HLS-потока в стороннем плеере нет.",
+      "rightsBasis": "Вещатель сам публикует бесплатный линейный эфир и указывает URL HLS-потока в HTML официальной страницы Live TV. KADR — частный некоммерческий просмотр без записи, ретрансляции и изменений; реклама/брендирование DW не вырезаются.",
+      "publicationEvidence": "hls-url-in-official-page-html",
+      "publicationNote": "regex по HTML https://www.dw.com/ar/live-tv/channel-arabic (HTTP 200) → https://dwamdstream103.akamaized.net/hls/live/2015526/dwstream103/master.m3u8.",
+      "inPilot": true,
+      "drm": false,
+      "drmNote": "Ни мастер, ни медиа-плейлист не содержат #EXT-X-KEY с AES/SAMPLE-AES; сегменты открытые (GET Range 0-2047 → 206). Обхода шифрования/DRM нет.",
+      "hls": {
+        "masterUrl": "https://dwamdstream103.akamaized.net/hls/live/2015526/dwstream103/master.m3u8",
+        "masterHost": "dwamdstream103.akamaized.net",
+        "finalHost": "dwamdstream103.akamaized.net",
+        "redirectLocations": [],
+        "hlsMasterPlaylist": true,
+        "variantsListed": 10,
+        "resolutions": [
+          "480x270",
+          "640x360",
+          "960x540",
+          "1280x720",
+          "1920x1080"
+        ],
+        "maxResolution": "1920x1080",
+        "codecs": [
+          "avc1.4D401E,mp4a.40.2",
+          "avc1.4D401F,mp4a.40.2",
+          "avc1.640020,mp4a.40.2",
+          "avc1.64002A,mp4a.40.2"
+        ],
+        "mediaPlaylistHost": "dwamdstream103.akamaized.net",
+        "targetDurationSecs": "6",
+        "mediaPlaylistEncryption": "NONE",
+        "segmentContentType": "video/MP2T",
+        "container": "MPEG-TS (0x47 sync byte)",
+        "accessControlAllowOrigin": "*"
+      },
+      "probe": {
+        "probedAtUtc": "2026-12-22T16:28:43Z",
+        "masterStatus": 200,
+        "masterContentType": "application/vnd.apple.mpegurl, application/x-mpegURL",
+        "masterTtfbMs": 104,
+        "masterBytes": 3106,
+        "segmentStatus": 206,
+        "segmentContentType": "video/MP2T",
+        "segmentFirstBytesHex": "474000140000b00d",
+        "segmentReceivedBytes": 2048,
+        "probeRegion": "DE/EU (тестовая машина; egress-регион не проверялся отдельно)"
+      },
+      "epg": {
+        "xmltvUrl": null,
+        "status": "none",
+        "note": "Проверенного программного XMLTV-фида для этого канала нет: iptv-org guides — только агрегированные ссылки на сторонние телегиды, i.mjh.nz содержит канал без программ (0 programmes) либо не содержит. Расписание не выдумывается; UI показывает «Программа передач недоступна»."
+      },
+      "verifiedAt": "2026-12-22"
+    },
+    {
+      "id": "kadr.france24-en",
+      "xmltvId": "kadr.france24-en",
+      "name": "France 24 English",
+      "broadcaster": "France 24 (France Médias Monde)",
+      "broadcasterRu": "France 24 (France Médias Monde)",
+      "iso": "FR",
+      "broadcasterKind": "international news broadcaster (административно под France Médias Monde, французский общественный медиахолдинг; вещание в т.ч. на английском)",
+      "language": "en",
+      "feed": "English",
+      "officialPage": "https://www.france24.com/en/live",
+      "termsUrl": "https://www.france24.com/en/terms-of-use",
+      "termsExtraUrls": [],
+      "termsStatus": "not-read-http-403-from-test-network",
+      "termsSummary": "ToS существуют (france24.com/en/terms-of-use — General Terms of Use, France Médias Monde; URL подтверждён поисковой выдачей), но текст нашего сетевого доступа не получил: curl с тестовой машины → HTTP 403 (бот-защита). Полный текст юристом не прочитан; страница /en/live в headless-Edge открылась с заголовком «Watch France 24 English Live».",
+      "rightsBasis": "Вещатель публикует бесплатный прямой эфир на собственном домене live.france24.com (первый хост HLS — сам France 24). Официальная страница живого эфира существует и рендерится, но URL потока из её DOM нам получить не удалось. ToS не прочитаны до конца — статус пилота условный до юридического ревью.",
+      "publicationEvidence": "first-party-domain; official page exists; URL from index",
+      "publicationNote": "URL из индекса iptv-org (channel France24.fr, feed English); хост live.france24.com — собственный домен France Médias Monde. Официальная страница https://www.france24.com/en/live открылась в headless-Edge («Watch France 24 English Live»), но m3u8 в сетевых запросах и HTML не появился (плеер не стартовал без пользовательского действия/куки); curl → 403.",
+      "inPilot": true,
+      "drm": false,
+      "drmNote": "Ни мастер, ни медиа-плейлист не содержат #EXT-X-KEY с AES/SAMPLE-AES; сегменты открытые (GET Range 0-2047 → 206). Обхода шифрования/DRM нет.",
+      "hls": {
+        "masterUrl": "https://live.france24.com/hls/live/2037218/F24_EN_HI_HLS/master_5000.m3u8",
+        "masterHost": "live.france24.com",
+        "finalHost": "live.france24.com",
+        "redirectLocations": [],
+        "hlsMasterPlaylist": false,
+        "variantsListed": 0,
+        "resolutions": [],
+        "maxResolution": null,
+        "codecs": [],
+        "mediaPlaylistHost": "live.france24.com",
+        "targetDurationSecs": "10",
+        "mediaPlaylistEncryption": "NONE",
+        "segmentContentType": "video/MP2T",
+        "container": "MPEG-TS (0x47 sync byte)",
+        "accessControlAllowOrigin": "*"
+      },
+      "probe": {
+        "probedAtUtc": "2026-12-22T16:28:43Z",
+        "masterStatus": 200,
+        "masterContentType": "application/x-mpegURL",
+        "masterTtfbMs": 103,
+        "masterBytes": 843,
+        "segmentStatus": 206,
+        "segmentContentType": "video/MP2T",
+        "segmentFirstBytesHex": "474000120000b00d",
+        "segmentReceivedBytes": 2048,
+        "probeRegion": "DE/EU (тестовая машина; egress-регион не проверялся отдельно)"
+      },
+      "epg": {
+        "xmltvUrl": null,
+        "status": "none",
+        "note": "Проверенного программного XMLTV-фида для этого канала нет: iptv-org guides — только агрегированные ссылки на сторонние телегиды, i.mjh.nz содержит канал без программ (0 programmes) либо не содержит. Расписание не выдумывается; UI показывает «Программа передач недоступна»."
+      },
+      "verifiedAt": "2026-12-22"
+    },
+    {
+      "id": "kadr.nhk-world",
+      "xmltvId": "kadr.nhk-world",
+      "name": "NHK WORLD-JAPAN",
+      "broadcaster": "NHK World-Japan (NHK)",
+      "broadcasterRu": "NHK World-Japan (Япония)",
+      "iso": "JP",
+      "broadcasterKind": "international service of NHK, Japan's public media organization (общественный вещатель Японии)",
+      "language": "en",
+      "feed": "SD",
+      "officialPage": "https://www3.nhk.or.jp/nhkworld/en/live_tv/",
+      "termsUrl": "https://www3.nhk.or.jp/nhkworld/en/terms/",
+      "termsExtraUrls": [],
+      "termsStatus": "read-partial",
+      "termsSummary": "NHK WORLD-JAPAN — бесплатный международный канал NHK (официальное описание сервиса); «NHK ONLINE SERVICES TERMS OF USE» (EN translated, 200) регулируют пользование сервисами NHK, запрещают подмену/автоматизированный доступ и т.п.; прямого разрешения на воспроизведение HLS в стороннем плеере текст не содержит. Читали выборочные статьи (Article 8 Prohibitions и др.) через HTML-извлечение.",
+      "rightsBasis": "Поток отдаётся с официального домена вещателя nhkworld.jp (masterpl.hls.nhkworld.jp → media-tyo.hls.nhkworld.jp). Страница официального эфира в нашей среде не отрендерилась (ERR_HTTP2_PROTOCOL_ERROR в headless-Edge; curl получил редирект 301 на /live_tv/), поэтому URL взят из индекса iptv-org и проверен живой пробой. Нет Access-Control-Allow-Origin: воспроизведение из браузерного плеера на другом origin может быть заблокировано CORS.",
+      "publicationEvidence": "official-broadcaster-domain; URL from index",
+      "publicationNote": "URL из iptv-org (NHKWorldJapan.jp): https://masterpl.hls.nhkworld.jp/hls/w/live/smarttv.m3u8 → в мастере вариант media-tyo.hls.nhkworld.jp. Оба хоста — домен вещателя nhkworld.jp. Официальная страница живота эфира в нашей среде не отрендерилась.",
+      "inPilot": true,
+      "drm": false,
+      "drmNote": "Ни мастер, ни медиа-плейлист не содержат #EXT-X-KEY с AES/SAMPLE-AES; сегменты открытые (GET Range 0-2047 → 206). Обхода шифрования/DRM нет.",
+      "hls": {
+        "masterUrl": "https://masterpl.hls.nhkworld.jp/hls/w/live/smarttv.m3u8",
+        "masterHost": "masterpl.hls.nhkworld.jp",
+        "finalHost": "masterpl.hls.nhkworld.jp",
+        "redirectLocations": [],
+        "hlsMasterPlaylist": true,
+        "variantsListed": 3,
+        "resolutions": [
+          "1280x720",
+          "1920x1080"
+        ],
+        "maxResolution": "1920x1080",
+        "codecs": [
+          "avc1.4d401f,mp4a.40.2",
+          "avc1.4d4029,mp4a.40.2"
+        ],
+        "mediaPlaylistHost": "media-tyo.hls.nhkworld.jp",
+        "targetDurationSecs": "7",
+        "mediaPlaylistEncryption": "NONE",
+        "segmentContentType": "video/mp4",
+        "container": "fMP4 (media: video/mp4, init 0x00000018…styp)",
+        "accessControlAllowOrigin": null
+      },
+      "probe": {
+        "probedAtUtc": "2026-12-22T16:28:43Z",
+        "masterStatus": 200,
+        "masterContentType": "application/vnd.apple.mpegurl",
+        "masterTtfbMs": 79,
+        "masterBytes": 1468,
+        "segmentStatus": 206,
+        "segmentContentType": "video/mp4",
+        "segmentFirstBytesHex": "0000001873747970",
+        "segmentReceivedBytes": 2048,
+        "probeRegion": "DE/EU (тестовая машина; egress-регион не проверялся отдельно)"
+      },
+      "epg": {
+        "xmltvUrl": null,
+        "status": "none",
+        "note": "Проверенного программного XMLTV-фида для этого канала нет: iptv-org guides — только агрегированные ссылки на сторонние телегиды, i.mjh.nz содержит канал без программ (0 programmes) либо не содержит. Расписание не выдумывается; UI показывает «Программа передач недоступна»."
+      },
+      "verifiedAt": "2026-12-22"
+    },
+    {
+      "id": "kadr.skynews",
+      "xmltvId": "kadr.skynews",
+      "name": "Sky News (UK)",
+      "broadcaster": "Sky News (Sky UK)",
+      "broadcasterRu": "Sky News (Великобритания)",
+      "iso": "GB",
+      "broadcasterKind": "commercial free-to-air news broadcaster (новостной канал, бесплатный прямой эфир на сайте)",
+      "language": "en",
+      "feed": "fast",
+      "officialPage": "https://news.sky.com/watch-live",
+      "termsUrl": "https://www.sky.com/help/articles/terms-and-conditions",
+      "termsExtraUrls": [
+        "https://news.sky.com/watch-live"
+      ],
+      "termsStatus": "terms-page-404; live-page-only",
+      "termsSummary": "Страница общих условий sky.com, на которую мы рассчитывали, вернула 404; страница watch-live (200) содержит описание «Watch Sky News Live: Watch or listen ... You need javascript enabled to view this content» и сам URL fast-фида, но условий о стороннем плеере не содержит. Условия Sky/Sky News для этой сети не прочитаны [U].",
+      "rightsBasis": "Вещатель сам публикует бесплатный эфир на news.sky.com/watch-live через JavaScript-плеер; URL fast-фида найден в HTML официальной страницы. Прямого разрешения на сторонний плеер в прочитанных материалах нет; реклама и брендирование Sky News не вырезаются.",
+      "publicationEvidence": "hls-url-in-official-page-html",
+      "publicationNote": "regex по HTML https://news.sky.com/watch-live (200) → https://linear901-oo-hls0-prd-gtm.delivery.skycdp.com/17501/sde-fast-skynews/master.m3u8 (fast-фид, без рекламного query; в том же HTML есть prod-gb-lin-skynews-hls-25-web URL с ads.cdn/ads.csid — предпочитаем fast, чтобы не терять рекламные параметры).",
+      "inPilot": true,
+      "drm": false,
+      "drmNote": "Ни мастер, ни медиа-плейлист не содержат #EXT-X-KEY с AES/SAMPLE-AES; сегменты открытые (GET Range 0-2047 → 206). Обхода шифрования/DRM нет.",
+      "hls": {
+        "masterUrl": "https://linear901-oo-hls0-prd-gtm.delivery.skycdp.com/17501/sde-fast-skynews/master.m3u8",
+        "masterHost": "linear901-oo-hls0-prd-gtm.delivery.skycdp.com",
+        "finalHost": "linear901-oo-hls0-prd-gtm.delivery.skycdp.com",
+        "redirectLocations": [],
+        "hlsMasterPlaylist": true,
+        "variantsListed": 7,
+        "resolutions": [
+          "256x144",
+          "512x288",
+          "768x432",
+          "1024x576",
+          "1280x720",
+          "1920x1080"
+        ],
+        "maxResolution": "1920x1080",
+        "codecs": [
+          "avc1.4D4020,mp4a.40.2",
+          "avc1.640020,mp4a.40.2",
+          "avc1.640029,mp4a.40.2"
+        ],
+        "mediaPlaylistHost": "linear901-oo-hls0-prd-gtm.delivery.skycdp.com",
+        "targetDurationSecs": "12",
+        "mediaPlaylistEncryption": "NONE",
+        "segmentContentType": "video/MP2T",
+        "container": "MPEG-TS (0x47 sync byte)",
+        "accessControlAllowOrigin": "*"
+      },
+      "probe": {
+        "probedAtUtc": "2026-12-22T16:28:46Z",
+        "masterStatus": 200,
+        "masterContentType": "application/vnd.apple.mpegurl",
+        "masterTtfbMs": 167,
+        "masterBytes": 1331,
+        "segmentStatus": 206,
+        "segmentContentType": "video/MP2T",
+        "segmentFirstBytesHex": "474000110000b00d",
+        "segmentReceivedBytes": 2048,
+        "probeRegion": "DE/EU (тестовая машина; egress-регион не проверялся отдельно)"
+      },
+      "epg": {
+        "xmltvUrl": null,
+        "status": "none",
+        "note": "Проверенного программного XMLTV-фида для этого канала нет: iptv-org guides — только агрегированные ссылки на сторонние телегиды, i.mjh.nz содержит канал без программ (0 programmes) либо не содержит. Расписание не выдумывается; UI показывает «Программа передач недоступна»."
+      },
+      "verifiedAt": "2026-12-22"
+    },
+    {
+      "id": "kadr.abc-au",
+      "xmltvId": "kadr.abc-au",
+      "name": "ABC News (Australia) — News Channel",
+      "broadcaster": "ABC News (Australian Broadcasting Corporation)",
+      "broadcasterRu": "ABC News (Австралия)",
+      "iso": "AU",
+      "broadcasterKind": "national public broadcaster (общественный вещатель Австралии)",
+      "language": "en",
+      "feed": "ABC News Channel",
+      "officialPage": "https://www.abc.net.au/news/newschannel/",
+      "termsUrl": "https://about.abc.net.au/terms-of-use/",
+      "termsExtraUrls": [
+        "https://www.abc.net.au/news/newschannel/"
+      ],
+      "termsStatus": "read",
+      "termsSummary": "ABC Online Services Terms of Use §4 «Use of ABC Content»: «ABC Content is provided for your personal, non-commercial use only. Unless specifically noted in the House Rules… you may not otherwise reproduce, republish, modify, adapt, translate, prepare derivative works from, reverse engineer or disassemble ABC Content, without obtaining the ABC's prior written permission.» Личный некоммерческий просмотр допускается; письменного разрешения на сторонний плеер нет.",
+      "rightsBasis": "ABC публикует бесплатный прямой эфир ABC News Channel на своей странице; URL HLS найден в HTML официальной страницы (Akamai CDN, 302 на актуальный stream ID, открытый MSE-HLS без ключей). KADR не воспроизводит, не перепаковывает и не ретранслирует контент ABC; личный некоммерческий просмотр.",
+      "publicationEvidence": "hls-url-in-official-page-html",
+      "publicationNote": "regex по HTML https://www.abc.net.au/news/newschannel/ (200) → https://abc-news-dmd-streams-1.akamaized.net/out/v1/abc83881886746b0802dc3e7ca2bc792/index.m3u8; живой GET → 302 Location /out/v1/701126012d044971b3fa89406a440133/index.m3u8 (актуальный stream ID, совпадает с индексом iptv-org).",
+      "inPilot": true,
+      "drm": false,
+      "drmNote": "Ни мастер, ни медиа-плейлист не содержат #EXT-X-KEY с AES/SAMPLE-AES; сегменты открытые (GET Range 0-2047 → 206). Обхода шифрования/DRM нет.",
+      "hls": {
+        "masterUrl": "https://abc-news-dmd-streams-1.akamaized.net/out/v1/abc83881886746b0802dc3e7ca2bc792/index.m3u8",
+        "masterHost": "abc-news-dmd-streams-1.akamaized.net",
+        "finalHost": "abc-news-dmd-streams-1.akamaized.net",
+        "redirectLocations": [],
+        "hlsMasterPlaylist": true,
+        "variantsListed": 4,
+        "resolutions": [
+          "512x288",
+          "640x360",
+          "1024x576",
+          "1280x720"
+        ],
+        "maxResolution": "1280x720",
+        "codecs": [
+          "avc1.4D4015,mp4a.40.2",
+          "avc1.4D401E,mp4a.40.2",
+          "avc1.4D401F,mp4a.40.2"
+        ],
+        "mediaPlaylistHost": "abc-news-dmd-streams-1.akamaized.net",
+        "targetDurationSecs": "6",
+        "mediaPlaylistEncryption": "NONE",
+        "segmentContentType": "video/MP2T",
+        "container": "MPEG-TS (0x47 sync byte)",
+        "accessControlAllowOrigin": "*"
+      },
+      "probe": {
+        "probedAtUtc": "2026-12-22T16:28:46Z",
+        "masterStatus": 200,
+        "masterContentType": "application/x-mpegURL",
+        "masterTtfbMs": 447,
+        "masterBytes": 848,
+        "segmentStatus": 206,
+        "segmentContentType": "video/MP2T",
+        "segmentFirstBytesHex": "474000100000b00d",
+        "segmentReceivedBytes": 2048,
+        "probeRegion": "DE/EU (тестовая машина; egress-регион не проверялся отдельно)"
+      },
+      "epg": {
+        "xmltvUrl": null,
+        "status": "none",
+        "note": "Проверенного программного XMLTV-фида для этого канала нет: iptv-org guides — только агрегированные ссылки на сторонние телегиды, i.mjh.nz содержит канал без программ (0 programmes) либо не содержит. Расписание не выдумывается; UI показывает «Программа передач недоступна»."
+      },
+      "verifiedAt": "2026-12-22"
+    }
+  ],
+  "candidates": [
+    {
+      "probeId": "dw-de",
+      "broadcaster": "DW Deutsch",
+      "masterUrl": "https://dwamdstream101.akamaized.net/hls/live/2015524/dwstream101/master.m3u8",
+      "status": "deferred",
+      "reason": "Поток 200/1080p (dwamdstream101…), но официальная страница /de/live-tv/channel-german на 22.12.2026 вернула 404; публикация на официальной странице не подтверждена. URL только из индекса.",
+      "masterStatus": 200,
+      "masterContentType": "application/vnd.apple.mpegurl, application/x-mpegURL",
+      "masterTtfbMs": 108,
+      "maxResolution": "1920x1080",
+      "resolutions": [
+        "480x270",
+        "640x360",
+        "960x540",
+        "1280x720",
+        "1920x1080"
+      ],
+      "mediaPlaylistStatus": 200,
+      "segmentStatus": 206,
+      "segmentContentType": "video/MP2T",
+      "error": null
+    },
+    {
+      "probeId": "france24-fr",
+      "broadcaster": "France 24 Français",
+      "masterUrl": "https://live.france24.com/hls/live/2037179/F24_FR_HI_HLS/master_5000.m3u8",
+      "status": "verified-not-in-pilot",
+      "reason": "Поток 200, 10 сегментов/плейлист, без шифрования; тот же вещатель France 24 уже в пилоте (EN). Французский/арабский фиды доступны для расширения после ревью.",
+      "masterStatus": 200,
+      "masterContentType": "application/x-mpegURL",
+      "masterTtfbMs": 49,
+      "maxResolution": null,
+      "resolutions": [],
+      "mediaPlaylistStatus": 200,
+      "segmentStatus": 206,
+      "segmentContentType": "video/MP2T",
+      "error": null
+    },
+    {
+      "probeId": "france24-ar",
+      "broadcaster": "France 24 Arabic",
+      "masterUrl": "https://live.france24.com/hls/live/2037222/F24_AR_HI_HLS/master_5000.m3u8",
+      "status": "verified-not-in-pilot",
+      "reason": "Поток 200, без шифрования; см. france24-fr.",
+      "masterStatus": 200,
+      "masterContentType": "application/x-mpegURL",
+      "masterTtfbMs": 47,
+      "maxResolution": null,
+      "resolutions": [],
+      "mediaPlaylistStatus": 200,
+      "segmentStatus": 206,
+      "segmentContentType": "video/MP2T",
+      "error": null
+    },
+    {
+      "probeId": "euronews-en",
+      "broadcaster": "Euronews English",
+      "masterUrl": "https://cdn-euronews.akamaized.net/live/eds/euronews-en/25002/index.m3u8",
+      "status": "deferred",
+      "reason": "Поток 200/720p, но официальная страница euronews.com/live в headless-Edge играет эфир через сторонний Dailymotion-embed (dmxleo/cdndirector.dailymotion.com), а не через собственный URL; ToS: personal, non-commercial home use, без redistribution/retransmission. Нет подтверждения публикации HLS на официальной странице.",
+      "masterStatus": 200,
+      "masterContentType": "application/x-mpegURL",
+      "masterTtfbMs": 215,
+      "maxResolution": "1280x720",
+      "resolutions": [
+        "428x240",
+        "640x360",
+        "854x480",
+        "1024x576",
+        "1280x720"
+      ],
+      "mediaPlaylistStatus": 200,
+      "segmentStatus": 206,
+      "segmentContentType": "video/MP2T",
+      "error": null
+    },
+    {
+      "probeId": "nhk-world-tyo",
+      "broadcaster": "NHK World-Japan (Tokyo edge)",
+      "masterUrl": "https://media-tyo.hls.nhkworld.jp/hls/w/live/master.m3u8",
+      "status": "duplicate",
+      "reason": "Альтернативный edge (Токио) того же канала NHK World-Japan, 720p; выбранный мастер уже указывает на media-tyo.hls.nhkworld.jp.",
+      "masterStatus": 200,
+      "masterContentType": "application/vnd.apple.mpegurl",
+      "masterTtfbMs": 363,
+      "maxResolution": "1280x720",
+      "resolutions": [
+        "320x180",
+        "640x360",
+        "1280x720"
+      ],
+      "mediaPlaylistStatus": 200,
+      "segmentStatus": 206,
+      "segmentContentType": "video/mp4",
+      "error": null
+    },
+    {
+      "probeId": "nhk-world-osa",
+      "broadcaster": "NHK World-Japan (Osaka edge)",
+      "masterUrl": "https://media-osa.hls.nhkworld.jp/hls/w/live/master.m3u8",
+      "status": "duplicate",
+      "reason": "Альтернативный edge (Осака), 720p; НЕ входит в allowlist хостов пилота (мастер на него не ссылается).",
+      "masterStatus": 200,
+      "masterContentType": "application/vnd.apple.mpegurl",
+      "masterTtfbMs": 92,
+      "maxResolution": "1280x720",
+      "resolutions": [
+        "320x180",
+        "640x360",
+        "1280x720"
+      ],
+      "mediaPlaylistStatus": 200,
+      "segmentStatus": 206,
+      "segmentContentType": "video/mp4",
+      "error": null
+    },
+    {
+      "probeId": "aljazeera-en",
+      "broadcaster": "Al Jazeera English",
+      "masterUrl": "https://live-hls-web-aje.getaj.net/AJE/index.m3u8",
+      "status": "rejected",
+      "reason": "Домен live-hls-web-aje.getaj.net не резолвится (DNS 11001) — URL из индекса неработоспособен.",
+      "masterStatus": null,
+      "masterContentType": null,
+      "masterTtfbMs": null,
+      "maxResolution": null,
+      "resolutions": [],
+      "mediaPlaylistStatus": null,
+      "segmentStatus": null,
+      "segmentContentType": null,
+      "error": "ConnectError: [Errno 11001] getaddrinfo failed"
+    },
+    {
+      "probeId": "aljazeera-en-apps",
+      "broadcaster": "Al Jazeera English (apps edge)",
+      "masterUrl": "https://live-hls-apps-aje-fa.getaj.net/AJE/index.m3u8",
+      "status": "deferred",
+      "reason": "Поток 200/1080p (getaj.net), но на aljazeera.com/live официальный плеер не отдал m3u8 при нашем заходе, URL не найден в HTML; ToS — personal, non-commercial use, запрет reproduction/distribution без письменного разрешения.",
+      "masterStatus": 200,
+      "masterContentType": "application/vnd.apple.mpegurl",
+      "masterTtfbMs": 238,
+      "maxResolution": "1920x1080",
+      "resolutions": [
+        "427x240",
+        "640x360",
+        "853x480",
+        "1280x720",
+        "1920x1080"
+      ],
+      "mediaPlaylistStatus": 200,
+      "segmentStatus": 206,
+      "segmentContentType": "video/mp2t",
+      "error": null
+    },
+    {
+      "probeId": "alarabiya-en",
+      "broadcaster": "Al Arabiya English",
+      "masterUrl": "https://live.alarabiya.net/alarabiapublish/english/playlist_dvr.m3u8",
+      "status": "deferred",
+      "reason": "Поток 200/1080p; страница english.alarabiya.net/live-tv → 403 (бот-защита), официальность страницы не проверялась; только индекс.",
+      "masterStatus": 200,
+      "masterContentType": "application/vnd.apple.mpegurl",
+      "masterTtfbMs": 92,
+      "maxResolution": "1920x1080",
+      "resolutions": [
+        "1920x1080"
+      ],
+      "mediaPlaylistStatus": 200,
+      "segmentStatus": 206,
+      "segmentContentType": "video/mpegts",
+      "error": null
+    },
+    {
+      "probeId": "bloomberg-eu",
+      "broadcaster": "Bloomberg TV Europe",
+      "masterUrl": "https://bloomberg.com/media-manifest/streams/eu.m3u8",
+      "status": "deferred",
+      "reason": "Поток 200/720p, master на www.bloomberg.com редиректит на сторонние Akamai/Fastly хосты; страница bloomberg.com/live/us → 403 «Are you a robot?»; усложнённая рекламная/DAI-доставка; ToS не читали до конца.",
+      "masterStatus": 200,
+      "masterContentType": "application/vnd.apple.mpegurl; charset=utf-8",
+      "masterTtfbMs": 533,
+      "maxResolution": "1280x720",
+      "resolutions": [
+        "480x272",
+        "640x360",
+        "960x540",
+        "1280x720"
+      ],
+      "mediaPlaylistStatus": 200,
+      "segmentStatus": 206,
+      "segmentContentType": "video/mp2t",
+      "error": null
+    },
+    {
+      "probeId": "bloomberg-us",
+      "broadcaster": "Bloomberg TV US",
+      "masterUrl": "https://bloomberg.com/media-manifest/streams/us.m3u8",
+      "status": "deferred",
+      "reason": "То же, что bloomberg-eu.",
+      "masterStatus": 200,
+      "masterContentType": "application/vnd.apple.mpegurl; charset=utf-8",
+      "masterTtfbMs": 273,
+      "maxResolution": "1280x720",
+      "resolutions": [
+        "480x272",
+        "640x360",
+        "960x540",
+        "1280x720"
+      ],
+      "mediaPlaylistStatus": 200,
+      "segmentStatus": 206,
+      "segmentContentType": "video/MP2T",
+      "error": null
+    },
+    {
+      "probeId": "cgtn-en",
+      "broadcaster": "CGTN English",
+      "masterUrl": "https://english-livebkali.cgtn.com/live/encgtn.m3u8",
+      "status": "deferred",
+      "reason": "Поток 200/1080p (english-livebkali.cgtn.com), но URL не найден в HTML cgtn.com/tv и не наблюдался в сети при заходе; ToS: «personal, non-commercial use», запрет data mining/robots/копирования для третьих лиц. Только индекс.",
+      "masterStatus": 200,
+      "masterContentType": "application/vnd.apple.mpegurl",
+      "masterTtfbMs": 462,
+      "maxResolution": "1920x1080",
+      "resolutions": [
+        "320x180",
+        "640x360",
+        "1280x720",
+        "1920x1080"
+      ],
+      "mediaPlaylistStatus": 200,
+      "segmentStatus": 206,
+      "segmentContentType": "video/mp2t",
+      "error": null
+    },
+    {
+      "probeId": "arirang-1",
+      "broadcaster": "Arirang TV",
+      "masterUrl": "https://amdlive-ch01-ctnd-com.akamaized.net/arirang_1ch/smil:arirang_1ch.smil/playlist.m3u8",
+      "status": "deferred",
+      "reason": "Поток 200/1080p, но URL не найден в HTML arirang.com/live и не наблюдался в сети; официальность фида на странице не подтверждена.",
+      "masterStatus": 200,
+      "masterContentType": "application/x-mpegURL",
+      "masterTtfbMs": 344,
+      "maxResolution": "1920x1080",
+      "resolutions": [
+        "640x360",
+        "960x540",
+        "1280x720",
+        "1920x1080"
+      ],
+      "mediaPlaylistStatus": 200,
+      "segmentStatus": 206,
+      "segmentContentType": "video/MP2T",
+      "error": null
+    },
+    {
+      "probeId": "trtworld",
+      "broadcaster": "TRT World",
+      "masterUrl": "https://tv-trtworld.medya.trt.com.tr/master.m3u8",
+      "status": "rejected",
+      "reason": "Поток 200 (TV-trtworld.medya.trt.com.tr виден в сети на trtworld.com/live), но ToS (trtworld.com/terms) прямо ограничивает использование контента сайта: «may not be used for commercial or personal purposes and without providing reference»; воспроизведение в стороннем плеере не разрешено. Исключён.",
+      "masterStatus": 200,
+      "masterContentType": "application/x-mpegURL",
+      "masterTtfbMs": 154,
+      "maxResolution": "2560x1440",
+      "resolutions": [
+        "640x360",
+        "854x480",
+        "1280x720",
+        "1920x1080",
+        "2560x1440"
+      ],
+      "mediaPlaylistStatus": 200,
+      "segmentStatus": 206,
+      "segmentContentType": "video/MP2T",
+      "error": null
+    },
+    {
+      "probeId": "cbs247",
+      "broadcaster": "CBS News 24/7 (first HLS found on cbsnews.com/live; SSAI)",
+      "masterUrl": "https://news20e7hhcb.airspace-cdn.cbsivideo.com/index.m3u8",
+      "status": "deferred",
+      "reason": "Поток 200/1080p; URL найден в HTML cbsnews.com/live, но цепочка — рекламная SSAI-доставка (в HTML фигурирует dai.google.com, Google Ad Manager); ToS не читали; вещатель не входит в выбранный список пилота.",
+      "masterStatus": 200,
+      "masterContentType": "application/x-mpegURL",
+      "masterTtfbMs": 204,
+      "maxResolution": "1920x1080",
+      "resolutions": [
+        "400x224",
+        "512x288",
+        "640x360",
+        "768x432",
+        "960x540",
+        "1280x720",
+        "1920x1080"
+      ],
+      "mediaPlaylistStatus": 200,
+      "segmentStatus": 206,
+      "segmentContentType": "video/MP2T",
+      "error": null
+    }
+  ]
+}

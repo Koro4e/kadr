@@ -1,0 +1,43 @@
+  /** v9: глобальный поиск из левой панели — локальный каталог + TMDB. */
+  const v9LocalHits = (() => {
+    const out: V9LocalHit[] = [];
+    for (const i of ids) {
+      const m = films[i];
+      if (!m) continue;
+      out.push({
+        source: "local",
+        index: i,
+        id: m[12],
+        title: ru ? m[1] || m[0] : m[0] || m[1],
+        original: m[0],
+        kind: m[16],
+        year: m[2] === "—" ? "" : m[2],
+        rating: typeof m[24] === "number" ? m[24] : null,
+        poster: m[20],
+        genres: genresOf(i),
+        synopsis: (ru ? m[9] : m[8]) || "",
+      });
+    }
+    return out;
+  })();
+  const v9Search = useV9Search(v9SearchOpen ? v9Query : "", v9LocalHits);
+  const v9OpenHit = (hit: V9SearchHit) => {
+    if (hit.source === "local") {
+      setV9SearchOpen(false);
+      setV9Query("");
+      open("detail", hit.index);
+      return;
+    }
+    const remote: ApiTitle = {
+      id: "tmdb:" + hit.kind + ":" + hit.tmdb_id,
+      kind: hit.kind === "tv" ? "series" : "movie",
+      title: { ru: hit.title, en: hit.title },
+      original_title: hit.original_title || null,
+      year: hit.year ?? null,
+      rating: null,
+      genres: [],
+      synopsis: hit.overview ? { ru: hit.overview, en: hit.overview } : null,
+    };
+    setV9SearchOpen(false);
+    setQuickLook(remote);
+  };

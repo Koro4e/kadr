@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "id": "org.kadr.vidlink",
+  "name": "VidLink — фильмы и сериалы по IMDb/TMDB",
+  "version": "1.0.0",
+  "description": {
+    "ru": "Источник по идентификатору: подаёшь IMDb (tt0133093) или TMDB id — получаешь HLS-поток полного фильма или серии. Сериал: kind=tv, s=<сезон>, e=<серия> в item_id через двоеточие. Резолвер ua-resolver один раз открывает страницу в headless-браузере, забирает токен и кэширует поток на 30 минут; дальше играет через локальный прокси, потому что CDN требует Cookie и Referer и не отдаёт CORS.",
+    "en": "Identifier-based source: give an IMDb (tt0133093) or TMDB id and get an HLS stream of the full film or episode. For TV pass kind=tv, s=<season>, e=<episode> separated by colons in item_id. The ua-resolver opens the page once in headless Chromium, captures the token and caches the stream for 30 minutes; playback then goes through the local proxy because the CDN requires Cookie and Referer and sends no CORS headers."
+  },
+  "capabilities": ["search", "stream"],
+  "permissions": {
+    "network": {
+      "hosts": [
+        "vidlink.pro",
+        "sbcdn7.hakunaymatata.com",
+        "hakunaymatata.com",
+        "surge.flooderrr.store",
+        "127.0.0.1"
+      ],
+      "local_network": true
+    }
+  },
+  "config": [
+    {
+      "key": "base_url",
+      "type": "url",
+      "label": { "ru": "Адрес ua-resolver", "en": "ua-resolver base URL" },
+      "required": true
+    }
+  ],
+  "rows": [
+    {
+      "id": "search",
+      "title": {
+        "ru": "Открыть фильм по IMDb/TMDB id",
+        "en": "Open a title by IMDb/TMDB id"
+      },
+      "request": {
+        "url": "http://127.0.0.1:8790/vidlink-search?q={query}",
+        "method": "get",
+        "headers": { "accept": "application/json" },
+        "timeout_ms": 60000
+      },
+      "items_pointer": "/items",
+      "map": {
+        "title": "/title",
+        "url": "/page"
+      }
+    }
+  ],
+  "actions": [
+    {
+      "id": "resolve-hls",
+      "title": { "ru": "Воспроизвести (VidLink)", "en": "Play (VidLink)" },
+      "request": {
+        "url": "http://127.0.0.1:8790/vidlink?id={item_id}",
+        "method": "get",
+        "headers": { "accept": "application/json" },
+        "timeout_ms": 60000
+      },
+      "url_pointer": "/url"
+    }
+  ]
+}

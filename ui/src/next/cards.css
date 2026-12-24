@@ -1,0 +1,1089 @@
+/* ==========================================================================
+   KADR · «Афиша и Зал» — cards.css (owner: nx-cards)
+   Билетная карточка (.nx-pcard/.nx-scard/.nx-tcard + старые хуки .pcard*),
+   полка-программа (.nx-rail*), смарт-полки (.nx-srail-card) и типографская
+   обложка-фолбэк (.nx-art-cover). Только ролевые токены --n-*: работает и
+   на бумаге, и в «зале» (предок [data-surface="hall"]).
+   Все правила под .nx-*; старые слои (gallery/redesign/wave23) перебиваются
+   специфичностью и точечным !important только там, где они его ставят сами.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. Полка-программа: .rail-wrap / .rail-head / .rail
+   -------------------------------------------------------------------------- */
+.nx-rail-wrap.rail-wrap.nx-rail-wrap {
+  position: relative !important;
+  display: block !important;
+  width: 100%;
+  max-width: 1480px;
+  margin: clamp(56px, 6.5vw, 96px) auto 0 !important;
+  padding: 0 !important;
+  background: transparent !important;
+  color: var(--n-fg) !important;
+  box-sizing: border-box;
+}
+
+.nx-rail-head.rail-head {
+  display: flex !important;
+  align-items: flex-end !important;
+  justify-content: space-between !important;
+  flex-wrap: wrap !important;
+  gap: 12px 24px !important;
+  margin: 0 0 18px !important;
+  padding: 0 var(--n-gutter) !important;
+  background: transparent !important;
+  box-sizing: border-box;
+}
+
+.nx-rail-head .nx-rail-heading {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  gap: 6px !important;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+/* Кикер: JetBrains Mono 12.5px uppercase + сигнальная риска 2×14px */
+.nx-rail-wrap .nx-kicker.rail-kicker {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  font-family: var(--n-mono) !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  line-height: 1.4 !important;
+  letter-spacing: 0.14em !important;
+  text-transform: uppercase !important;
+  color: var(--n-fg-soft) !important;
+  opacity: 1 !important;
+  background: transparent !important;
+  border: 0 !important;
+}
+.nx-rail-wrap .nx-kicker.rail-kicker::before {
+  content: "" !important;
+  display: block !important;
+  flex: none !important;
+  width: 2px !important;
+  height: 14px !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: var(--n-signal) !important;
+  opacity: 1 !important;
+}
+
+/* Заголовок полки: Unbounded 600, 28–34px, tracking −0.02em */
+.nx-rail-wrap .rail-heading .nx-rail-title.rail-title,
+.nx-rail-wrap .rail-head .nx-rail-title.rail-title {
+  margin: 0 !important;
+  padding: 0 !important;
+  font-family: var(--n-display) !important;
+  font-weight: 600 !important;
+  font-size: clamp(24px, 1.4vw + 11px, 34px) !important;
+  line-height: 1.12 !important;
+  letter-spacing: -0.02em !important;
+  color: var(--n-fg) !important;
+  text-wrap: balance;
+  text-shadow: none !important;
+}
+
+/* Редакционный голос: note + reason всегда видны */
+.nx-rail-wrap .nx-rail-note.rail-note,
+.nx-rail-wrap .nx-rail-why.rail-why {
+  display: block !important;
+  margin: 2px 0 0 !important;
+  padding: 0 !important;
+  max-width: 68ch;
+  font-family: var(--n-sans) !important;
+  font-size: 14.5px !important;
+  font-weight: 400 !important;
+  line-height: 1.5 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+  color: var(--n-fg-soft) !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  background: transparent !important;
+}
+.nx-rail-wrap .nx-rail-why.rail-why::before { display: none !important; content: none !important; }
+
+/* Квадратные стрелки 44×44, hover — заливка чернилами */
+.nx-rail-wrap .nx-rail-controls {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  flex: none;
+  align-self: flex-end;
+}
+.nx-rail-wrap .nx-rail-arrow.rail-arrow {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 44px !important;
+  height: 44px !important;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 !important;
+  border: 1px solid var(--n-line-strong) !important;
+  border-radius: var(--n-r-1) !important;
+  background: transparent !important;
+  color: var(--n-fg) !important;
+  opacity: 1 !important;
+  cursor: pointer;
+  box-shadow: none !important;
+  transition: background-color var(--n-dur-fast) var(--n-ease-standard), color var(--n-dur-fast) var(--n-ease-standard),
+    border-color var(--n-dur-fast) var(--n-ease-standard) !important;
+}
+.nx-rail-wrap .nx-rail-arrow.rail-arrow svg { width: 18px !important; height: 18px !important; }
+.nx-rail-wrap .nx-rail-arrow.rail-arrow:disabled { opacity: 0.35 !important; cursor: default; }
+@media (hover: hover) {
+  .nx-rail-wrap .nx-rail-arrow.rail-arrow:hover:not(:disabled) {
+    background: var(--n-fg) !important;
+    border-color: var(--n-fg) !important;
+    color: var(--n-bg) !important;
+  }
+}
+
+/* Viewport полосы: горизонтальный скролл + proximity-снап */
+.nx-rail.rail {
+  position: relative;
+  display: flex !important;
+  align-items: flex-start !important;
+  gap: clamp(16px, 1.4vw, 20px) !important;
+  width: 100% !important;
+  margin: 0 !important;
+  padding: 8px var(--n-gutter) 30px !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  scroll-snap-type: x proximity !important;
+  scroll-padding-inline: var(--n-gutter);
+  scrollbar-width: thin;
+  scrollbar-color: var(--n-line-strong) transparent;
+  background: transparent !important;
+  box-sizing: border-box;
+  -webkit-overflow-scrolling: touch;
+}
+.nx-rail.rail > * {
+  flex: 0 0 auto !important;
+  scroll-snap-align: start;
+  scroll-margin-inline-start: var(--n-gutter);
+}
+
+/* Ширины карточек именно внутри полосы (в сетках .pcard/.scard — width:100%) */
+.rail-wrap.nx-rail-wrap .nx-rail.rail > .pcard.nx-card { width: clamp(150px, 13.5vw, 196px) !important; }
+.rail-wrap.nx-rail-wrap .nx-rail.rail > .scard.nx-card { width: clamp(244px, 18vw, 320px) !important; }
+.rail-wrap.nx-rail-wrap .nx-rail.rail > .tcard.nx-card { width: clamp(264px, 19.5vw, 344px) !important; }
+.rail-wrap.nx-rail-wrap .nx-rail.rail > .srail-card.nx-card { width: clamp(248px, 18.5vw, 324px) !important; }
+
+/* Стрелки на мобиле скрыты — свайп */
+@media (max-width: 760px) {
+  .nx-rail-wrap .nx-rail-controls { display: none !important; }
+  .nx-rail-wrap.rail-wrap.nx-rail-wrap { margin-top: clamp(40px, 11vw, 64px) !important; }
+  .nx-rail-head.rail-head { margin-bottom: 12px !important; }
+  .nx-rail.rail { padding-bottom: 22px !important; }
+}
+
+/* --------------------------------------------------------------------------
+   2. Билет: общий корень .nx-card (button) — бумага/зал через ролевые токены
+   -------------------------------------------------------------------------- */
+button.nx-card.nx-pcard,
+button.nx-card.nx-scard,
+button.nx-card.nx-tcard,
+button.nx-card.nx-srail-card,
+.nx-card {
+  position: relative !important;
+  box-sizing: border-box !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 0 !important;
+  width: 100%;
+  min-width: 0;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 1px solid var(--n-line) !important;
+  border-radius: var(--n-r-1) !important;
+  background: var(--n-card) !important;
+  color: var(--n-fg) !important;
+  font-family: var(--n-sans) !important;
+  text-align: left !important;
+  text-decoration: none !important;
+  cursor: pointer;
+  overflow: hidden;
+  box-shadow: var(--n-shadow-ticket);
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 180ms var(--n-ease-out), box-shadow 180ms var(--n-ease-out), border-color 180ms var(--n-ease-out) !important;
+}
+button.nx-card.nx-pcard,
+button.nx-card.nx-tcard { text-transform: none; }
+
+/* Арт-окно билета: 2:3 постер (pcard) / 16:9 кадр (scard, tcard, srail) */
+.nx-card .pcard-art,
+.nx-card .scard-art,
+.nx-card .tcard-art,
+.nx-card .srail-art {
+  position: relative !important;
+  display: block !important;
+  flex: none !important;
+  width: 100% !important;
+  overflow: hidden !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: var(--n-line) !important;
+  box-shadow: none !important;
+  box-sizing: border-box;
+  container-type: inline-size;
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+}
+.nx-card .pcard-art { aspect-ratio: 2 / 3 !important; height: auto !important; }
+.nx-card .scard-art,
+.nx-card .tcard-art,
+.nx-card .srail-art { aspect-ratio: 16 / 9 !important; height: auto !important; }
+
+.nx-card .art-img,
+.nx-card .scene-img,
+.nx-card .srail-img {
+  position: absolute !important;
+  inset: 0 !important;
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  object-fit: cover !important;
+  object-position: center !important;
+  border-radius: 0 !important;
+  opacity: 1 !important;
+  transition: transform 360ms var(--n-ease-out) !important;
+}
+.nx-card .scene {
+  position: absolute !important;
+  inset: 0 !important;
+  overflow: hidden !important;
+  background: transparent !important;
+}
+.nx-card .scene::after { display: none !important; content: none !important; }
+.nx-card .scard-art .scene-backdrop .scene-img,
+.nx-card .tcard-art .scene-backdrop .scene-img,
+.nx-card .srail-art .scene-backdrop .scene-img { object-position: center !important; }
+
+/* Корешок билета: бумажная подложка + перфорация (полукруглые вырезы по верхней кромке) */
+.nx-card .nx-stub {
+  position: relative !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 4px !important;
+  flex: 1 1 auto;
+  width: 100% !important;
+  min-width: 0;
+  margin: 0 !important;
+  padding: 13px 12px 12px !important;
+  box-sizing: border-box;
+  background: var(--n-card) !important;
+  color: var(--n-fg) !important;
+  text-align: left !important;
+  overflow: visible !important;
+}
+.nx-card .nx-stub::before {
+  content: "" !important;
+  display: block !important;
+  position: absolute !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  height: 6px !important;
+  pointer-events: none;
+  background-color: transparent !important;
+  background-image: radial-gradient(circle at 6px 0, var(--n-bg) 4px, transparent 4.4px) !important;
+  background-size: 12px 6px !important;
+  background-repeat: repeat-x !important;
+  opacity: 1 !important;
+}
+.nx-card .nx-stub::after {
+  /* тонкая перфорационная дорожка под вырезами */
+  content: "" !important;
+  position: absolute !important;
+  top: 6px !important;
+  left: 10px !important;
+  right: 10px !important;
+  height: 1px !important;
+  background: repeating-linear-gradient(90deg, var(--n-line) 0 4px, transparent 4px 8px) !important;
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+/* Название: Golos 600, 15–16px, максимум 2 строки */
+.nx-card .nx-stub__title {
+  display: -webkit-box !important;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  margin: 2px 0 0 !important;
+  padding: 0 !important;
+  min-width: 0;
+  overflow: hidden !important;
+  font-family: var(--n-sans) !important;
+  font-style: normal !important;
+  font-size: 15px !important;
+  font-weight: 600 !important;
+  line-height: 1.3 !important;
+  letter-spacing: -0.003em !important;
+  text-transform: none !important;
+  color: var(--n-fg) !important;
+  text-shadow: none !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere;
+  text-overflow: ellipsis;
+}
+.nx-scard .nx-stub__title,
+.nx-tcard .nx-stub__title { font-size: 16px !important; }
+
+/* Мета-строка: JetBrains Mono 12.5px, «год · рейтинг» */
+.nx-card .nx-meta {
+  display: flex !important;
+  align-items: baseline !important;
+  flex-wrap: nowrap !important;
+  gap: 6px !important;
+  min-width: 0;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden;
+  font-family: var(--n-mono) !important;
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+  line-height: 1.45 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+  color: var(--n-fg-soft) !important;
+  opacity: 1 !important;
+  white-space: normal !important;
+}
+.nx-card .nx-meta .pcard-meta-text,
+.nx-card .nx-meta .scard-meta-text {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font: inherit !important;
+  color: inherit !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+  white-space: nowrap !important;
+  text-overflow: ellipsis;
+}
+.nx-card .nx-meta .pcard-rate,
+.nx-card .nx-meta .scard-percent,
+.nx-card .nx-meta .tcard-rating {
+  flex: none;
+  display: inline-flex !important;
+  align-items: center;
+  gap: 4px !important;
+  font-family: var(--n-mono) !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  line-height: 1.45 !important;
+  letter-spacing: 0 !important;
+  color: var(--n-fg) !important;
+  opacity: 1 !important;
+}
+.nx-card .nx-meta .pcard-rate::before { content: "★"; color: var(--n-accent); font-size: 11px; line-height: 1; }
+.nx-card .nx-meta .pcard-src {
+  flex: none;
+  display: inline-block;
+  padding: 0 4px !important;
+  border: 1px solid var(--n-line) !important;
+  border-radius: 0 !important;
+  font-family: var(--n-mono) !important;
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+  line-height: 1.3 !important;
+  letter-spacing: 0.04em !important;
+  color: var(--n-fg-soft) !important;
+  text-transform: uppercase;
+}
+.nx-card .pcard-progress-text {
+  display: block !important;
+  margin: 1px 0 0 !important;
+  font-family: var(--n-mono) !important;
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+  line-height: 1.4 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+  color: var(--n-fg-soft) !important;
+  opacity: 1 !important;
+}
+
+/* «Пропуск» на корешке: появляется на hover/focus */
+.nx-card .nx-go {
+  position: absolute;
+  top: 11px;
+  right: 10px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 0 2px 10px;
+  background: var(--n-card);
+  font-family: var(--n-mono);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--n-fg);
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateX(-4px);
+  transition: opacity 180ms var(--n-ease-out), transform 180ms var(--n-ease-out);
+  pointer-events: none;
+}
+.nx-card .nx-go .nx-go__text,
+.nx-card .nx-go .nx-go__arr { font-family: var(--n-mono) !important; font-size: 12.5px !important; line-height: 1.3 !important; }
+.nx-card .nx-go__arr { color: var(--n-accent); font-weight: 700; letter-spacing: 0; }
+@media (hover: none) { .nx-card .nx-go { display: none; } }
+
+/* Номер билета (rank в Post): Unbounded 700 в углу постера */
+.nx-pcard .pcard-art .pcard-rank {
+  position: absolute !important;
+  top: 8px !important;
+  left: 8px !important;
+  z-index: 2;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  height: 28px;
+  padding: 0 7px !important;
+  border: 1px solid var(--n-line) !important;
+  border-radius: var(--n-r-1) !important;
+  background: var(--n-card) !important;
+  color: var(--n-fg) !important;
+  font-family: var(--n-display) !important;
+  font-size: 16px !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
+  letter-spacing: 0 !important;
+  text-shadow: none !important;
+  box-shadow: none !important;
+  opacity: 1 !important;
+}
+
+/* Штамп «НОВИНКА»: тонкая рамка 2px, НЕ пилюля */
+.nx-card .nx-stamp {
+  position: absolute !important;
+  z-index: 2;
+  display: inline-flex !important;
+  align-items: center !important;
+  height: auto !important;
+  min-height: 24px;
+  padding: 3px 8px !important;
+  border: 2px solid var(--n-accent) !important;
+  border-radius: var(--n-r-0) !important;
+  background: var(--n-card) !important;
+  color: var(--n-fg) !important;
+  font-family: var(--n-mono) !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  line-height: 1.2 !important;
+  letter-spacing: 0.08em !important;
+  text-transform: uppercase !important;
+  box-shadow: none !important;
+  opacity: 1 !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+.nx-pcard .pcard-fresh,
+.nx-scard .scard-fresh { top: 8px !important; right: 8px !important; }
+
+/* Прогресс на постере (если есть): 3px, сигнальная заливка */
+.nx-pcard .pcard-art .pcard-progress {
+  position: absolute !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  z-index: 2;
+  display: block !important;
+  width: 100% !important;
+  height: 3px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border-radius: 0 !important;
+  background: var(--n-line) !important;
+  overflow: hidden;
+}
+.nx-pcard .pcard-art .pcard-progress i {
+  display: block !important;
+  height: 100% !important;
+  border-radius: 0 !important;
+  background: var(--n-signal) !important;
+}
+
+/* --------------------------------------------------------------------------
+   3. StillCard «Продолжить просмотр»: кадр 16:9 + тёмный нижний градиент
+   -------------------------------------------------------------------------- */
+.nx-scard .scard-art .scard-veil {
+  position: absolute !important;
+  inset: 0 !important;
+  z-index: 1;
+  display: block !important;
+  pointer-events: none;
+  opacity: 1 !important;
+  background: linear-gradient(
+    180deg,
+    rgba(16, 15, 14, 0.24) 0%,
+    rgba(16, 15, 14, 0) 28%,
+    rgba(16, 15, 14, 0.08) 46%,
+    rgba(16, 15, 14, 0.58) 72%,
+    rgba(16, 15, 14, 0.9) 100%
+  ) !important;
+}
+.nx-scard .scard-art .scard-top {
+  position: absolute !important;
+  top: 10px !important;
+  left: 10px !important;
+  right: 10px !important;
+  z-index: 3;
+  display: flex !important;
+  align-items: flex-start !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  font-family: var(--n-mono) !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  line-height: 1.4 !important;
+  letter-spacing: 0.04em !important;
+  text-transform: uppercase !important;
+  color: var(--n-fg) !important;
+  opacity: 1 !important;
+}
+.nx-scard .scard-art .scard-episode {
+  display: inline-flex !important;
+  align-items: center;
+  min-height: 24px;
+  padding: 3px 8px !important;
+  border: 1px solid var(--n-line) !important;
+  border-radius: 0 !important;
+  background: var(--n-card) !important;
+  color: var(--n-fg) !important;
+  font-family: var(--n-mono) !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  line-height: 1.4 !important;
+  letter-spacing: 0.04em !important;
+  text-transform: uppercase !important;
+  opacity: 1 !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+.nx-scard .scard-art .scard-remaining {
+  position: absolute !important;
+  right: 12px !important;
+  bottom: 16px !important;
+  z-index: 3;
+  display: block;
+  max-width: calc(100% - 76px);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-family: var(--n-mono) !important;
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+  line-height: 1.3 !important;
+  letter-spacing: 0.01em !important;
+  color: var(--n-on-hall) !important;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.55);
+}
+.nx-scard .scard-art .scard-play {
+  position: absolute !important;
+  left: 12px !important;
+  bottom: 14px !important;
+  z-index: 3;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 44px !important;
+  height: 44px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: var(--n-r-1) !important;
+  background: var(--n-card) !important;
+  color: var(--n-fg) !important;
+  opacity: 1 !important;
+  transform: none !important;
+  box-shadow: var(--n-shadow-ticket) !important;
+  pointer-events: none;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  transition: background-color var(--n-dur-fast) var(--n-ease-standard), color var(--n-dur-fast) var(--n-ease-standard) !important;
+}
+.nx-scard .scard-art .scard-play svg { width: 18px !important; height: 18px !important; margin-left: 2px; }
+/* Тонкая 3px полоса прогресса --n-signal */
+.nx-scard .scard-art .scard-track {
+  position: absolute !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  z-index: 4;
+  display: block !important;
+  width: 100% !important;
+  height: 3px !important;
+  margin: 0 !important;
+  border-radius: 0 !important;
+  background: rgba(244, 238, 227, 0.3) !important;
+  overflow: hidden;
+}
+.nx-scard .scard-art .scard-track i {
+  display: block !important;
+  height: 100% !important;
+  border-radius: 0 !important;
+  background: var(--n-signal) !important;
+}
+
+/* --------------------------------------------------------------------------
+   4. TrendCard: крупный номер Unbounded 700 44px внизу кадра
+   -------------------------------------------------------------------------- */
+.nx-tcard .tcard-art .tcard-veil {
+  position: absolute !important;
+  inset: 0 !important;
+  z-index: 1;
+  display: block !important;
+  pointer-events: none;
+  opacity: 1 !important;
+  background: linear-gradient(
+    180deg,
+    rgba(16, 15, 14, 0.2) 0%,
+    rgba(16, 15, 14, 0) 26%,
+    rgba(16, 15, 14, 0.06) 46%,
+    rgba(16, 15, 14, 0.62) 76%,
+    rgba(16, 15, 14, 0.92) 100%
+  ) !important;
+}
+.nx-tcard .tcard-art .tcard-rank {
+  position: absolute !important;
+  left: 14px !important;
+  bottom: 8px !important;
+  top: auto !important;
+  right: auto !important;
+  z-index: 3;
+  display: block !important;
+  font-family: var(--n-display) !important;
+  font-size: clamp(38px, 3.1vw + 8px, 48px) !important;
+  font-weight: 700 !important;
+  line-height: 0.95 !important;
+  letter-spacing: -0.04em !important;
+  color: var(--n-on-hall) !important;
+  opacity: 1 !important;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.55) !important;
+}
+.nx-tcard .tcard-art .tcard-tag {
+  position: absolute !important;
+  top: 10px !important;
+  right: 10px !important;
+  z-index: 3;
+  display: inline-flex !important;
+  align-items: center;
+  padding: 3px 8px !important;
+  border: 1px solid var(--n-line) !important;
+  border-radius: 0 !important;
+  background: var(--n-card) !important;
+  color: var(--n-fg) !important;
+  font-family: var(--n-mono) !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  line-height: 1.4 !important;
+  letter-spacing: 0.04em !important;
+  text-transform: uppercase !important;
+  opacity: 1 !important;
+}
+.nx-tcard .tcard-body .tcard-line {
+  display: flex !important;
+  align-items: baseline !important;
+  justify-content: space-between !important;
+  gap: 8px;
+  min-width: 0;
+}
+.nx-tcard .tcard-body .tcard-line .nx-stub__title { flex: 1 1 auto; min-width: 0; }
+
+/* --------------------------------------------------------------------------
+   5. SmartRails (.srail-*): тот же билет, логика не тронута
+   -------------------------------------------------------------------------- */
+button.nx-srail-card.srail-card {
+  position: relative !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 0 !important;
+  width: 100%;
+  min-width: 0;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 1px solid var(--n-line) !important;
+  border-radius: var(--n-r-1) !important;
+  background: var(--n-card) !important;
+  color: var(--n-fg) !important;
+  font-family: var(--n-sans) !important;
+  text-align: left !important;
+  cursor: pointer;
+  overflow: hidden;
+  box-shadow: var(--n-shadow-ticket);
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 180ms var(--n-ease-out), box-shadow 180ms var(--n-ease-out), border-color 180ms var(--n-ease-out) !important;
+}
+.nx-srail-card .srail-art {
+  position: relative !important;
+  display: block !important;
+  flex: none !important;
+  width: 100% !important;
+  aspect-ratio: 16 / 9 !important;
+  overflow: hidden !important;
+  border-radius: 0 !important;
+  background: var(--n-line) !important;
+  box-shadow: none !important;
+  container-type: inline-size;
+}
+.nx-srail-card .srail-art .scene { position: absolute !important; inset: 0 !important; }
+.nx-srail-card .srail-img,
+.nx-srail-card .srail-art .scene-img {
+  position: absolute !important;
+  inset: 0 !important;
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  transition: transform 360ms var(--n-ease-out) !important;
+}
+.nx-srail-card .srail-art .srail-veil {
+  position: absolute !important;
+  inset: 0 !important;
+  z-index: 1;
+  display: block !important;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgba(16, 15, 14, 0.22) 0%,
+    rgba(16, 15, 14, 0) 30%,
+    rgba(16, 15, 14, 0.06) 52%,
+    rgba(16, 15, 14, 0.7) 100%
+  ) !important;
+}
+.nx-srail-card .srail-art .srail-top {
+  position: absolute !important;
+  left: 10px !important;
+  top: 10px !important;
+  right: 10px !important;
+  z-index: 3;
+  display: flex !important;
+  align-items: flex-start !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+}
+.nx-srail-card .srail-art .srail-badge,
+.nx-srail-card .srail-art .srail-pct {
+  display: inline-flex !important;
+  align-items: center;
+  min-height: 24px;
+  padding: 3px 8px !important;
+  border: 1px solid var(--n-line) !important;
+  border-radius: 0 !important;
+  background: var(--n-card) !important;
+  background-color: var(--n-card) !important;
+  color: var(--n-fg) !important;
+  font-family: var(--n-mono) !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  line-height: 1.4 !important;
+  letter-spacing: 0.04em !important;
+  text-transform: uppercase;
+  opacity: 1 !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+.nx-srail-card .srail-art .srail-playbutton {
+  position: absolute !important;
+  left: 12px !important;
+  bottom: 12px !important;
+  top: auto !important;
+  z-index: 3;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 44px !important;
+  height: 44px !important;
+  margin: 0 !important;
+  transform: none !important;
+  opacity: 1 !important;
+  border: 0 !important;
+  border-radius: var(--n-r-1) !important;
+  background: var(--n-card) !important;
+  color: var(--n-fg) !important;
+  box-shadow: var(--n-shadow-ticket) !important;
+  pointer-events: none;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  transition: background-color var(--n-dur-fast) var(--n-ease-standard), color var(--n-dur-fast) var(--n-ease-standard) !important;
+}
+.nx-srail-card .srail-art .srail-fallback {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--n-card) !important;
+  color: var(--n-fg) !important;
+  font-family: var(--n-display) !important;
+  font-weight: 700 !important;
+  font-size: 44px !important;
+  opacity: 1 !important;
+}
+.nx-srail-card .srail-body {
+  position: relative !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 3px !important;
+  flex: 1 1 auto;
+  width: 100% !important;
+  min-width: 0;
+  margin: 0 !important;
+  padding: 13px 12px 12px !important;
+  box-sizing: border-box;
+  background: var(--n-card) !important;
+  color: var(--n-fg) !important;
+  overflow: visible !important;
+}
+.nx-srail-card .srail-body::before {
+  content: "" !important;
+  position: absolute !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  height: 6px !important;
+  pointer-events: none;
+  background-image: radial-gradient(circle at 6px 0, var(--n-bg) 4px, transparent 4.4px) !important;
+  background-size: 12px 6px !important;
+  background-repeat: repeat-x !important;
+}
+.nx-srail-card .srail-body .srail-title {
+  display: -webkit-box !important;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  margin: 2px 0 0 !important;
+  overflow: hidden;
+  font-family: var(--n-sans) !important;
+  font-size: 15.5px !important;
+  font-weight: 600 !important;
+  line-height: 1.3 !important;
+  letter-spacing: -0.003em !important;
+  color: var(--n-fg) !important;
+  white-space: normal !important;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+}
+.nx-srail-card .srail-body .srail-ep {
+  display: block !important;
+  font-family: var(--n-sans) !important;
+  font-size: 13.5px !important;
+  font-weight: 400 !important;
+  line-height: 1.4 !important;
+  color: var(--n-fg-soft) !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.nx-srail-card .srail-body .srail-meta {
+  font-family: var(--n-mono) !important;
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+  color: var(--n-fg-soft) !important;
+  letter-spacing: 0 !important;
+}
+.nx-srail-card .srail-body .srail-foot {
+  display: flex !important;
+  align-items: baseline !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+  min-height: 0 !important;
+  margin-top: 6px !important;
+  font-family: var(--n-mono) !important;
+  font-size: 12.5px !important;
+  line-height: 1.4 !important;
+  letter-spacing: 0 !important;
+}
+.nx-srail-card .srail-body .srail-remaining {
+  font-family: var(--n-mono) !important;
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0 !important;
+  color: var(--n-fg-soft) !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.nx-srail-card .srail-body .srail-action {
+  flex: none;
+  margin-left: auto;
+  font-family: var(--n-sans) !important;
+  font-size: 13.5px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0 !important;
+  color: var(--n-fg) !important;
+  white-space: nowrap;
+  text-decoration: underline !important;
+  text-decoration-color: var(--n-accent) !important;
+  text-decoration-thickness: 1px !important;
+  text-underline-offset: 4px !important;
+}
+.nx-srail-card .srail-body .srail-track {
+  position: relative !important;
+  display: block !important;
+  width: 100% !important;
+  height: 3px !important;
+  margin-top: 8px !important;
+  border-radius: 0 !important;
+  background: var(--n-line) !important;
+  overflow: hidden;
+}
+.nx-srail-card .srail-body .srail-track i {
+  display: block !important;
+  height: 100% !important;
+  border-radius: 0 !important;
+  background: var(--n-signal) !important;
+}
+
+/* --------------------------------------------------------------------------
+   6. Типографская обложка вместо тёмного градиента (.art-fallback.nx-art-cover)
+   -------------------------------------------------------------------------- */
+.art-fallback.nx-art-cover {
+  position: relative !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: space-between !important;
+  align-items: flex-start !important;
+  gap: 6px !important;
+  width: 100% !important;
+  height: 100% !important;
+  padding: clamp(12px, 9cqw, 22px) !important;
+  box-sizing: border-box !important;
+  border: 1px solid var(--n-line-strong) !important;
+  border-radius: var(--n-r-0) !important;
+  background: var(--n-paper-hi) !important;
+  background-image:
+    linear-gradient(90deg, var(--n-line) 0 1px, transparent 1px),
+    linear-gradient(180deg, transparent 0 71%, var(--n-line) 71% calc(71% + 1px), transparent calc(71% + 1px)) !important;
+  background-size: 100% 100%, 100% 100% !important;
+  color: var(--n-fg) !important;
+  text-align: left !important;
+  overflow: hidden !important;
+}
+[data-surface="hall"] .art-fallback.nx-art-cover {
+  background-color: var(--n-hall-raised) !important;
+  border-color: var(--n-rule-dark) !important;
+  color: var(--n-on-hall) !important;
+}
+.art-fallback.nx-art-cover .nx-art-cover__mark {
+  display: grid;
+  place-items: center;
+  align-self: flex-start;
+  min-width: clamp(32px, 22cqw, 56px);
+  height: clamp(32px, 22cqw, 56px);
+  padding: 0 6px;
+  box-sizing: border-box;
+  border: 1px solid currentColor;
+  font-family: var(--n-display) !important;
+  font-size: clamp(20px, 15cqw, 38px) !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
+  letter-spacing: -0.02em !important;
+  color: var(--n-fg) !important;
+}
+.art-fallback.nx-art-cover .nx-art-cover__title {
+  display: -webkit-box !important;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  margin: auto 0 0 !important;
+  overflow: hidden;
+  font-family: var(--n-display) !important;
+  font-size: clamp(13px, 9.5cqw, 24px) !important;
+  font-weight: 600 !important;
+  line-height: 1.16 !important;
+  letter-spacing: -0.02em !important;
+  color: var(--n-fg) !important;
+  text-transform: none !important;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  text-overflow: ellipsis;
+}
+.art-fallback.nx-art-cover .nx-art-cover__foot {
+  display: block !important;
+  flex: none;
+  padding-top: 4px;
+  font-family: var(--n-mono) !important;
+  font-size: max(12.5px, min(7.5cqw, 15px)) !important;
+  font-weight: 500 !important;
+  line-height: 1.35 !important;
+  letter-spacing: 0.06em !important;
+  text-transform: uppercase !important;
+  color: var(--n-fg-soft) !important;
+  opacity: 1 !important;
+}
+/* контейнер-якорь для cqw в стопках обложек других экранов */
+.shelf-poster,
+.chart-art { container-type: inline-size; }
+
+/* --------------------------------------------------------------------------
+   7. Hover / press / focus (только @media hover:hover)
+   -------------------------------------------------------------------------- */
+.nx-card:active { transform: translateY(0) !important; transition-duration: 90ms !important; }
+
+.nx-rail-wrap .nx-card:focus-visible,
+.nx-rail-wrap .nx-rail .nx-card:focus-visible,
+.nx-card:focus-visible {
+  outline: 3px solid var(--n-focus) !important;
+  outline-offset: 3px !important;
+}
+@media (hover: hover) {
+  .nx-card:hover {
+    transform: translateY(-3px) !important;
+    border-color: var(--n-line-strong) !important;
+    box-shadow: var(--n-shadow-poster) !important;
+  }
+  .nx-card:active { transform: translateY(0) !important; }
+  .nx-rail-wrap .nx-card:hover { transform: translateY(-3px) !important; }
+  .nx-rail-wrap .nx-card:active { transform: translateY(0) !important; }
+  .nx-card:hover .art-img,
+  .nx-card:hover .scene-img,
+  .nx-card:hover .srail-img { transform: scale(1.025) !important; }
+  .nx-card:hover .nx-go,
+  .nx-card:focus-visible .nx-go { opacity: 1; transform: translateX(0); }
+  .nx-scard:hover .scard-play { background: var(--n-accent) !important; color: var(--n-signal-ink) !important; }
+  .nx-srail-card:hover .srail-playbutton { background: var(--n-accent) !important; color: var(--n-signal-ink) !important; }
+}
+
+/* --------------------------------------------------------------------------
+   8. Reduced motion
+   -------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  .nx-card,
+  .nx-card *,
+  .nx-card::before,
+  .nx-card::after,
+  .nx-rail-wrap .nx-rail-arrow { transition: none !important; animation: none !important; }
+  .nx-card:hover { transform: none !important; }
+  .nx-card:hover .art-img,
+  .nx-card:hover .scene-img,
+  .nx-card:hover .srail-img,
+  .nx-card:hover .nx-go { transform: none !important; }
+}
+html.kadr-reduced-motion .nx-card,
+html.kadr-reduced-motion .nx-card *,
+html.kadr-reduced-motion .nx-rail-wrap .nx-rail-arrow { transition: none !important; }
+html.kadr-reduced-motion .nx-card:hover { transform: none !important; }
+html.kadr-reduced-motion .nx-card:hover .art-img,
+html.kadr-reduced-motion .nx-card:hover .scene-img,
+html.kadr-reduced-motion .nx-card:hover .srail-img { transform: none !important; }

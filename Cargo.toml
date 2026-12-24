@@ -1,0 +1,38 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/sc-core",
+    "crates/sc-plugins",
+    "crates/sc-store",
+    "crates/sc-metadata",
+    "crates/sc-subtitles",
+    "crates/sc-sources",
+    "crates/sc-services",
+    "crates/sc-cli",
+    "crates/sc-source-engine",
+    "crates/sc-plugin-host",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.80"
+publish = false
+
+[workspace.dependencies]
+async-trait = "0.1"
+chrono = { version = "0.4", features = ["serde"] }
+encoding_rs = "0.8"
+regex = "1"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+roxmltree = "0.20"
+rusqlite = { version = "0.32", features = ["bundled"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tempfile = "3"
+thiserror = "2"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "sync", "time", "net", "fs", "signal"] }
+url = { version = "2", features = ["serde"] }
+
+[profile.dev]
+debug = 1

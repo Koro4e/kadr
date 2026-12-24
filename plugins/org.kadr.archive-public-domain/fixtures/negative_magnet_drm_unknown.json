@@ -1,0 +1,55 @@
+{
+ "_fixture": {
+  "source": "synthetic (не ответ Archive)",
+  "checked": "2026-12-22",
+  "note": "синтетический негатив: unknown upload с magnet/DRM-маркерами и host-подменой. validate.py обязан отклонить каждый кандидат (policy_violation), не обращаясь к сети."
+ },
+ "metadata": {
+  "identifier": "some-unlisted-upload",
+  "title": "Unlisted upload",
+  "collection": [
+   "opensource_movies"
+  ],
+  "licenseurl": null
+ },
+ "files": [
+  {
+   "name": "movie.torrent",
+   "format": "Archive BitTorrent"
+  },
+  {
+   "name": "magnet:?xt=urn:btih:deadbeef",
+   "format": "MPEG4",
+   "width": "640",
+   "height": "480",
+   "url": "magnet:?xt=urn:btih:deadbeef"
+  },
+  {
+   "name": "drm.mp4",
+   "format": "h.264",
+   "width": "640",
+   "height": "480",
+   "url": "https://cdn.example.com/drm.mp4?widevine=1"
+  },
+  {
+   "name": "drm2.mp4",
+   "format": "h.264",
+   "width": "640",
+   "height": "480",
+   "drm": "playready"
+  },
+  {
+   "name": "drm3.mp4",
+   "format": "h.264",
+   "width": "640",
+   "height": "480",
+   "url": "https://archive.org.evil.example/download/x/drm3.mp4"
+  },
+  {
+   "name": "ok-but-unknown.mp4",
+   "format": "h.264",
+   "width": "640",
+   "height": "480"
+  }
+ ]
+}

@@ -1,0 +1,12 @@
+{
+  "dir": "/0/items/night_of_the_living_dead",
+  "metadata": { "identifier": "night_of_the_living_dead", "title": "Night of the Living Dead", "language": ["eng", "eng"] },
+  "files": [
+    { "name": "Night of the Living Dead (1968).ogv", "format": "Ogg Video", "height": "480", "width": "640" },
+    { "name": "Night of the Living Dead (1968).mp4", "format": "MPEG4", "height": "240", "width": "320", "size": "10000000", "length": "100" },
+    { "name": "RemasteredHD.mp4", "format": "h.264 MPEG4", "height": "1024", "width": "768", "source": "derivative" },
+    { "name": "noheight.mp4", "format": "MPEG4" },
+    { "name": "clip [restored] (color).mp4", "format": "MPEG4", "height": "720", "width": "1280" },
+    { "name": "notes.txt", "format": "Text" }
+  ]
+}

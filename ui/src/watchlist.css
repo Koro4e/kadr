@@ -1,0 +1,682 @@
+/* KADR · F1 (task-60): «Смотреть позже» + личные «Смотрел / Оценка 1–10».
+ * Только токены KADR (ink/panel/paper/line/accent, Manrope + Prata),
+ * префикс .wl- — ничего чужого не переопределяет. 1440 и 390 проверяются. */
+
+/* Утилита только для скринридера (aria-live/подписи); в основных файлах её нет. */
+.sr-only {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0 0 0 0) !important;
+  clip-path: inset(50%) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+/* ── Деталка: закладка «Смотреть позже» (отдельно от «В мой список» = избранное) ── */
+.wl-toggle-wrap {
+  display: contents;
+}
+
+.dv-actions .wl-toggle {
+  color: var(--my-text, var(--paper));
+  gap: 8px;
+}
+
+.dv-actions .wl-toggle svg {
+  flex: none;
+}
+
+.dv-actions .wl-toggle[aria-pressed="true"] {
+  background: rgba(255, 255, 255, 0.13);
+  border-color: rgba(255, 255, 255, 0.5);
+  color: #fff;
+}
+
+.dv-actions .wl-toggle:disabled {
+  opacity: 0.72;
+  cursor: progress;
+}
+
+.dv-actions .wl-toggle:focus-visible,
+.wl-block button:focus-visible,
+.wl-card button:focus-visible,
+.wl-card a:focus-visible {
+  outline: var(--my-focus, 2px solid rgba(255, 255, 255, 0.92));
+  outline-offset: 2px;
+}
+
+/* ── Деталка: блок «Ваша оценка» (под кнопками, поверх тёмного постера) ── */
+.wl-block {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(100%, 640px);
+  margin-top: 20px;
+  padding: 14px 18px 10px;
+  border: 1px solid var(--my-line-strong, var(--line-strong));
+  border-radius: var(--radius-sm, 8px);
+  background: rgba(12, 12, 14, 0.58);
+  color: var(--my-text, var(--paper));
+  font-family: var(--my-sans, "Manrope Variable", system-ui, sans-serif);
+  -webkit-backdrop-filter: blur(14px) saturate(1.1);
+  backdrop-filter: blur(14px) saturate(1.1);
+}
+
+.wl-block-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 20px;
+  flex-wrap: wrap;
+}
+
+.wl-kicker {
+  display: block;
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  line-height: 1.3;
+  text-transform: uppercase;
+  color: var(--my-text-4, var(--muted-2));
+}
+
+.wl-block-title {
+  margin: 3px 0 0;
+  font-family: var(--my-serif, "Prata", Georgia, serif);
+  font-weight: 400;
+  font-size: 21px;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  color: var(--my-text, var(--paper));
+}
+
+.wl-private {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  line-height: 1.4;
+  color: var(--my-text-4, var(--muted-2));
+  white-space: nowrap;
+}
+
+.wl-private::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--accent, #f5f5f7);
+  opacity: 0.7;
+  vertical-align: 1px;
+}
+
+.wl-block-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+}
+
+/* «Смотрел(а)» — переключатель с квадратным чекбоксом внутри кнопки. */
+.wl-watched-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 0 16px 0 12px;
+  border: 1px solid var(--my-line-strong, var(--line-strong));
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--my-text, var(--paper));
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 140ms var(--my-ease, ease), border-color 140ms var(--my-ease, ease), color 140ms var(--my-ease, ease);
+}
+
+.wl-watched-toggle:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.4);
+}
+
+.wl-watched-toggle:disabled {
+  opacity: 0.65;
+  cursor: progress;
+}
+
+.wl-watched-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  flex: none;
+  border: 1.5px solid rgba(255, 255, 255, 0.45);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--accent-ink, #101012);
+  transition: background 140ms var(--my-ease, ease), border-color 140ms var(--my-ease, ease);
+}
+
+.wl-watched-toggle.is-on,
+.wl-watched-toggle[aria-pressed="true"] {
+  background: rgba(255, 255, 255, 0.13);
+  border-color: rgba(255, 255, 255, 0.55);
+  color: #fff;
+}
+
+.wl-watched-toggle.is-on .wl-watched-check,
+.wl-watched-toggle[aria-pressed="true"] .wl-watched-check {
+  background: var(--accent, #f5f5f7);
+  border-color: var(--accent, #f5f5f7);
+}
+
+/* Звёзды 1–10: шкала из 10 звёзд, roving tabindex + стрелки/Home/End. */
+.wl-rating-control {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.wl-stars {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  margin-left: -4px;
+}
+
+.wl-star {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 29px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.36);
+  cursor: pointer;
+  transition: color 120ms var(--my-ease, ease), transform 120ms var(--my-ease, ease), background 120ms var(--my-ease, ease);
+}
+
+.wl-star:hover:not(:disabled) {
+  color: rgba(255, 255, 255, 0.78);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.wl-star.is-on {
+  color: var(--accent, #f5f5f7);
+  filter: drop-shadow(0 0 6px rgba(245, 245, 247, 0.28));
+}
+
+.wl-star.is-chosen {
+  transform: scale(1.08);
+}
+
+.wl-star:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+.wl-star:disabled {
+  cursor: progress;
+}
+
+.wl-rating-readout {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  min-height: 18px;
+  padding-left: 2px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--my-text-3, var(--muted));
+}
+
+.wl-rating-value {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+
+.wl-rating-hint {
+  color: var(--my-text-3, var(--muted));
+}
+
+.wl-link {
+  padding: 2px 4px;
+  margin-left: 2px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--my-text-3, var(--muted));
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: rgba(255, 255, 255, 0.28);
+  text-underline-offset: 3px;
+  cursor: pointer;
+  transition: color 120ms var(--my-ease, ease);
+}
+
+.wl-link:hover:not(:disabled) {
+  color: #fff;
+}
+
+.wl-link:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.wl-tmdb-note {
+  margin-left: auto;
+  font-size: 11.5px;
+  letter-spacing: 0.02em;
+  color: var(--my-text-4, var(--muted-2));
+  white-space: nowrap;
+}
+
+.wl-tmdb-note b {
+  font-weight: 700;
+  color: var(--my-text-2, var(--text-2));
+  font-variant-numeric: tabular-nums;
+}
+
+/* Строка статуса/ошибки: пустая не занимает места, с текстом — видна и озвучивается aria-live. */
+.wl-status {
+  display: block;
+  margin-top: -4px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--my-text-3, var(--muted));
+}
+
+.wl-status:empty {
+  display: none;
+}
+
+.wl-status:not(:empty) {
+  color: #ffb4a8;
+}
+
+/* ── «Моё → Смотреть позже» ── */
+.wl-shelf {
+  margin-top: 34px;
+}
+
+.wl-shelf-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+}
+
+.wl-shelf-lead {
+  margin: 0;
+  max-width: 640px;
+  font-family: var(--my-sans, "Manrope Variable", system-ui, sans-serif);
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--my-text-3, var(--muted));
+}
+
+.wl-shelf-count {
+  font-family: var(--my-sans, "Manrope Variable", system-ui, sans-serif);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--my-text-4, var(--muted-2));
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.wl-shelf-error {
+  margin: 14px 0 0;
+  padding: 10px 14px;
+  border: 1px solid rgba(255, 120, 100, 0.35);
+  border-radius: 8px;
+  background: rgba(255, 120, 100, 0.08);
+  font-family: var(--my-sans, "Manrope Variable", system-ui, sans-serif);
+  font-size: 13px;
+  line-height: 1.5;
+  color: #ffb4a8;
+}
+
+.wl-grid {
+  margin-top: 22px;
+}
+
+.wl-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  font-family: var(--my-sans, "Manrope Variable", system-ui, sans-serif);
+  color: var(--my-text, var(--paper));
+}
+
+.wl-card-open {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.wl-card-art {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #151518;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+}
+
+.wl-card-art > .art-img,
+.wl-card-art .art-fallback {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.wl-card-art > .art-img {
+  transition: transform 240ms var(--my-ease, ease);
+}
+
+.wl-card-open:hover .wl-card-art > .art-img,
+.wl-card-open:focus-visible .wl-card-art > .art-img {
+  transform: scale(1.035);
+}
+
+.wl-card-open:focus-visible {
+  outline: var(--my-focus, 2px solid rgba(255, 255, 255, 0.92));
+  outline-offset: 4px;
+}
+
+.wl-card-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.wl-card-title {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.005em;
+  color: var(--my-text, var(--paper));
+}
+
+.wl-card-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--my-text-3, var(--muted));
+  font-variant-numeric: tabular-nums;
+}
+
+.wl-tmdb-badge {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.wl-tmdb-word {
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--my-text-4, var(--muted-2));
+}
+
+.wl-tmdb-badge b {
+  font-weight: 700;
+  color: var(--my-text, var(--paper));
+}
+
+.wl-card-genre {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+  color: var(--my-text-4, var(--muted-2));
+}
+
+.wl-card-foot {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-height: 28px;
+}
+
+.wl-card-spacer {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.wl-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--my-line-strong, var(--line-strong));
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.015em;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.wl-chip-score {
+  border-color: rgba(245, 245, 247, 0.34);
+  background: rgba(245, 245, 247, 0.08);
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+
+.wl-chip-watched {
+  border-color: var(--my-line-strong, var(--line-strong));
+  background: transparent;
+  color: var(--my-text-2, var(--text-2));
+}
+
+.wl-card-added {
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--my-text-4, var(--muted-2));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wl-imdb {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 28px;
+  padding: 0 6px;
+  border-radius: 6px;
+  color: var(--my-text-3, var(--muted));
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color 120ms var(--my-ease, ease), background 120ms var(--my-ease, ease);
+}
+
+.wl-imdb:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.wl-card-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--my-text-3, var(--muted));
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 120ms var(--my-ease, ease), background 120ms var(--my-ease, ease), border-color 120ms var(--my-ease, ease);
+}
+
+.wl-card-remove:hover:not(:disabled),
+.wl-card-remove:focus-visible {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.1);
+  border-color: var(--my-line-strong, var(--line-strong));
+}
+
+.wl-card-remove:disabled {
+  opacity: 0.55;
+  cursor: progress;
+}
+
+.wl-card.is-orphan {
+  padding: 12px;
+  border: 1px dashed var(--my-line-strong, var(--line-strong));
+  border-radius: 8px;
+}
+
+.wl-card-art-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--my-text-4, var(--muted-2));
+  background: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.03) 0 10px, transparent 10px 20px), var(--my-surface-2, #151518);
+  box-shadow: none;
+}
+
+.wl-card.is-orphan .wl-card-remove {
+  width: auto;
+  padding: 0 8px;
+}
+
+.wl-empty {
+  margin-top: 34px;
+}
+
+/* ── 390 / узкие экраны ── */
+@media (max-width: 640px) {
+  /* В шапке деталки закладка становится компактной иконкой-кнопкой 44×44 (текст остаётся для скринридера). */
+  .dv-actions .wl-toggle {
+    flex: 0 0 44px !important;
+    width: 44px !important;
+    padding: 0 !important;
+    justify-content: center !important;
+  }
+  .dv-actions .wl-toggle span:not(.sr-only) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .wl-block {
+    width: 100%;
+    padding: 12px 14px 10px;
+    gap: 10px;
+  }
+
+  .wl-block-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .wl-rating-control {
+    width: 100%;
+  }
+
+  .wl-stars {
+    justify-content: space-between;
+    width: 100%;
+    margin-left: 0;
+    gap: 0;
+  }
+
+  .wl-star {
+    width: clamp(26px, 8vw, 34px);
+    height: 36px;
+  }
+
+  .wl-tmdb-note {
+    margin-left: 0;
+  }
+
+  .wl-shelf {
+    margin-top: 26px;
+  }
+
+  .wl-card-foot {
+    gap: 4px 6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wl-star,
+  .wl-watched-toggle,
+  .wl-watched-check,
+  .wl-card-art > .art-img,
+  .wl-card-remove,
+  .wl-link,
+  .wl-imdb {
+    transition: none;
+  }
+  .wl-star.is-chosen {
+    transform: none;
+  }
+  .wl-card-open:hover .wl-card-art > .art-img,
+  .wl-card-open:focus-visible .wl-card-art > .art-img {
+    transform: none;
+  }
+}

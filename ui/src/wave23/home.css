@@ -1,0 +1,381 @@
+/* KADR wave 2026-12-23 — home layer (owner: w23-home, lead fallback).
+   «Афиша-обложка»: высокий атмосферный герой на весь первый экран, оглавление выпусков
+   справа, полоса-приглашение «Что посмотреть вечером», ровные полки с карточками-кадрами.
+   Только CSS поверх разметки HomeView.tsx / Rail.tsx / Cards.tsx / MoodPicker.tsx. */
+
+.home-view {
+  --hm-ink: #070708;
+  --hm-ink-2: #0d0d0f;
+  --hm-paper: #f3efe7;
+  --hm-paper-2: #cfc9bd;
+  --hm-paper-3: #9d988d;
+  --hm-brass: #c7a468;
+  --hm-brass-2: #e0c48f;
+  --hm-line: rgba(243, 239, 231, 0.10);
+  --hm-line-2: rgba(243, 239, 231, 0.18);
+  --hm-ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --hm-gutter: clamp(20px, 4.4vw, 72px);
+  background: var(--hm-ink);
+}
+
+/* ── 1. Герой-обложка ─────────────────────────────────────────────────────── */
+.main-pane .home-view > .hero {
+  height: clamp(620px, 86dvh, 820px) !important;
+  min-height: 620px !important;
+  max-height: none !important;
+  background: #0a0a0c;
+  overflow: hidden;
+  isolation: isolate;
+}
+.home-view .hero .scene-backdrop { position: absolute; inset: 0; }
+.home-view .hero .scene-img { width: 100%; height: 100%; object-fit: cover; object-position: center 24%; transform: scale(1.02); }
+.home-view .hero .scene-plain { background: #0c0c0e; }
+.home-view .hero-scrim {
+  position: absolute; inset: 0; z-index: 2; pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(7, 7, 8, 0.72) 0%, rgba(7, 7, 8, 0.12) 18%, rgba(7, 7, 8, 0) 38%),
+    linear-gradient(0deg, var(--hm-ink) 1%, rgba(7, 7, 8, 0.88) 14%, rgba(7, 7, 8, 0.46) 40%, rgba(7, 7, 8, 0.06) 70%),
+    linear-gradient(90deg, rgba(7, 7, 8, 0.90) 0%, rgba(7, 7, 8, 0.62) 30%, rgba(7, 7, 8, 0.08) 62%, rgba(7, 7, 8, 0.28) 100%);
+}
+/* тонкая рамка-паспарту по верхним сторонам кадра (низ скрыт карточкой вечера) */
+.home-view .hero::before {
+  content: ""; position: absolute; z-index: 4; top: 14px; left: 16px; right: 16px; bottom: 0;
+  border: 1px solid rgba(243, 239, 231, 0.11); border-bottom: 0; pointer-events: none;
+}
+.home-view .hero::after { content: none; }
+.home-view .hero-content {
+  position: absolute; z-index: 5; left: var(--hm-gutter); right: auto;
+  bottom: clamp(52px, 8.4dvh, 88px); width: min(660px, 52vw); max-width: none;
+  padding: 0; display: flex; flex-direction: column; align-items: flex-start;
+}
+.home-view .hero-content > * { max-width: 100%; }
+.home-view .hero-kicker {
+  display: inline-flex; align-items: center; gap: 14px; margin: 0 0 18px;
+  font-family: "Manrope Variable", "Manrope", system-ui, sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 0.26em; text-transform: uppercase; color: var(--hm-brass-2);
+}
+.home-view .hero-kicker i { display: inline-block !important; flex: none; width: 30px; height: 1px; background: var(--hm-brass-2); opacity: 0.95; }
+.home-view .hero-title {
+  margin: 0; padding: 0 0 10px !important; font-family: "Prata", "Playfair Display", Georgia, serif; font-weight: 400;
+  font-size: clamp(44px, 5.4vw, 84px); line-height: 1.08; letter-spacing: -0.02em; color: var(--hm-paper) !important;
+  text-wrap: balance; text-shadow: 0 4px 40px rgba(0, 0, 0, 0.55); max-width: 13ch;
+}
+.home-view .hero-original {
+  margin: 2px 0 0 !important; font-family: "Manrope Variable", "Manrope", system-ui, sans-serif;
+  font-size: 11.5px; font-weight: 650; line-height: 1.5; letter-spacing: 0.26em; text-transform: uppercase; color: rgba(224, 196, 143, 0.9);
+}
+.home-view .hero-meta li.hero-duration { font-family: var(--at-mono, ui-monospace, Consolas, monospace); font-size: 12px; letter-spacing: 0.02em; color: var(--hm-paper-2); }
+.home-view .hero-meta {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 0; margin: 16px 0 0;
+  font-family: "Manrope Variable", "Manrope", system-ui, sans-serif; font-size: 12.5px; font-weight: 600; letter-spacing: 0.02em; color: var(--hm-paper-2);
+}
+.home-view .hero-meta li { display: inline-flex; align-items: center; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.home-view .hero-meta li + li::before { content: ""; display: inline-block; width: 3px; height: 3px; margin: 0 11px; border-radius: 50%; background: rgba(243, 239, 231, 0.4); }
+.home-view .hero-rating, .home-view .hero-meta li.hero-rating { color: var(--hm-brass-2); font-family: "Prata", Georgia, serif; font-size: 17px; font-weight: 400; }
+.home-view .hero-synopsis {
+  margin: 18px 0 0; max-width: 52ch; font-family: "Manrope Variable", "Manrope", system-ui, sans-serif;
+  font-size: 15px; line-height: 1.66; color: rgba(243, 239, 231, 0.82); text-wrap: pretty;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+}
+.home-view .hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 28px 0 0; }
+.home-view .hero-actions .btn {
+  height: 48px !important; min-height: 48px !important; padding: 0 24px !important; border-radius: 5px !important;
+  font-family: "Manrope Variable", "Manrope", system-ui, sans-serif; font-size: 12px !important; font-weight: 700; letter-spacing: 0.09em !important; text-transform: uppercase;
+  box-shadow: none; text-shadow: none;
+  transition: background-color 180ms var(--hm-ease), border-color 180ms var(--hm-ease), color 180ms var(--hm-ease), transform 180ms var(--hm-ease), box-shadow 180ms var(--hm-ease);
+}
+.home-view .hero-actions .btn svg { width: 16px !important; height: 16px !important; }
+.home-view .hero-actions .btn-primary {
+  background: var(--hm-paper) !important; color: #121214 !important; border: 1px solid var(--hm-paper) !important;
+  box-shadow: 0 14px 34px -16px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+.home-view .hero-actions .btn-primary:hover {
+  background: var(--hm-brass-2) !important; border-color: var(--hm-brass-2) !important; color: #1b1509 !important; transform: translateY(-2px);
+  box-shadow: 0 20px 40px -16px rgba(0, 0, 0, 0.95), 0 10px 28px -12px rgba(199, 164, 104, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+.home-view .hero-actions .btn-primary:active { transform: translateY(0) scale(0.985); box-shadow: 0 10px 22px -14px rgba(0, 0, 0, 0.9); }
+.home-view .hero-actions .btn-ghost {
+  background: rgba(10, 10, 12, 0.42) !important; border: 1px solid rgba(243, 239, 231, 0.32) !important; color: var(--hm-paper) !important;
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+}
+.home-view .hero-actions .btn-ghost:hover, .home-view .hero-actions .btn-ghost[aria-pressed="true"] {
+  background: rgba(243, 239, 231, 0.10) !important; border-color: var(--hm-brass) !important; color: #fff !important; transform: translateY(-2px);
+}
+.home-view .hero-actions .btn-ghost[aria-pressed="true"] { background: rgba(199, 164, 104, 0.14) !important; border-color: rgba(199, 164, 104, 0.6) !important; }
+.home-view .hero-actions .btn-text {
+  background: transparent !important; color: var(--hm-paper-2) !important; padding: 0 14px !important; position: relative; box-shadow: none;
+}
+.home-view .hero-actions .btn-text::after {
+  content: ""; position: absolute; left: 14px; right: 14px; bottom: 9px; height: 1px; background: var(--hm-brass-2);
+  transform: scaleX(0); transform-origin: left; transition: transform 220ms var(--hm-ease);
+}
+.home-view .hero-actions .btn-text:hover { color: #fff !important; }
+.home-view .hero-actions .btn-text:hover::after, .home-view .hero-actions .btn-text:focus-visible::after { transform: scaleX(1); }
+.home-view .hero-progress { display: flex; align-items: center; gap: 12px; margin: 20px 0 0; width: min(340px, 100%); }
+.home-view .hero-progress-label { font-family: var(--at-mono, ui-monospace, monospace); font-size: 11.5px; letter-spacing: 0.04em; color: var(--hm-paper-2); white-space: nowrap; }
+.home-view .hero-progress-track { flex: 1; min-width: 80px; height: 3px; border-radius: 999px; background: rgba(243, 239, 231, 0.16); overflow: hidden; }
+.home-view .hero-progress-track i { display: block; height: 100%; background: var(--hm-brass-2); border-radius: 999px; }
+
+/* Оглавление выпусков — «hero-picks» */
+.home-view .hero-picks {
+  position: absolute; z-index: 5; right: var(--hm-gutter); top: auto; bottom: clamp(52px, 8.4dvh, 88px); transform: none;
+  display: flex; flex-direction: column; gap: 0; width: clamp(240px, 21vw, 300px); max-width: 40vw; margin: 0; padding: 0;
+  background: transparent; border: 0; border-radius: 0; justify-content: flex-start; left: auto;
+}
+.home-view .hero-picks::before {
+  content: "В этом выпуске"; display: block; margin-bottom: 10px; padding-bottom: 12px;
+  font-family: "Manrope Variable", "Manrope", system-ui, sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 0.26em; text-transform: uppercase; color: var(--hm-brass-2);
+  border-bottom: 1px solid rgba(199, 164, 104, 0.34);
+}
+.home-view .hero-pick {
+  position: relative; display: flex; align-items: baseline; gap: 12px; width: 100%; min-height: 0; height: auto;
+  padding: 12px 4px 12px 16px; border: 0; border-radius: 0; background: transparent; text-align: left; cursor: pointer; white-space: normal;
+  color: rgba(243, 239, 231, 0.68); border-bottom: 1px solid rgba(243, 239, 231, 0.09);
+  transition: color 180ms var(--hm-ease), padding-left 180ms var(--hm-ease), background-color 180ms var(--hm-ease);
+}
+.home-view .hero-pick:hover { color: var(--hm-paper); padding-left: 22px; background: linear-gradient(90deg, rgba(243, 239, 231, 0.06), rgba(243, 239, 231, 0)); }
+.home-view .hero-pick.is-active, .home-view .hero-pick[aria-pressed="true"] { color: #fff; }
+.home-view .hero-pick.is-active::before, .home-view .hero-pick[aria-pressed="true"]::before {
+  content: ""; position: absolute; left: 0; top: 12px; bottom: 12px; width: 2px; height: auto; margin: 0; border-radius: 1px;
+  background: linear-gradient(180deg, var(--hm-brass-2), var(--hm-brass));
+}
+.home-view .hero-pick-no { flex: none; font-family: "Manrope Variable", "Manrope", system-ui, sans-serif; font-size: 11px; font-weight: 650; line-height: 1.55; letter-spacing: 0.14em; color: var(--hm-brass); font-variant-numeric: tabular-nums; }
+.home-view .hero-pick.is-active .hero-pick-no, .home-view .hero-pick[aria-pressed="true"] .hero-pick-no { color: var(--hm-brass-2); }
+.home-view .hero-pick-copy { flex: 1 1 auto; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.home-view .hero-pick-name { font-family: "Prata", "Playfair Display", Georgia, serif; font-size: 19px; font-weight: 400; line-height: 1.24; letter-spacing: 0; color: inherit; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; -webkit-line-clamp: unset; }
+.home-view .hero-pick-meta { font-family: "Manrope Variable", "Manrope", system-ui, sans-serif; font-size: 11.5px; font-weight: 500; line-height: 1.4; letter-spacing: 0.03em; color: rgba(243, 239, 231, 0.62); }
+.home-view .hero-pick.is-active .hero-pick-meta, .home-view .hero-pick[aria-pressed="true"] .hero-pick-meta { color: rgba(243, 239, 231, 0.78); }
+
+/* ── 2. Полоса «Что посмотреть вечером» ───────────────────────────────────── */
+.home-view .mood-launch {
+  position: relative; z-index: 6;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px;
+  margin: -34px auto 0; width: calc(100% - 2 * var(--hm-gutter)); max-width: none;
+  padding: 20px 26px 20px 30px; border: 1px solid var(--hm-line-2); border-radius: 8px;
+  background: linear-gradient(120deg, #121214 0%, #0e0e10 60%, #111012 100%);
+  box-shadow: 0 30px 70px -34px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(243, 239, 231, 0.05);
+}
+.home-view .mood-launch::before { content: ""; position: absolute; left: 0; top: 18px; bottom: 18px; width: 2px; background: linear-gradient(180deg, var(--hm-brass-2), var(--hm-brass)); border-radius: 2px; }
+.home-view .mood-launch-copy { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.home-view .mood-launch-kicker { display: inline-flex; align-items: center; gap: 10px; font-family: "Manrope Variable", "Manrope", system-ui, sans-serif; font-size: 11px; font-weight: 700; line-height: 1.4; letter-spacing: 0.24em; text-transform: uppercase; color: var(--hm-brass-2); }
+.home-view .mood-launch-kicker::before { content: ""; width: 18px; height: 1px; background: var(--hm-brass); }
+.home-view .mood-launch-title { font-family: "Prata", Georgia, serif; font-size: clamp(20px, 1.9vw, 26px); line-height: 1.2; color: var(--hm-paper); }
+.home-view .mood-launch-note { font-family: "Manrope Variable", "Manrope", system-ui, sans-serif; font-size: 12.5px; line-height: 1.5; color: var(--hm-paper-3); max-width: 62ch; }
+.home-view .mood-launch-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.home-view .mood-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; height: 44px; padding: 0 18px; border-radius: 5px;
+  border: 1px solid rgba(243, 239, 231, 0.2); background: transparent; color: var(--hm-paper);
+  font-family: "Manrope Variable", "Manrope", system-ui, sans-serif; font-size: 12px; font-weight: 650; letter-spacing: 0.04em; cursor: pointer;
+  transition: background-color 160ms var(--hm-ease), border-color 160ms var(--hm-ease), color 160ms var(--hm-ease), transform 160ms var(--hm-ease);
+}
+.home-view .mood-btn:hover { border-color: var(--hm-brass); background: rgba(199, 164, 104, 0.08); }
+.home-view .mood-btn:active { transform: translateY(1px); }
+.home-view .mood-btn.is-primary { background: var(--hm-paper); border-color: transparent; color: #121214; }
+.home-view .mood-btn.is-primary:hover { background: var(--hm-brass-2); color: #121214; }
+
+/* ── 3. Полки ─────────────────────────────────────────────────────────────── */
+.home-view .rail-wrap { position: relative; padding: clamp(30px, 4vw, 52px) 0 0; }
+.home-view .rail-wrap + .rail-wrap { margin-top: clamp(6px, 1vw, 14px); }
+.home-view .rail-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px 24px; padding: 0 var(--hm-gutter); margin-bottom: 14px; }
+.home-view .rail-heading { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.home-view .rail-wrap .rail-kicker, .home-view .collection .rail-kicker { display: inline-flex; align-items: center; gap: 10px; margin: 0; font-family: "Manrope Variable", "Manrope", system-ui, sans-serif; font-size: 11px; font-weight: 700; line-height: 1.4; letter-spacing: 0.24em; text-transform: uppercase; color: var(--hm-brass-2) !important; }
+.home-view .rail-kicker::before { content: ""; flex: none; width: 20px; height: 1px; background: var(--hm-brass); }
+.home-view .rail-heading .rail-title, .home-view .rail-head .rail-title, .home-view .collection .rail-title { margin: 0; padding: 0 0 3px; font-family: "Prata", "Playfair Display", Georgia, serif; font-weight: 400; font-size: clamp(24px, 2.3vw, 34px); line-height: 1.16; letter-spacing: -0.005em; color: var(--hm-paper); text-wrap: balance; }
+.home-view .collection .rail-head { padding: 0; margin-bottom: 14px; }
+.home-view .rail-why { margin: 2px 0 0; font-family: "Manrope Variable", "Manrope", system-ui, sans-serif; font-size: 12.5px; line-height: 1.5; color: var(--hm-paper-3); max-width: 70ch; }
+.home-view .rail-why::before { background: var(--hm-brass); opacity: 0.8; }
+.home-view .rail-controls { display: inline-flex; align-items: center; gap: 8px; flex: none; }
+.home-view .rail-controls .rail-arrow {
+  display: inline-flex; align-items: center; justify-content: center; width: 44px !important; height: 44px !important; padding: 0; border-radius: 999px;
+  border: 1px solid var(--hm-line-2); background: transparent; color: var(--hm-paper-2); cursor: pointer;
+  transition: background-color 160ms var(--hm-ease), border-color 160ms var(--hm-ease), color 160ms var(--hm-ease), transform 160ms var(--hm-ease);
+}
+.home-view .rail-arrow:hover:not(:disabled) { background: rgba(243, 239, 231, 0.08); border-color: var(--hm-brass); color: #fff; }
+.home-view .rail-arrow:active:not(:disabled) { transform: scale(0.94); }
+.home-view .rail-arrow:disabled { opacity: 0.32; cursor: default; }
+.home-view .rail {
+  display: flex; gap: clamp(10px, 1vw, 16px); padding: 8px var(--hm-gutter) 22px;
+  overflow-x: auto; overflow-y: hidden; scroll-snap-type: x proximity; scroll-padding-left: var(--hm-gutter);
+  scrollbar-width: none; -webkit-overflow-scrolling: touch;
+}
+.home-view .rail::-webkit-scrollbar { display: none; }
+.home-view .rail > * { scroll-snap-align: start; }
+
+/* Карточки-кадры в полках */
+.home-view .rail .pcard {
+  position: relative; flex: 0 0 auto; display: flex; flex-direction: column; width: clamp(148px, 13.2vw, 186px);
+  border-radius: 6px; color: var(--hm-paper); text-decoration: none;
+  transition: transform 220ms var(--hm-ease);
+}
+.home-view .rail .pcard:hover, .home-view .rail .pcard:focus-visible { transform: translateY(-3px); }
+.home-view .rail .pcard-art {
+  position: relative; display: block; width: 100%; aspect-ratio: 2 / 3; border-radius: 6px; overflow: hidden; background: #131315;
+  box-shadow: 0 14px 30px -18px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(243, 239, 231, 0.06);
+  transition: box-shadow 220ms var(--hm-ease);
+}
+.home-view .rail .pcard:hover .pcard-art { box-shadow: 0 26px 44px -20px rgba(0, 0, 0, 0.95), 0 0 0 1px rgba(199, 164, 104, 0.55); }
+.home-view .rail .pcard-art .art-img, .home-view .rail .pcard-art img { transition: transform 420ms var(--hm-ease); }
+.home-view .rail .pcard:hover .art-img { transform: scale(1.035); }
+.home-view .pcard-rank { position: absolute; top: 8px; left: 8px; z-index: 2; font-family: "Prata", Georgia, serif; font-size: 22px; color: var(--hm-paper); text-shadow: 0 2px 10px rgba(0, 0, 0, 0.8); }
+.home-view .pcard-fresh, .home-view .scard-fresh { position: absolute; top: 10px; right: 10px; z-index: 2; display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border: 0; border-radius: 3px; background: #c2503a; color: #fffaf2; font-family: "Manrope Variable", "Manrope", system-ui, sans-serif; font-size: 10px; font-weight: 700; line-height: 1; letter-spacing: 0.12em; text-transform: uppercase; white-space: nowrap; }
+.home-view .pcard-info { display: flex; flex-direction: column; gap: 4px; padding: 10px 2px 0; min-width: 0; }
+.home-view .pcard-title { font-family: "Manrope Variable", "Manrope", system-ui, sans-serif; font-size: 13.5px; font-weight: 650; line-height: 1.32; color: var(--hm-paper); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.home-view .pcard:hover .pcard-title { color: #fff; }
+.home-view .pcard-meta { display: flex; align-items: center; gap: 6px; min-width: 0; font-family: "Manrope Variable", "Manrope", system-ui, sans-serif; font-size: 11.5px; font-weight: 550; color: var(--hm-paper-3); }
+.home-view .pcard-rate { flex: none; color: var(--hm-brass-2); font-weight: 700; font-variant-numeric: tabular-nums; }
+.home-view .pcard-meta { flex-wrap: wrap; align-items: baseline; gap: 0 7px; }
+.home-view .pcard-meta-text { flex: 0 1 auto; white-space: normal; overflow: visible; text-overflow: clip; min-width: 0; line-height: 1.45; overflow-wrap: break-word; }
+.home-view .pcard-src { flex: none; align-self: center; padding: 1px 5px; border: 1px solid var(--hm-line-2); border-radius: 3px; font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--hm-paper-3); }
+.home-view .pcard-progress { display: block; width: 100%; height: 2px; margin-top: 2px; border-radius: 999px; background: rgba(243, 239, 231, 0.16); overflow: hidden; }
+.home-view .pcard-progress i, .home-view .pcard-progress > i { display: block; height: 100%; background: var(--hm-brass-2); border-radius: 999px; }
+.home-view .pcard-progress-text { font-family: var(--at-mono, ui-monospace, monospace); font-size: 11px; letter-spacing: 0.03em; color: var(--hm-paper-3); }
+
+/* «Продолжить просмотр» — те же 6px-скругления, подъём и тёплое кольцо, что у постеров */
+.home-view .rail-continue .rail .scard { width: clamp(244px, 21vw, 330px) !important; position: relative; border-radius: 6px; transition: transform 220ms var(--hm-ease); }
+.home-view .rail-continue .rail .scard-art { border-radius: 6px !important; background: #131315; box-shadow: 0 14px 30px -18px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(243, 239, 231, 0.06); transition: box-shadow 220ms var(--hm-ease); }
+.home-view .rail-continue .rail .scard .scene-img { transition: transform 420ms var(--hm-ease); }
+.home-view .rail-continue .rail .scard-info { padding-top: 2px; }
+.home-view .rail-continue .rail .scard-info b { font-family: "Manrope Variable", "Manrope", system-ui, sans-serif; font-size: 14px; font-weight: 650; letter-spacing: 0; color: var(--hm-paper); }
+.home-view .rail-continue .rail .scard-remaining { font-family: var(--at-mono, ui-monospace, Consolas, monospace); font-size: 11px; letter-spacing: 0.02em; color: #fffaf2; }
+.home-view .rail-continue .rail .scard-episode, .home-view .rail-continue .rail .scard-top { font-family: "Manrope Variable", "Manrope", system-ui, sans-serif; }
+.home-view .rail-continue .rail .scard-top { font-size: 10.5px; font-weight: 650; letter-spacing: 0.1em; }
+.home-view .rail-continue .rail .scard .scard-track { background: rgba(8, 8, 10, 0.62); height: 3px; }
+.home-view .rail-continue .rail .scard .scard-track i { background: var(--hm-brass-2); }
+.home-view .rail-continue .rail .scard:hover .scard-info b { color: #fff; }
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.kadr-reduced-motion) .home-view .rail-continue .rail .scard:hover { transform: translateY(-3px); }
+  html:not(.kadr-reduced-motion) .home-view .rail .scard:hover .scard-art { box-shadow: 0 26px 44px -20px rgba(0, 0, 0, 0.95), 0 0 0 1px rgba(199, 164, 104, 0.55); }
+  html:not(.kadr-reduced-motion) .home-view .rail-continue .rail .scard:hover .scene-img { transform: scale(1.03); }
+  html:not(.kadr-reduced-motion) .home-view .rail .pcard:hover .art-img { transform: scale(1.03); }
+  html:not(.kadr-reduced-motion) .home-view .rail .pcard:hover { transform: translateY(-3px); }
+}
+.home-view .rail .pcard:hover .pcard-art { box-shadow: 0 26px 44px -20px rgba(0, 0, 0, 0.95), 0 0 0 1px rgba(199, 164, 104, 0.55); }
+
+/* Умные полки (Rails.tsx .srail-*) — приводим к тем же кадрам и кольцу */
+.home-view .rail .srail-card { position: relative; border-radius: 6px; transition: transform 220ms var(--hm-ease); }
+.home-view .rail .srail-art { border-radius: 6px; background: #131315; box-shadow: 0 14px 30px -18px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(243, 239, 231, 0.06); transition: box-shadow 220ms var(--hm-ease); }
+.home-view .rail .srail-title { font-family: "Manrope Variable", "Manrope", system-ui, sans-serif; font-size: 14px; font-weight: 650; color: var(--hm-paper); }
+.home-view .rail .srail-ep { color: var(--hm-paper-2); }
+.home-view .rail .srail-meta, .home-view .rail .srail-remaining { color: var(--hm-paper-3); }
+.home-view .rail .srail-remaining { font-family: var(--at-mono, ui-monospace, Consolas, monospace); font-size: 11px; letter-spacing: 0.02em; }
+.home-view .rail .srail-action { color: var(--hm-brass-2); font-weight: 700; letter-spacing: 0.04em; }
+.home-view .rail .srail-track { height: 3px; background: rgba(243, 239, 231, 0.16); }
+.home-view .rail .srail-track i { background: var(--hm-brass-2); }
+.home-view .rail .srail-badge, .home-view .rail .srail-pct { font-family: var(--at-mono, ui-monospace, Consolas, monospace); font-size: 11px; letter-spacing: 0.04em; color: #fffaf2; background: rgba(10, 10, 12, 0.78); border: 1px solid rgba(243, 239, 231, 0.14); }
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.kadr-reduced-motion) .home-view .rail .srail-card:hover { transform: translateY(-3px); }
+  html:not(.kadr-reduced-motion) .home-view .rail .srail-card:hover .srail-art { box-shadow: 0 26px 44px -20px rgba(0, 0, 0, 0.95), 0 0 0 1px rgba(199, 164, 104, 0.55); }
+}
+
+/* Фокус во всех интерактивных элементах главной: 2px ivory, offset 3px */
+.home-view :where(button, a, [tabindex]):focus-visible { outline: 2px solid var(--hm-paper); outline-offset: 3px; border-radius: 5px; }
+.home-view .rail .pcard:focus-visible { outline: 2px solid var(--hm-paper); outline-offset: 3px; }
+.home-view .rail .pcard:has(:focus-visible) .pcard-art { box-shadow: 0 26px 44px -20px rgba(0, 0, 0, 0.95), 0 0 0 1px rgba(199, 164, 104, 0.7); }
+.home-view .rail-arrow:focus-visible, .home-view .hero-pick:focus-visible, .home-view .hero-actions .btn:focus-visible, .home-view .mood-btn:focus-visible, .home-view .rail .scard:focus-visible, .home-view .rail .tcard:focus-visible, .home-view .rail .srail-card:focus-visible, .home-view .home-foot-add:focus-visible, .home-view .home-foot a:focus-visible { outline: 2px solid var(--hm-paper) !important; outline-offset: 3px !important; border-radius: 5px; box-shadow: none; }
+.home-view .rail .pcard:focus-visible, .home-view .rail .scard:focus-visible, .home-view .rail .srail-card:focus-visible { outline: 2px solid var(--hm-paper) !important; outline-offset: 3px !important; }
+
+/* Коллекции на главной */
+.home-view .collection { padding: clamp(24px, 3vw, 40px) var(--hm-gutter) 0; border-top: 1px solid var(--hm-line); margin: clamp(18px, 2.4vw, 32px) var(--hm-gutter) 0; background: transparent; border-radius: 0; }
+.home-view .collection h2, .home-view .collection .collection-title { font-family: "Prata", "Playfair Display", Georgia, serif; font-weight: 400; font-size: clamp(24px, 2.3vw, 34px); line-height: 1.16; letter-spacing: -0.005em; color: var(--hm-paper); text-wrap: balance; }
+.home-view .collection .shelf-card { border-radius: 6px; border-color: var(--hm-line); background: linear-gradient(125deg, #151517 0%, #0f0f11 62%, #0c0c0e 100%); }
+.home-view .collection .shelf-card:hover { border-color: var(--hm-line-warm, rgba(199, 164, 104, 0.28)); background: linear-gradient(125deg, #1b1a19 0%, #121113 62%, #0e0d0f 100%); }
+.home-view .collection .shelf-title { color: var(--hm-paper); }
+.home-view .collection .shelf-count-no { color: var(--hm-brass-2); }
+.home-view .collection .pcard { width: clamp(148px, 13.2vw, 186px); }
+
+/* Подвал главной */
+.home-view .home-foot {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 28px;
+  margin: clamp(24px, 3vw, 44px) var(--hm-gutter) 0; padding: 22px 0 34px;
+  border-top: 1px solid var(--hm-line);
+  font-family: "Manrope Variable", "Manrope", system-ui, sans-serif; font-size: 11.5px; letter-spacing: 0.03em; color: var(--hm-paper-3);
+}
+.home-view .home-foot-brand { font-family: "Manrope Variable", "Manrope", system-ui, sans-serif; letter-spacing: 0.02em; color: var(--hm-paper-3); }
+.home-view .home-foot-mark { font-family: "Prata", Georgia, serif; font-size: 20px; letter-spacing: 0.3em; color: var(--hm-paper); margin: 0; }
+.home-view .home-foot-mark span { color: var(--hm-brass); }
+.home-view .home-foot-brand p { font-family: "Manrope Variable", "Manrope", system-ui, sans-serif; font-size: 12px; font-weight: 450; line-height: 1.65; letter-spacing: 0.01em; color: var(--hm-paper-3); max-width: 46ch; }
+.home-view .home-foot-add { display: inline-flex; align-items: center; gap: 8px; height: 44px; min-height: 44px; padding: 0 16px !important; border: 1px solid var(--hm-line-2) !important; border-radius: 5px !important; background: transparent !important; color: var(--hm-paper-2) !important; font-family: "Manrope Variable", "Manrope", system-ui, sans-serif; letter-spacing: 0.04em; transition: border-color 180ms var(--hm-ease), color 180ms var(--hm-ease), background-color 180ms var(--hm-ease); }
+.home-view .home-foot-add:hover { border-color: var(--hm-brass) !important; color: #fff !important; background: rgba(199, 164, 104, 0.08) !important; }
+.home-view .home-foot-add svg { color: var(--hm-brass) !important; }
+.home-view .home-foot .tmdb-credit { margin: 0 0 0 auto; padding: 0; border: 0; font-family: "Manrope Variable", "Manrope", system-ui, sans-serif; font-size: 11px; line-height: 1.65; letter-spacing: 0.02em; color: var(--hm-paper-3); }
+.home-view .home-foot .tmdb-credit span { color: var(--hm-paper-3); }
+.home-view .home-foot .tmdb-credit .tmdb-credit-mark { display: inline-flex; align-items: center; min-height: 44px; padding: 0 7px; border: 1px solid var(--hm-line-2); border-radius: 3px; font-family: var(--at-mono, ui-monospace, Consolas, monospace); font-size: 11px; font-weight: 700; line-height: 1.2; letter-spacing: 0.12em; color: var(--hm-paper-2) !important; }
+.home-view .home-foot a { color: var(--hm-paper-2); text-decoration: none; transition: color 160ms var(--hm-ease), border-color 160ms var(--hm-ease); }
+.home-view .home-foot a:hover { color: #fff !important; border-color: var(--hm-brass); }
+
+/* ── 4. Планшеты и телефоны ───────────────────────────────────────────────── */
+@media (max-width: 1080px) {
+  .main-pane .home-view > .hero { height: clamp(580px, 80dvh, 720px) !important; }
+  .home-view .hero-content { width: min(600px, 62vw); }
+  .home-view .hero-picks { width: clamp(210px, 24vw, 260px); }
+}
+@media (max-width: 900px) {
+  .main-pane .home-view > .hero { height: auto !important; min-height: 0 !important; max-height: none !important; display: flex; flex-direction: column; padding-bottom: 0; }
+  .home-view .hero .scene-backdrop { position: absolute; inset: 0; height: clamp(420px, 62vh, 560px); }
+  .home-view .hero-scrim {
+    background:
+      linear-gradient(180deg, rgba(7, 7, 8, 0.74) 0%, rgba(7, 7, 8, 0.10) 22%, rgba(7, 7, 8, 0) 40%),
+      linear-gradient(0deg, var(--hm-ink) 0%, rgba(7, 7, 8, 0.88) 24%, rgba(7, 7, 8, 0.36) 58%, rgba(7, 7, 8, 0.06) 100%);
+  }
+  .home-view .hero::before, .home-view .hero::after { display: none; }
+  /* redesign.css (≤980) pins .hero-content margin/padding !important and ≤400 adds padding-top — перебиваем в своём слое */
+  .main-pane .home-view .hero { padding-top: 0 !important; }
+  .main-pane .home-view .hero .hero-content { position: relative !important; inset: auto !important; left: auto !important; right: auto !important; top: auto !important; bottom: auto !important; width: auto !important; max-width: none !important; margin: clamp(300px, 46vh, 420px) 20px 0 !important; padding: 0 !important; }
+  .home-view .hero-picks { position: static; transform: none; width: auto; max-width: none; margin: 24px 20px 0; padding-top: 4px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 12px; }
+  .home-view .hero-picks::before { grid-column: 1 / -1; margin-bottom: 6px; padding-bottom: 8px; }
+  .home-view .hero-pick { padding: 10px 0 10px 10px; border-bottom: 0; gap: 8px; }
+  .home-view .hero-pick:hover { padding-left: 10px; }
+  .home-view .hero-pick-name { font-size: 15px; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.24; }
+  .home-view .hero-pick-meta { font-size: 11px; }
+  .home-view .mood-launch { margin: 22px 20px 0; width: auto; padding: 18px 18px 18px 22px; }
+  .home-view .rail-head { padding: 0 20px; align-items: center; }
+  .home-view .rail-controls { display: none; }
+  .home-view .rail { padding-left: 20px; padding-right: 20px; }
+  .home-view .collection { padding-left: 20px; padding-right: 20px; }
+  .home-view .home-foot { margin: 24px 20px 0; }
+  .home-view .home-foot .tmdb-credit { margin-left: 0; flex-basis: 100%; }
+}
+@media (max-width: 520px) {
+  .home-view .hero { min-height: 0; }
+  .home-view .hero .scene-backdrop { height: 400px; }
+  .main-pane .home-view .hero .hero-content { margin: 248px 18px 0 !important; }
+  .home-view .hero-original { font-size: 11px; letter-spacing: 0.22em; }
+  .home-view .hero-kicker { margin-bottom: 14px; font-size: 9.5px; letter-spacing: 0.22em; }
+  .home-view .hero-title { font-size: clamp(34px, 10.4vw, 44px); max-width: none; }
+  .home-view .hero-original { margin-top: 8px !important; font-size: 11px; letter-spacing: 0.22em; }
+  .home-view .hero-meta { margin-top: 12px; font-size: 12px; }
+  .home-view .hero-meta li + li::before { margin: 0 8px; }
+  .home-view .hero-synopsis { margin-top: 12px; font-size: 14px; -webkit-line-clamp: 3; }
+  .home-view .hero-actions { margin-top: 18px; gap: 8px; }
+  .home-view .hero-actions .btn { height: 46px !important; min-height: 46px !important; padding: 0 16px !important; font-size: 11px !important; letter-spacing: 0.06em !important; }
+  .home-view .hero-actions { gap: 6px; }
+  .home-view .hero-actions .btn-text { padding: 0 8px !important; }
+  .home-view .hero-actions .btn-text::after { left: 8px; right: 8px; bottom: 8px; }
+  .home-view .hero-picks { margin: 22px 18px 0; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .home-view .mood-launch { margin: 20px 18px 0; padding: 16px 16px 16px 20px; gap: 12px; }
+  .home-view .mood-launch-title { font-size: 21px; }
+  .home-view .mood-launch-actions { width: 100%; }
+  .home-view .mood-launch-actions .mood-btn { flex: 1 1 auto; min-height: 44px; height: 44px; padding: 0 12px; font-size: 11.5px; }
+  .home-view .rail-head { padding: 0 18px; }
+  .home-view .rail-heading .rail-title, .home-view .rail-head .rail-title { font-size: 24px; }
+  .home-view .rail { padding: 6px 18px 18px; }
+  .home-view .rail-wrap { padding-top: 30px; }
+  .home-view .rail .pcard { width: 142px; }
+  .home-view .rail-continue .rail .scard { width: 244px !important; }
+  .home-view .rail .pcard-title { font-size: 13px; }
+  .home-view .collection { padding-left: 18px; padding-right: 18px; }
+  .home-view .home-foot { margin: 20px 18px 0; font-size: 11px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-view *, .home-view *::before, .home-view *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+  .home-view .rail .pcard:hover, .home-view .rail .pcard:focus-visible,
+  .home-view .rail .pcard:hover .art-img, .home-view .rail .pcard:hover .pcard-art > .art-img,
+  .home-view .rail-continue .rail .scard:hover,
+  .home-view .rail-continue .rail .scard:hover .scene-img, .home-view .rail-continue .rail .scard:focus-visible .scene-img,
+  .home-view .rail .srail-card:hover { transform: none !important; }
+}
+html.kadr-reduced-motion .home-view .rail .pcard:hover, html.kadr-reduced-motion .home-view .rail .pcard:focus-visible,
+html.kadr-reduced-motion .home-view .rail .pcard:hover .art-img, html.kadr-reduced-motion .home-view .rail .pcard:hover .pcard-art > .art-img,
+html.kadr-reduced-motion .home-view .rail-continue .rail .scard:hover,
+html.kadr-reduced-motion .home-view .rail-continue .rail .scard:hover .scene-img, html.kadr-reduced-motion .home-view .rail-continue .rail .scard:focus-visible .scene-img,
+html.kadr-reduced-motion .home-view .rail .srail-card:hover { transform: none !important; }
+html.kadr-reduced-motion .home-view *, html.kadr-reduced-motion .home-view *::before, html.kadr-reduced-motion .home-view *::after { transition: none !important; animation: none !important; }

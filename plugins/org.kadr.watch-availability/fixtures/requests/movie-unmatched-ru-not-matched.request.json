@@ -1,0 +1,8 @@
+{
+  "contract": "kadr.availability.v1",
+  "query_id": "q-movie-unmatched-ru-not-matched",
+  "tmdb_id": null,
+  "media_type": "movie",
+  "region": "RU",
+  "language": "ru-RU"
+}

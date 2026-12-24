@@ -1,0 +1,83 @@
+/* KADR · UX-хвосты (ux-tail-dev): бейдж «Новинка», полка «Новое в библиотеке»,
+   пустой синопсис локального тайтла. Отдельный слой после остальных CSS:
+   ничего чужого не переопределяем, токены — из redesign.css/index.css. */
+
+/* ---- Тихий бейдж «Новинка» на постере ---- */
+.pcard-art .pcard-fresh {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 7px 2px;
+  border-radius: 3px;
+  font-family: var(--my-sans, "Manrope", system-ui, sans-serif);
+  font-size: 10px;
+  font-weight: 650;
+  line-height: 1.35;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: #f5f5f7;
+  background: rgba(8, 8, 10, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  pointer-events: none;
+  white-space: nowrap;
+}
+/* Карточка с бейджем уже имеет aria-label с «Новинка» — видимый текст дублирует
+   только визуально, для скринридера он скрыт. */
+.pcard-art .pcard-fresh[aria-hidden="true"] {
+  user-select: none;
+}
+
+/* На карточках «Продолжить просмотр» бейдж уходит в правый верхний угол
+   (слева — эпизод/тип, снизу — остаток и полоса прогресса). */
+.scard-art .scard-fresh {
+  position: absolute;
+  right: 12px;
+  top: 11px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px 2px;
+  border-radius: 3px;
+  font-family: var(--my-sans, "Manrope", system-ui, sans-serif);
+  font-size: 10px;
+  font-weight: 650;
+  line-height: 1.35;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: #f5f5f7;
+  background: rgba(8, 8, 10, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+/* ---- Полка «Новое в библиотеке» ---- */
+.rail-new .rail-note {
+  max-width: 62ch;
+  text-wrap: pretty;
+}
+
+/* ---- Непробогащенный локальный тайтл: честный пустой синопсис ---- */
+.dv-synopsis-empty {
+  color: var(--my-text-3, #a1a1a6);
+  font-style: italic;
+}
+.dv-empty-sparse {
+  max-width: 62ch;
+  text-wrap: pretty;
+}
+
+/* Уважаем «уменьшить движение»: бейджи и полка статичны, но без лишних
+   transition на hover-арте в этой же области. */
+@media (prefers-reduced-motion: reduce) {
+  .rail-new .pcard-art > .art-img {
+    transition: none;
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "attribution": "JustWatch",
+  "attribution_text": "Watch provider data provided by JustWatch (via TMDB). Not endorsed or certified by TMDB or JustWatch.",
+  "available": true,
+  "groups": {
+    "ads": [],
+    "buy": [],
+    "flatrate": [],
+    "free": [],
+    "rent": []
+  },
+  "link": null,
+  "provider": "tmdb",
+  "reason": null,
+  "region": "RU",
+  "terms": "https://www.themoviedb.org/documentation/api/terms-of-use",
+  "total": 0
+}

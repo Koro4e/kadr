@@ -1,0 +1,31 @@
+﻿{
+  "schema_version": 1,
+  "id": "org.test.openhls.fixture",
+  "name": "Open HLS fixture (v1 manifest, local test server only)",
+  "version": "1.0.0",
+  "description": { "en": "Test-only declarative provider returning a public open HLS sample." },
+  "capabilities": ["catalog", "search", "stream"],
+  "permissions": { "network": { "hosts": ["devstreaming-cdn.apple.com"], "local_network": false } },
+  "config": [
+    { "key": "base_url", "type": "url", "label": { "en": "API base" }, "required": true, "secret": false }
+  ],
+  "rows": [
+    {
+      "id": "search",
+      "title": { "en": "Search" },
+      "request": { "url": "{base}/search.json?q={query}&page={page}", "method": "get", "headers": {}, "timeout_ms": 4000 },
+      "items_pointer": "/items",
+      "map": { "title": "/title", "url": "/id", "subtitle": "/subtitle", "poster": "/poster", "year": "/year" }
+    }
+  ],
+  "actions": [
+    {
+      "id": "play",
+      "title": { "en": "Play HLS" },
+      "request": { "url": "{base}/resolve/{item_id}", "method": "get", "headers": {}, "timeout_ms": 4000 },
+      "url_pointer": "/stream/url",
+      "height_pointer": "/stream/height",
+      "audio_languages_pointer": "/stream/audio"
+    }
+  ]
+}

@@ -1,0 +1,299 @@
+/* KADR wave 2026-12-23 — shell layer (owner: w23-shell, lead fallback).
+   «Дымка» как оглавление печатного каталога: непрозрачный уголь #0b0b0d, латунная
+   линия по правому краю, латунная риска активного пункта, номера пунктов — латунь.
+   Только CSS поверх разметки App.tsx / Onboarding.tsx; поведение (pin/preview/Esc/Tab)
+   остаётся в JS. Движение панели — только transform, без opacity-анимации старта. */
+
+.app-shell {
+  --sh-ink: #070708;
+  --sh-ink-2: #0b0b0d;
+  --sh-paper: #f3efe7;
+  --sh-paper-2: #cfc9bd;
+  --sh-paper-3: #9d988d;
+  --sh-brass: #c7a468;
+  --sh-brass-2: #e0c48f;
+  --sh-line: rgba(243, 239, 231, 0.10);
+  --sh-line-2: rgba(243, 239, 231, 0.18);
+  --sh-ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+  color: var(--sh-paper);
+}
+
+/* ── Глобальные мелочи шелла ─────────────────────────────────────────────── */
+:where(button, a, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--sh-paper, #f3efe7);
+  outline-offset: 3px;
+}
+::selection { background: rgba(199, 164, 104, 0.38); color: #fff; }
+
+.main-pane {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(243, 239, 231, 0.18) transparent;
+  overscroll-behavior: contain;
+}
+.main-pane::-webkit-scrollbar { width: 10px; height: 10px; }
+.main-pane::-webkit-scrollbar-track { background: transparent; }
+.main-pane::-webkit-scrollbar-thumb {
+  background: rgba(243, 239, 231, 0.16);
+  border: 3px solid transparent;
+  background-clip: padding-box;
+  border-radius: 999px;
+}
+.main-pane::-webkit-scrollbar-thumb:hover { background: rgba(243, 239, 231, 0.30); background-clip: padding-box; border: 3px solid transparent; }
+
+/* ── Триггер «Дымки» ─────────────────────────────────────────────────────── */
+.app-shell .kadr-edge-toggle {
+  height: 44px;
+  padding: 0 14px 0 11px;
+  gap: 11px;
+  border: 1px solid rgba(243, 239, 231, 0.12);
+  border-radius: 999px;
+  background: rgba(8, 8, 10, 0.42);
+  -webkit-backdrop-filter: blur(10px) saturate(120%);
+  backdrop-filter: blur(10px) saturate(120%);
+  color: rgba(243, 239, 231, 0.92);
+  transition: background-color 160ms var(--sh-ease), border-color 160ms var(--sh-ease), color 160ms var(--sh-ease), opacity 180ms var(--sh-ease);
+}
+.app-shell .kadr-edge-toggle:hover {
+  background: rgba(12, 12, 14, 0.72);
+  border-color: rgba(199, 164, 104, 0.55);
+  color: #fff;
+}
+.app-shell .kadr-edge-toggle:active { transform: scale(0.98); }
+.app-shell .kadr-edge-toggle:focus-visible { outline: 2px solid var(--sh-paper); outline-offset: 3px; }
+.app-shell .kadr-edge-word { font-weight: 700; font-size: 10.5px; letter-spacing: 0.24em; }
+.app-shell .kadr-edge-glyph i { height: 1.5px; background: currentColor; }
+
+/* ── Слой и подложка ─────────────────────────────────────────────────────── */
+.app-shell .kadr-drawer-layer {
+  --k-dur-2: 180ms;
+  --k-dur-3: 260ms;
+  --k-ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+  background: transparent;
+}
+.app-shell .kadr-drawer-layer.is-open {
+  background-color: rgba(4, 4, 6, 0.64);
+  -webkit-backdrop-filter: blur(5px) saturate(110%);
+  backdrop-filter: blur(5px) saturate(110%);
+}
+.app-shell .kadr-drawer-layer.is-open.is-preview {
+  background-color: rgba(4, 4, 6, 0.18);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* ── Панель «Дымка» ──────────────────────────────────────────────────────── */
+.app-shell .kadr-drawer {
+  background:
+    linear-gradient(180deg, rgba(199, 164, 104, 0.05) 0%, rgba(199, 164, 104, 0) 22%),
+    #0b0b0d;
+  border-right: 1px solid rgba(199, 164, 104, 0.34);
+  box-shadow: 1px 0 0 rgba(199, 164, 104, 0.12), 60px 0 140px rgba(0, 0, 0, 0.62);
+  color: var(--sh-paper);
+  opacity: 1;
+  transition: transform 180ms var(--sh-ease);
+}
+.app-shell .kadr-drawer-layer.is-open .kadr-drawer {
+  transform: translate3d(0, 0, 0);
+  transition-duration: 260ms;
+}
+.app-shell .kadr-word { color: var(--sh-paper); font-size: 15px; letter-spacing: 0.32em; }
+.app-shell .kadr-word span { color: var(--sh-brass); }
+.app-shell .kadr-drawer-close { width: 44px; height: 44px; color: rgba(243, 239, 231, 0.62); transition: color 140ms var(--sh-ease), background-color 140ms var(--sh-ease); }
+.app-shell .kadr-drawer-close::after { inset: 0; }
+.app-shell .kadr-drawer-close:hover { color: #fff; background: rgba(243, 239, 231, 0.08); }
+.app-shell .kadr-drawer-close:focus-visible { outline: 2px solid var(--sh-paper); outline-offset: 2px; border-radius: 999px; }
+
+/* Надзаголовок «Навигация» — как рубрика в оглавлении */
+.app-shell .kadr-drawer-caption {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 40px 34px 14px;
+  font-family: "Manrope Variable", "Manrope", system-ui, sans-serif;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--sh-brass-2);
+}
+.app-shell .kadr-drawer-caption::before { content: ""; width: 22px; height: 1px; background: var(--sh-brass); opacity: 0.9; }
+
+.app-shell .kadr-drawer-nav { padding: 0 14px; gap: 0; }
+.app-shell .kadr-drawer-nav .kadr-drawer-link {
+  grid-template-columns: 34px minmax(0, 1fr);
+  align-items: baseline;
+  min-height: 62px;
+  padding: 9px 16px 9px 20px;
+  border-radius: 0;
+  color: rgba(243, 239, 231, 0.66);
+  transition: color 160ms var(--sh-ease);
+}
+.app-shell .kadr-drawer-nav .kadr-drawer-link + .kadr-drawer-link { border-top: 1px solid rgba(243, 239, 231, 0.06); }
+.app-shell .kadr-drawer-nav .kadr-drawer-link:hover { color: var(--sh-paper); }
+.app-shell .kadr-drawer-nav .kadr-drawer-link:focus-visible { outline: 2px solid var(--sh-paper); outline-offset: -3px; color: #fff; }
+.app-shell .kadr-drawer-no {
+  font-family: "Manrope Variable", "Manrope", system-ui, sans-serif;
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.12em;
+  color: rgba(199, 164, 104, 0.72);
+  transform: translateY(-3px);
+  transition: color 160ms var(--sh-ease);
+}
+.app-shell .kadr-drawer-nav .kadr-drawer-link:hover .kadr-drawer-no { color: var(--sh-brass-2); }
+.app-shell .kadr-drawer-nav .kadr-drawer-label {
+  display: inline-block;
+  align-self: start;
+  justify-self: start;
+  max-width: 100%;
+  padding-bottom: 5px;
+  font-family: "Prata", "Playfair Display", Georgia, serif;
+  font-weight: 400;
+  font-size: clamp(25px, 2.2vw, 31px);
+  line-height: 1.14;
+  letter-spacing: -0.005em;
+  background-image: linear-gradient(90deg, var(--sh-brass-2), var(--sh-brass));
+  background-repeat: no-repeat;
+  background-position: 0 100%;
+  background-size: 0% 1px;
+  transition: background-size 240ms var(--sh-ease), color 160ms var(--sh-ease);
+}
+.app-shell .kadr-drawer-nav .kadr-drawer-link:hover .kadr-drawer-label { background-size: 100% 1px; }
+.app-shell .kadr-drawer-nav .kadr-drawer-link.is-active { color: #fff; }
+.app-shell .kadr-drawer-nav .kadr-drawer-link.is-active .kadr-drawer-no { color: var(--sh-brass-2); }
+.app-shell .kadr-drawer-nav .kadr-drawer-link.is-active .kadr-drawer-label { background-size: 100% 1px; }
+.app-shell .kadr-drawer-nav .kadr-drawer-link.is-active::before {
+  left: 2px;
+  top: 16px;
+  bottom: 16px;
+  width: 2px;
+  border-radius: 0;
+  background: linear-gradient(180deg, var(--sh-brass-2), var(--sh-brass));
+}
+
+/* Подвал панели: настройки/пульт/статус */
+.app-shell .kadr-drawer-foot {
+  gap: 6px;
+  margin: auto 14px 20px;
+  padding: 10px 0 0;
+  border-top: 1px solid var(--sh-line);
+}
+.app-shell .kadr-drawer-settings {
+  min-height: 46px;
+  padding: 0 18px;
+  border-radius: 4px;
+  color: rgba(243, 239, 231, 0.72);
+  font-family: "Manrope Variable", "Manrope", system-ui, sans-serif;
+  transition: color 160ms var(--sh-ease), background-color 160ms var(--sh-ease);
+}
+.app-shell .kadr-drawer-settings:hover { color: var(--sh-paper); background: rgba(243, 239, 231, 0.05); }
+.app-shell .kadr-drawer-settings .kadr-drawer-label { font-size: 13.5px; font-weight: 600; letter-spacing: 0.01em; }
+.app-shell .kadr-drawer-icon { color: var(--sh-brass); opacity: 0.85; }
+.app-shell .kadr-drawer-settings:hover .kadr-drawer-icon { opacity: 1; }
+.app-shell .kadr-drawer-status { padding: 6px 18px 0; color: rgba(243, 239, 231, 0.68); font-size: 12.5px; letter-spacing: 0.02em; }
+.app-shell .kadr-drawer-dot { background: var(--sh-brass); box-shadow: 0 0 0 3px rgba(199, 164, 104, 0.16); }
+
+/* ── Индикатор связи ─────────────────────────────────────────────────────── */
+.app-shell .kadr-conn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--sh-line);
+  border-radius: 999px;
+  background: rgba(10, 10, 12, 0.55);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  color: rgba(243, 239, 231, 0.78);
+  font-family: "Manrope Variable", "Manrope", system-ui, sans-serif;
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+}
+.app-shell .kadr-conn.is-local .kadr-conn-dot { background: var(--sh-brass); box-shadow: 0 0 0 3px rgba(199, 164, 104, 0.16); }
+.app-shell .kadr-conn.is-local .kadr-conn-prefix { color: rgba(243, 239, 231, 0.5); }
+.app-shell .kadr-conn.is-down { flex-wrap: nowrap; row-gap: 0; padding: 0 6px 0 12px; border-color: rgba(194, 80, 58, 0.6); color: #f4d2c9; background: rgba(30, 12, 10, 0.92); }
+.app-shell .kadr-conn.is-down .kadr-conn-dot { background: #c2503a; box-shadow: 0 0 0 3px rgba(194, 80, 58, 0.22); }
+.app-shell .kadr-conn-retry { min-height: 24px; padding: 0 11px; border-radius: 999px; border: 1px solid rgba(224, 196, 143, 0.45); background: rgba(243, 239, 231, 0.06); color: var(--sh-paper); font-family: inherit; font-size: 11.5px; font-weight: 650; letter-spacing: 0.02em; cursor: pointer; transition: border-color 140ms var(--sh-ease), background-color 140ms var(--sh-ease); }
+.app-shell .kadr-conn-retry:hover { border-color: var(--sh-brass-2); background: rgba(243, 239, 231, 0.12); }
+.app-shell .kadr-conn-retry:focus-visible { outline: 2px solid var(--sh-paper); outline-offset: 2px; }
+
+/* ── Onboarding: пролог обложки ──────────────────────────────────────────── */
+.ob-layer {
+  background: rgba(4, 4, 6, 0.80);
+  -webkit-backdrop-filter: blur(18px) saturate(115%);
+  backdrop-filter: blur(18px) saturate(115%);
+}
+.ob-panel {
+  position: relative;
+  width: min(580px, 100%);
+  padding: 30px 38px 24px;
+  border: 1px solid rgba(243, 239, 231, 0.12);
+  border-radius: 10px;
+  background:
+    radial-gradient(120% 80% at 100% 0%, rgba(199, 164, 104, 0.10) 0%, rgba(199, 164, 104, 0) 55%),
+    linear-gradient(180deg, #131315 0%, #0c0c0e 100%);
+  box-shadow: 0 50px 140px -20px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(243, 239, 231, 0.06);
+  color: var(--at-paper, #f3efe7);
+}
+.ob-panel::before {
+  content: ""; position: absolute; top: -1px; left: 38px; width: 46px; height: 2px; background: var(--at-brass, #c7a468);
+}
+.ob-mark { font-size: 14px; letter-spacing: 0.34em; color: var(--sh-paper); }
+.ob-mark span { color: var(--sh-brass); }
+.ob-close { width: 44px; height: 44px; min-width: 44px; min-height: 44px; margin-right: -6px; color: rgba(243, 239, 231, 0.66); }
+.ob-close:hover { background: rgba(243, 239, 231, 0.08); color: #fff; }
+.ob-kicker { color: var(--sh-brass-2); letter-spacing: 0.26em; font-size: 10.5px; font-weight: 700; }
+.ob-title { font-family: "Prata", Georgia, serif; font-size: clamp(28px, 3vw, 36px); line-height: 1.14; color: #fff; letter-spacing: -0.01em; }
+.ob-text { color: rgba(243, 239, 231, 0.78); font-size: 15px; line-height: 1.64; }
+.ob-actions .btn { border-radius: 5px; min-height: 46px; height: 46px; }
+.ob-actions .btn-primary { background: var(--sh-paper); color: #121214; }
+.ob-actions .btn-primary:hover { background: var(--sh-brass-2); }
+.ob-actions .btn-ghost, .ob-actions .btn-text { border-color: rgba(243, 239, 231, 0.18); color: var(--sh-paper-2); }
+.ob-foot { border-top-color: var(--sh-line); }
+.ob-link { font-family: "Manrope Variable", "Manrope", system-ui, sans-serif; min-height: 40px; color: var(--sh-paper-2); }
+.ob-link:hover { color: #fff; }
+.ob-dots i { width: 6px; height: 6px; background: rgba(243, 239, 231, 0.2); }
+.ob-dots i.is-on { background: var(--sh-brass); transform: scale(1.2); box-shadow: 0 0 0 3px rgba(199, 164, 104, 0.16); }
+.ob-count { font-family: var(--at-mono, ui-monospace, monospace); font-size: 11px; color: var(--sh-paper-3); }
+
+/* ── Мобильный ───────────────────────────────────────────────────────────── */
+@media (max-width: 640px) {
+  .app-shell .kadr-edge-toggle { top: 13px; left: max(12px, env(safe-area-inset-left, 0px)); height: 44px; padding: 0 12px 0 10px; }
+  .app-shell .kadr-drawer-nav .kadr-drawer-label { font-size: 27px; }
+  .app-shell .kadr-drawer-caption { padding: 34px 30px 12px; font-size: 11px; }
+  .app-shell .kadr-drawer-head { padding: 22px 18px 0 30px; }
+  .app-shell .kadr-conn { top: 18px; bottom: auto; right: 12px; max-width: calc(100vw - 128px); min-height: 32px; height: 32px; padding: 0 11px; overflow: hidden; white-space: nowrap; font-size: 11.5px; letter-spacing: 0.04em; }
+  .app-shell .kadr-conn.is-local { background: rgba(10, 10, 13, 0.82); border-color: var(--sh-line); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+  .app-shell .kadr-conn.is-down { flex-wrap: nowrap; row-gap: 0; height: 32px; padding: 0 5px 0 10px; font-size: 11px; background: rgba(30, 12, 10, 0.94); border-color: rgba(194, 80, 58, 0.6); }
+  .app-shell .kadr-conn.is-down .kadr-conn-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .app-shell .kadr-conn-retry { min-height: 24px; padding: 0 9px; font-size: 11px; }
+  .ob-panel { padding: 24px 22px 20px; border-radius: 10px; }
+  .ob-panel::before { left: 22px; }
+}
+@media (max-width: 520px) {
+  .app-shell .kadr-conn { top: 14px; right: 12px; }
+  .app-shell .kadr-edge-toggle { left: max(12px, env(safe-area-inset-left, 0px)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-shell .kadr-drawer, .app-shell .kadr-drawer-layer, .app-shell .kadr-edge-toggle,
+  .app-shell .kadr-drawer-nav .kadr-drawer-label, .app-shell .kadr-conn, .app-shell .kadr-conn-retry,
+  .ob-panel, .ob-layer, .ob-body, .ob-dots i { transition-duration: 1ms !important; animation: none !important; }
+  .app-shell .kadr-drawer-nav .kadr-drawer-link.is-active::before { transition: none !important; }
+}
+/* Ручной тумблер «меньше движения» в настройках ставит html.kadr-reduced-motion. */
+html.kadr-reduced-motion .app-shell .kadr-drawer,
+html.kadr-reduced-motion .app-shell .kadr-drawer-layer,
+html.kadr-reduced-motion .app-shell .kadr-edge-toggle,
+html.kadr-reduced-motion .app-shell .kadr-drawer-nav .kadr-drawer-label,
+html.kadr-reduced-motion .app-shell .kadr-conn,
+html.kadr-reduced-motion .app-shell .kadr-conn-retry { transition-duration: 1ms !important; animation: none !important; }
+@media (prefers-reduced-transparency: reduce) {
+  .app-shell .kadr-edge-toggle, .app-shell .kadr-conn, .app-shell .kadr-drawer-layer.is-open { -webkit-backdrop-filter: none; backdrop-filter: none; background-color: #0a0a0c; }
+  .app-shell .kadr-conn.is-local { background-color: #0a0a0d; border-color: rgba(243, 239, 231, 0.14); }
+  .app-shell .kadr-conn.is-down { background-color: #1e0c0a; }
+  .app-shell .kadr-drawer-layer.is-open { background-color: rgba(4, 4, 6, 0.82); }
+  .app-shell .kadr-drawer-layer.is-open.is-preview { background-color: rgba(4, 4, 6, 0.4); }
+  .ob-layer { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(4, 4, 6, 0.94); }
+}

@@ -1,0 +1,83 @@
+{
+  "schema_version": 1,
+  "updated_at": "2026-12-22T16:20:00Z",
+  "title": "KADR source_kind -> allowed kinds/capabilities/hosts policy",
+  "notes": "Data companion to docs/adr/0002-plugin-provenance-trust.md §3. Enforced by plugins/_registry/tools/policy_check.py (fixtures + CI) and to be embedded by sc-plugin-host. JSON Schema alone cannot express host allowlists per class.",
+  "source_kinds": {
+    "public_domain": {
+      "title_ru": "Общественное достояние или свободная лицензия",
+      "examples": ["Internet Archive (курируемые коллекции PD/CC)"],
+      "allowed_kinds": ["source-provider", "metadata"],
+      "allowed_capabilities": ["catalog", "search", "resolve", "stream", "meta.search", "meta.detail", "meta.images"],
+      "host_mode": "allowlist",
+      "host_allowlist": ["archive.org", "*.archive.org"],
+      "wildcard_host_allowlist": ["*.archive.org"],
+      "allow_local_network": false,
+      "allow_secrets": false,
+      "require_hosts": true,
+      "forbidden_runtimes": [],
+      "runtime_note": "Поток — только открытый MP4/WebM/HLS/DASH без DRM, отданный самим правообладателем/публичным каталогом. Решение о каждом элементе (identifier) — за ревьюером: licenseurl/collection — сигнал, а не доказательство."
+    },
+    "official_embed": {
+      "title_ru": "Официальный встроенный плеер правообладателя (iframe)",
+      "examples": ["Официальные YouTube-каналы студий (через IFrame Player)"],
+      "allowed_kinds": ["embed"],
+      "allowed_capabilities": ["catalog", "search", "embed.official"],
+      "host_mode": "allowlist",
+      "host_allowlist": ["www.youtube.com", "www.youtube-nocookie.com", "youtube.com", "www.googleapis.com", "i.ytimg.com"],
+      "wildcard_host_allowlist": [],
+      "allow_local_network": false,
+      "allow_secrets": false,
+      "require_hosts": true,
+      "forbidden_runtimes": ["wasm", "sidecar"],
+      "runtime_note": "Только декларативный embed: каталог/поиск по официальному API и iframe официального плеера. KADR не получает StreamCandidate, не извлекает googlevideo/m3u8, не проксирует сегменты и рекламу. Ключ YouTube Data API (если понадобится в task-57) вводит пользователь/приложение через секреты хоста, не в манифесте."
+    },
+    "official_api": {
+      "title_ru": "Официальный публичный API правообладателя, разрешающий прямой поток/метаданные",
+      "examples": ["официальный открытый API, который сам отдаёт открытый поток без DRM (ревьюится индивидуально)"],
+      "allowed_kinds": ["source-provider", "metadata"],
+      "allowed_capabilities": ["catalog", "search", "resolve", "stream", "meta.search", "meta.detail", "meta.images"],
+      "host_mode": "curated_per_plugin",
+      "host_note": "Хосты перечисляются в provenance.verified_hosts подписанной записи индекса после ручного ревью (ToS/API разрешают сторонний клиент/плеер). Манифест без такой записи отклоняется.",
+      "wildcard_host_allowlist": [],
+      "allow_local_network": false,
+      "allow_secrets": false,
+      "require_hosts": true,
+      "forbidden_runtimes": [],
+      "runtime_note": "Если API требует логина/подписки/DRM для получения потока или отдаёт только закрытые экосистемы (Кинопоиск, Okko, START, Tubi, Pluto TV, Plex Free, Samsung TV Plus, Rakuten TV Free, ViX) — это не official_api поток, а availability_only (внешние ссылки) или вообще отказ."
+    },
+    "own_server": {
+      "title_ru": "Собственный сервер пользователя (Jellyfin/Plex/файловый сервер)",
+      "examples": ["Jellyfin пользователя", "собственный медиасервер в LAN"],
+      "allowed_kinds": ["source-provider", "metadata"],
+      "allowed_capabilities": ["catalog", "search", "resolve", "stream", "meta.search", "meta.detail", "meta.images"],
+      "host_mode": "user_configured",
+      "host_note": "Адрес сервера задаёт пользователь в настройках; wildcard-хосты в манифесте не разрешены, local_network включается пользователем явно.",
+      "wildcard_host_allowlist": [],
+      "allow_local_network": true,
+      "allow_secrets": true,
+      "require_hosts": false,
+      "forbidden_runtimes": [],
+      "runtime_note": "Только контент, которым пользователь законно владеет/распоряжается на его сервере. Публичные CDN третьих лиц и «зеркала» под видом own_server запрещены (см. фикстуру negative-own-server-with-public-cdn)."
+    },
+    "availability_only": {
+      "title_ru": "Только информация «где официально доступно» + внешняя ссылка",
+      "examples": ["TMDB Watch Providers (данные JustWatch) / deep links Кинопоиск, Okko, START, Tubi, Pluto TV"],
+      "allowed_kinds": ["availability"],
+      "allowed_capabilities": ["availability.query"],
+      "host_mode": "allowlist",
+      "host_allowlist": ["api.themoviedb.org", "image.tmdb.org"],
+      "wildcard_host_allowlist": [],
+      "allow_local_network": false,
+      "allow_secrets": false,
+      "require_hosts": true,
+      "forbidden_runtimes": ["wasm", "sidecar"],
+      "runtime_note": "Никогда не отдаёт StreamCandidate/поток/iframe: только WatchAvailabilityOffer[] с link на страницу TMDB watch и атрибуцией JustWatch/TMDB. См. docs/adr/0003-watch-availability-contract.md."
+    }
+  },
+  "forbidden_lexicon": {
+    "capabilities_or_kinds": ["drm", "torrent", "p2p", "exec", "eval", "filesystem", "script", "scrape", "extractor", "streams.extract"],
+    "url_tokens": ["magnet:", ".torrent", ".m3u8", ".mpd", "widevine", "playready", "fairplay", "clearkey", "licenseurl", "contentprotection", "googlevideo", "yt-dlp", "ytdlp"],
+    "note": "Для source_kind ∈ {availability_only, official_embed} любые stream-URL (.m3u8/.mpd) в декларациях и evidence — жёсткий отказ. Для остальных классов .m3u8 сам по себе не запрещён, если это открытый поток без DRM, отданный легальным API."
+  }
+}

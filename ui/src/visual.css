@@ -1,0 +1,216 @@
+﻿/* ==========================================================================
+   KADR · visual.css — visual-audit (task-76): reduced transparency / contrast.
+   Imported LAST in main.tsx (after redesign/player-extras/subtitles/polish),
+   so it only overrides behaviour for users who ask the OS for it.
+   Scope: OSD player panels + "Программа вечера" in hero. No shimmer, no palette
+   change: only opacity/backdrop-filter/border for legibility (research-2026 §2,
+   docs/research/design-2026.md §4, Apple HIG "Adopting Liquid Glass").
+   ========================================================================== */
+
+/* 1. prefers-reduced-transparency: reduce -----------------------------------
+   Glass is a short layer over a moving frame; for users who reduce transparency
+   the blur is dropped entirely and panels get an opaque dark surface + hairline.
+   Contrast of #f5f5f7 text on #101013 = 17.1:1; sub-text rgba(.72) ≈ 8.9:1. */
+@media (prefers-reduced-transparency: reduce) {
+  /* OSD shells: kill any blur inherited from other layers, pin an opaque scrim. */
+  .player .my-osd,
+  .player .my-osd *,
+  .player .pe-hud,
+  .player .pe-hud *,
+  .player .pe-chapter-hud,
+  .pp-panel,
+  .pp-panel *,
+  .kadr-next,
+  .kadr-next *,
+  .polish-skip-intro,
+  .kadr-subs-menu,
+  .kadr-subs-menu *,
+  .kadr-transcript,
+  .kadr-transcript * {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  /* Top / bottom gradient scrims become solid bands so text never sits on the frame. */
+  .player .my-osd-top {
+    background: linear-gradient(180deg, rgba(8, 8, 10, 0.98) 0%, rgba(8, 8, 10, 0.94) 62%, rgba(8, 8, 12, 0) 100%) !important;
+  }
+  .player .my-osd-bottom {
+    background: linear-gradient(0deg, rgba(8, 8, 10, 0.98) 0%, rgba(8, 8, 10, 0.94) 62%, rgba(8, 8, 12, 0) 100%) !important;
+  }
+  /* Round controls: opaque graphite, brighter hairline. */
+  .player .my-osd-icon,
+  .player .pe-osd-btn {
+    background: #151519 !important;
+    border-color: rgba(255, 255, 255, 0.32) !important;
+    color: #f5f7fa !important;
+  }
+  .player .my-osd-icon:hover,
+  .player .pe-osd-btn:hover { background: #22232a !important; border-color: rgba(255, 255, 255, 0.55) !important; color: #fff !important; }
+  .player .my-osd-play {
+    background: #16161b !important;
+    border-color: rgba(255, 255, 255, 0.38) !important;
+    color: #fff !important;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55) !important;
+  }
+  .player .my-osd-play:hover { background: #26262e !important; }
+  .player .my-osd-skip {
+    background: #151519 !important;
+    border-color: rgba(255, 255, 255, 0.32) !important;
+    color: #f5f5f7 !important;
+  }
+  .player .my-osd-skip:hover { background: #26262e !important; border-color: rgba(255, 255, 255, 0.55) !important; }
+  /* Pills: dim glass → opaque chips inside the opaque band. */
+  .player .my-osd-pill {
+    background: rgba(255, 255, 255, 0.1) !important;
+    color: #f5f5f7 !important;
+  }
+  .player .my-osd-pill:hover { background: rgba(255, 255, 255, 0.2) !important; color: #fff !important; }
+  .player .my-osd-pill.is-active { background: #f5f5f7 !important; color: #0c0c0e !important; }
+  .player .my-osd-pill.is-active:hover { background: #fff !important; color: #000 !important; }
+  .player .my-osd-pill.is-open { background: #2a2a31 !important; color: #fff !important; }
+  /* Timecodes / labels inside the opaque band: full-strength text, no text-shadow trick. */
+  .player .my-seek,
+  .player .my-seek-time { color: #f5f5f7 !important; text-shadow: none !important; }
+  .player .my-osd-sub,
+  .player .my-osd-top .player-badge { color: rgba(235, 235, 240, 0.88) !important; }
+  .player .my-seek-rail { background: rgba(255, 255, 255, 0.38) !important; }
+  /* Floating HUDs / panels: solid surfaces. */
+  .player .pe-hud { background: #101014 !important; border-color: rgba(255, 255, 255, 0.24) !important; box-shadow: none !important; }
+  .player .pe-chapter-hud { background: #101014 !important; border-color: rgba(255, 255, 255, 0.24) !important; }
+  .player .pe-preview-meta { background: #101014 !important; }
+  .pp-panel { background: #101014 !important; border-color: rgba(255, 255, 255, 0.24) !important; box-shadow: none !important; }
+  .kadr-next { background: #101014 !important; border-color: rgba(255, 255, 255, 0.24) !important; box-shadow: none !important; }
+  .polish-skip-intro { background: #15151a !important; border-color: rgba(255, 255, 255, 0.4) !important; box-shadow: none !important; }
+  .kadr-subs-menu, .kadr-transcript { --ks-surface: #101014; background: #101014 !important; box-shadow: none !important; }
+  /* Decorative glass elsewhere in the player: the seek knob / preview cards keep only colour. */
+  .player .pe-preview-card, .player .my-seek-knob { background-color: #101014; }
+  /* Hero «Программа вечера» — text sits on the bitmap; under reduced transparency the
+     hero scrim becomes denser on the right so names never compete with a bright frame. */
+  .hero-scrim { background:
+    linear-gradient(90deg, rgba(8, 8, 10, 0.97) 0%, rgba(8, 8, 10, 0.9) 100%),
+    linear-gradient(0deg, var(--my-ink) 0%, rgba(8, 8, 10, 0.9) 60%, rgba(8, 8, 10, 0.7) 100%) !important; }
+  .hero-actions .btn-ghost.btn-lg { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; background: #18181d !important; border-color: rgba(255, 255, 255, 0.36) !important; }
+}
+/* Browsers without the media feature keep the normal glass; nothing to undo. */
+
+/* 2. prefers-contrast: more (OSD + «Программа вечера») ---------------------
+   Complements the gallery.css block: the hero bill and all player chrome become
+   near-opaque, borders brighter, every small label on the frame raised. */
+@media (prefers-contrast: more) {
+  .hero .hero-pick { color: rgba(255, 255, 255, 0.94) !important; border-top-color: rgba(255, 255, 255, 0.5) !important; }
+  .hero .hero-pick-no { color: rgba(255, 255, 255, 0.92) !important; }
+  .hero .hero-pick-meta { color: rgba(255, 255, 255, 0.9) !important; }
+  .hero .hero-pick.is-active { color: #fff !important; }
+  .hero .hero-pick.is-active::before { width: 3px; background: #fff !important; }
+  .hero .hero-kicker, .hero .hero-original, .hero .hero-meta, .hero .hero-progress-label { color: #f5f5f7 !important; }
+  .hero .hero-synopsis { color: #fff !important; }
+  .hero .hero-meta li + li::before { color: rgba(255, 255, 255, 0.9) !important; }
+  .hero .hero-scrim { background:
+    linear-gradient(90deg, rgba(8, 8, 10, 0.98) 0%, rgba(8, 8, 10, 0.94) 100%),
+    linear-gradient(0deg, var(--my-ink) 0%, rgba(8, 8, 10, 0.9) 60%, rgba(8, 8, 10, 0.75) 100%) !important; }
+  .hero-actions .btn-primary { background: #fff !important; color: #000 !important; border-color: #fff !important; }
+  .hero-actions .btn-ghost.btn-lg { background: rgba(8, 8, 10, 0.9) !important; border-color: rgba(255, 255, 255, 0.8) !important; color: #fff !important; }
+  .hero-actions .btn-text.btn-lg { color: #fff !important; }
+
+  .player .my-osd-top, .player .my-osd-bottom { background: linear-gradient(180deg, rgba(0, 0, 0, 0.94) 0%, rgba(0, 0, 0, 0.82) 100%) !important; }
+  .player .my-osd-bottom { background: linear-gradient(0deg, rgba(0, 0, 0, 0.94) 0%, rgba(0, 0, 0, 0.82) 100%) !important; }
+  .player .my-osd-icon, .player .pe-osd-btn, .player .my-osd-play, .player .my-osd-skip { background: rgba(14, 14, 18, 0.92) !important; border-color: rgba(255, 255, 255, 0.62) !important; color: #fff !important; }
+  .player .my-osd-pill { color: #fff !important; background: rgba(255, 255, 255, 0.14) !important; }
+  .player .my-osd-pill.is-active { background: #fff !important; color: #000 !important; }
+  .player .my-seek, .player .my-seek-time { color: #fff !important; }
+  .player .my-osd-sub, .player .my-osd-top .player-badge { color: #fff !important; }
+  .player .my-seek-rail { background: rgba(255, 255, 255, 0.4) !important; }
+  .player .pe-hud, .player .pe-chapter-hud, .pp-panel, .kadr-next, .kadr-subs-menu, .kadr-transcript { border-color: rgba(255, 255, 255, 0.6) !important; color: #fff !important; }
+  .pp-panel { background: #0d0d11 !important; }
+  .kadr-next { background: #0d0d11 !important; }
+  .kadr-next-title { color: rgba(255, 255, 255, 0.92) !important; }
+  .player .pe-hud-sub { color: rgba(255, 255, 255, 0.92) !important; }
+}
+
+/* 3. Состояния загрузки: один язык силуэтов ------------------------------------------------
+   Аудит состояний (visual/states-inventory.md): .skel-card/.skel-art/.skel-line (поиск, полки)
+   и .pl-skel/.src-skel (плагины/источники) — статичные; только .ep-skeleton (серии, index.css
+   kadr-shimmer 1.7s infinite) и .cal-skel span (расписание, cal-shimmer 1.3s infinite) ещё
+   крутили бесконечный shimmer. По docs/research/design-2026.md §4 — статичные силуэты
+   дешевле и спокойнее; возвращаем их к языку .skel-art (#131316, без анимации). */
+.ep-skeleton,
+.cal-skel span {
+  background: #131316 !important;
+  background-image: none !important;
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ep-skeleton, .cal-skel span { animation: none !important; }
+}
+
+/* 4. prefers-reduced-transparency: reduce — не только плеер ------------------------------
+   Остальные «стеклянные» слои поверх изображений/страниц: убираем blur и уплотняем подложку
+   до непрозрачной (≈#0d0d11), чтобы текст поповеров/модалок не читался сквозь кадр. */
+@media (prefers-reduced-transparency: reduce) {
+  .tr-backdrop, .tr-lb-backdrop, .ps-backdrop, .kids-pin-layer, .mood-layer, .match-layer,
+  .ob-layer, .remote-layer, .shortcuts-layer, .sheet-layer,
+  .tr-lb-nav, .menu-select-list, .kadr-conn.is-local, .cal-note-detail {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  .tr-backdrop, .tr-lb-backdrop, .ps-backdrop, .kids-pin-layer, .mood-layer, .match-layer,
+  .ob-layer, .remote-layer, .shortcuts-layer, .sheet-layer {
+    background-color: rgba(6, 6, 9, 0.94) !important;
+  }
+  .tr-lb-nav { background: #151519 !important; border-color: rgba(255, 255, 255, 0.32) !important; color: #fff !important; }
+  .menu-select-list, .kadr-conn.is-local, .cal-note-detail { background: #151519 !important; border-color: rgba(255, 255, 255, 0.24) !important; }
+  .ob-panel { background: #111114 !important; }
+}
+
+/* 4b. RT reduce: small glass badges/popovers over posters & within the player become solid chips. */
+@media (prefers-reduced-transparency: reduce) {
+  .pcard-tag, .tcard-tag, .scard-episode, .srail-badge, .srail-pct, .srail-playbutton, .scard-play,
+  .kids-badge, .pcard-art .pcard-fresh, .scard-art .scard-fresh, .bookmarks-hooks, .kadr-hooks,
+  .player .kadr-hooks .kadr-hooks-btn, .kadr-stats, .kadr-bm, .tr-lb-nav, .wl-block, .kadr-conn.is-local {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  .pcard-tag, .tcard-tag, .scard-episode, .srail-badge, .srail-playbutton, .kids-badge,
+  .pcard-art .pcard-fresh, .scard-art .scard-fresh { background-color: rgba(10, 10, 13, 0.9) !important; }
+  .scard-play { background-color: rgba(16, 16, 20, 0.92) !important; border-color: rgba(255, 255, 255, 0.4) !important; color: #fff !important; }
+  .wl-block { background: #131316 !important; border-color: rgba(255, 255, 255, 0.24) !important; }
+  .kadr-hooks, .player .kadr-hooks .kadr-hooks-btn, .kadr-stats, .kadr-bm { background-color: #101014 !important; }
+}
+
+/* 5. Boot / recovery screens: язык .empty-panel, без старой янтарной ауры -----------------
+   «Каталог пока пуст», «Бэкенд недоступен», «Загружаем кинотеатр» — тот же заголовок Prata,
+   тот же нейтральный графит, кнопка как .btn-primary (46px, r8, 13px/600). На 390 карточка
+   больше не выходит за вьюпорт: .boot-screen padding 20px, карточка width:100%. */
+.boot-screen {
+  height: auto; min-height: 100dvh; padding: 20px;
+  background: linear-gradient(160deg, #141417 0%, #0c0c0e 55%, #08080a 100%);
+}
+.boot-card {
+  width: min(680px, 100%); padding: clamp(24px, 3.6vw, 48px);
+  border-radius: var(--r-panel, 14px); border: 1px solid rgba(255, 255, 255, 0.08);
+  background: #111114; box-shadow: none;
+}
+.boot-card .boot-mark { font-size: 22px; letter-spacing: 0.16em; color: #f5f5f7; }
+.boot-card .boot-mark span { color: #f5f5f7; }
+.boot-card h1 { font-size: var(--display-3); line-height: 1.14; letter-spacing: var(--display-3-ls, -0.01em); margin: 18px 0 10px; color: #f5f5f7; }
+.boot-card p { font-size: 15px; line-height: 1.65; color: #c7c7cc; margin-bottom: 26px; max-width: 560px; }
+.boot-card button { min-width: 0; height: 46px; padding: 0 24px; border-radius: var(--r-control, 8px); background: #f5f5f7; color: #101012; font-size: 13px; font-weight: 600; letter-spacing: 0.01em; }
+.boot-card button:hover { background: #ffffff; color: #000; }
+.boot-card .boot-scan { margin-top: 28px; gap: 12px; }
+.boot-card .boot-scan input { height: 46px; font-size: 14px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.16); padding: 0 14px; }
+.boot-card .boot-scan input:focus-visible { border-color: rgba(255, 255, 255, 0.6); outline: 2px solid rgba(255, 255, 255, 0.86); outline-offset: 2px; }
+.boot-card .boot-scan button { margin-top: 0; padding: 0 24px; }
+.boot-card .boot-refresh { height: auto; min-height: 44px; margin-top: 6px; padding: 0 6px; background: transparent; color: #c7c7cc; font-weight: 500; }
+.boot-card .boot-refresh:hover { background: rgba(255, 255, 255, 0.06); color: #fff; }
+.boot-card .scan-error { color: #f5f5f7; font-size: 14px; }
+.boot-card .scan-ok { color: #c7c7cc; font-size: 14px; }
+@media (max-width: 640px) {
+  .boot-card { padding: 24px 20px 20px; }
+  .boot-card .boot-scan button { width: 100%; }
+}
+/* Уважение к системному «больше контраста» на экранах загрузки/ошибок */
+@media (prefers-contrast: more) {
+  .boot-card { border-color: rgba(255, 255, 255, 0.42); }
+  .boot-card p, .boot-card .boot-refresh, .boot-card .scan-ok { color: #f5f5f7; }
+  .boot-card .boot-scan input { border-color: rgba(255, 255, 255, 0.62); }
+}

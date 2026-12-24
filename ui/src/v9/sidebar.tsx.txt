@@ -1,0 +1,79 @@
+
+            {/* v9 · закреплённая левая панель с капсулой (концепт 7 v8) */}
+            {!playing && (
+              <aside className="v9-side" aria-label={t("Navigation", "Навигация")}>
+                <a
+                  className="v9-side__brand"
+                  href="#/"
+                  onClick={(e) => { e.preventDefault(); setV9Settings(false); go(0); }}
+                  aria-label={"KADR — " + t("home", "на главную")}
+                >
+                  <i className="v9-side__mark" aria-hidden="true" />
+                  <b>KADR</b><sup>TV</sup>
+                </a>
+                <div className="v9-side__group">
+                  <div className="v9-side__cap">{t("Sections", "Разделы")}</div>
+                  {[
+                    { p: 0, icon: <Home size={18} strokeWidth={1.7} aria-hidden="true" />, label: t("Home", "Главная") },
+                    { p: -1, icon: <Search size={18} strokeWidth={1.7} aria-hidden="true" />, label: t("Search", "Поиск") },
+                    { p: 3, icon: <LibraryBig size={18} strokeWidth={1.7} aria-hidden="true" />, label: t("Library", "Библиотека") },
+                    { p: 1, icon: <Film size={18} strokeWidth={1.7} aria-hidden="true" />, label: t("Movies", "Фильмы") },
+                    { p: 2, icon: <Tv size={18} strokeWidth={1.7} aria-hidden="true" />, label: t("Series", "Сериалы") },
+                    { p: 5, icon: <Puzzle size={18} strokeWidth={1.7} aria-hidden="true" />, label: t("Plugins", "Плагины") },
+                  ].map((item) => (
+                    <button
+                      key={item.label}
+                      id={"v9nav-" + item.p}
+                      type="button"
+                      className={"v9-side__item" + (!v9Settings && !v9SearchOpen && item.p >= 0 && page === item.p ? " is-active" : "")}
+                      aria-current={!v9Settings && !v9SearchOpen && item.p >= 0 && page === item.p ? "page" : undefined}
+                      onClick={() => {
+                        if (item.p === -1) {
+                          setV9Settings(false);
+                          setV9SearchOpen(true);
+                          requestAnimationFrame(() => document.getElementById("v9SearchInput")?.focus());
+                          return;
+                        }
+                        setV9Settings(false);
+                        setV9SearchOpen(false);
+                        if (item.p === 5 && kidsActive) openPluginsPage();
+                        else go(item.p);
+                      }}
+                    >
+                      <span className="v9-side__icon" aria-hidden="true">{item.icon}</span>
+                      <span className="v9-side__label">{item.label}</span>
+                    </button>
+                  ))}
+                </div>
+                <div className="v9-side__group v9-side__group--sys">
+                  <div className="v9-side__cap">{t("System", "Система")}</div>
+                  <button
+                    id="v9nav-settings"
+                    type="button"
+                    className={"v9-side__item" + (v9Settings ? " is-active" : "")}
+                    aria-current={v9Settings ? "page" : undefined}
+                    onClick={() => openV9Settings()}
+                  >
+                    <span className="v9-side__icon" aria-hidden="true"><Settings size={18} strokeWidth={1.7} /></span>
+                    <span className="v9-side__label">{t("Settings", "Настройки")}</span>
+                  </button>
+                  <button
+                    id="v9nav-remote"
+                    type="button"
+                    className="v9-side__item"
+                    onClick={() => openV9Settings("remote")}
+                  >
+                    <span className="v9-side__icon" aria-hidden="true"><Smartphone size={18} strokeWidth={1.7} /></span>
+                    <span className="v9-side__label">{t("Remote", "Пульт")}</span>
+                  </button>
+                </div>
+                <div className="v9-side__sp" />
+                <div className="v9-side__foot">
+                  <span className={"v9-side__dot" + (conn === "ok" ? " is-on" : "")} aria-hidden="true" />
+                  <div>
+                    <b>{conn === "ok" ? t("Online", "Онлайн") : t("Offline", "Нет связи")}</b>
+                    <small>{titleCount} {ru ? pluralRu(titleCount, "тайтл", "тайтла", "тайтлов") : titleCount === 1 ? "title" : "titles"} · KADR-NAS</small>
+                  </div>
+                </div>
+              </aside>
+            )}

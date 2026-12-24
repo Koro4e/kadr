@@ -1,0 +1,164 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kadr.local/schemas/plugins/availability-response.schema.json",
+  "title": "KADR watch-availability response (kadr.availability.v1)",
+  "description": "Нормализованный ответ «где официально доступно» по региону. Это НЕ StreamCandidate: схема не имеет и не может иметь полей media/stream/playback/embed; additionalProperties:false отклоняет любые попытки добавить поток. link — только страница TMDB watch (https://www.themoviedb.org/{movie|tv}/{id}[-slug]/watch?locale=XX). Попытка отдать m3u8/mpd/HTML/iframe отклоняется политикой (availability_check.py).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract",
+    "status",
+    "tmdb_id",
+    "media_type",
+    "region",
+    "fetched_at",
+    "attribution",
+    "link_policy",
+    "link",
+    "offers"
+  ],
+  "properties": {
+    "contract": { "const": "kadr.availability.v1" },
+    "status": {
+      "enum": ["offers", "no_offers", "not_matched", "provider_unavailable"],
+      "description": "offers — есть предложения; no_offers — TMDB ответил, но для региона предложений нет (честное пустое состояние); not_matched — тайтл не сопоставлен с TMDB; provider_unavailable — данных нет из-за ошибки/лимита/отсутствия ключа."
+    },
+    "reason": {
+      "enum": ["missing_credential", "invalid_credential", "provider_error", "rate_limited", "demo_mode", null],
+      "description": "Причина только для status=provider_unavailable."
+    },
+    "tmdb_id": { "type": ["integer", "null"], "minimum": 1, "maximum": 2147483647 },
+    "media_type": { "enum": ["movie", "series"] },
+    "region": { "type": "string", "pattern": "^[A-Z]{2}$" },
+    "language": { "type": "string", "pattern": "^[a-z]{2}-[A-Z]{2}$" },
+    "dataset": { "const": "tmdb_watch_providers" },
+    "fetched_at": {
+      "type": ["string", "null"],
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,6})?Z$",
+      "description": "UTC-время получения данных; null, когда данных нет (not_matched/provider_unavailable)."
+    },
+    "attribution": { "$ref": "#/$defs/attribution" },
+    "link_policy": { "const": "tmdb_watch_page_only" },
+    "link": { "$ref": "#/$defs/tmdbWatchLinkOrNull" },
+    "offers": {
+      "type": "array",
+      "maxItems": 64,
+      "items": { "$ref": "#/$defs/offer" }
+    }
+  },
+  "allOf": [
+    {
+      "comment": "offers: есть данные и минимум одно предложение.",
+      "if": { "properties": { "status": { "const": "offers" } }, "required": ["status"] },
+      "then": {
+        "properties": {
+          "tmdb_id": { "type": "integer", "minimum": 1 },
+          "fetched_at": { "type": "string", "format": "date-time" },
+          "link": { "$ref": "#/$defs/tmdbWatchLink" },
+          "offers": { "minItems": 1 },
+          "reason": { "type": "null" }
+        }
+      }
+    },
+    {
+      "comment": "no_offers: TMDB ответил, но предложений для региона нет. link=null, offers=[].",
+      "if": { "properties": { "status": { "const": "no_offers" } }, "required": ["status"] },
+      "then": {
+        "properties": {
+          "tmdb_id": { "type": "integer", "minimum": 1 },
+          "fetched_at": { "type": "string", "format": "date-time" },
+          "link": { "type": "null" },
+          "offers": { "maxItems": 0 },
+          "reason": { "type": "null" }
+        }
+      }
+    },
+    {
+      "comment": "not_matched: тайтл не сопоставлен с TMDB — tmdb_id=null, никаких догадок.",
+      "if": { "properties": { "status": { "const": "not_matched" } }, "required": ["status"] },
+      "then": {
+        "properties": {
+          "tmdb_id": { "type": "null" },
+          "fetched_at": { "type": "null" },
+          "link": { "type": "null" },
+          "offers": { "maxItems": 0 },
+          "reason": { "type": "null" }
+        }
+      }
+    },
+    {
+      "comment": "provider_unavailable: причина обязательна, данных и ссылок нет.",
+      "if": { "properties": { "status": { "const": "provider_unavailable" } }, "required": ["status"] },
+      "then": {
+        "properties": {
+          "fetched_at": { "type": "null" },
+          "link": { "type": "null" },
+          "offers": { "maxItems": 0 }
+        },
+        "required": ["reason"],
+        "not": { "properties": { "reason": { "type": "null" } } }
+      }
+    }
+  ],
+  "$defs": {
+    "attribution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["provider", "via", "label", "notice", "terms_url"],
+      "properties": {
+        "provider": { "const": "JustWatch" },
+        "via": { "const": "TMDB" },
+        "label": {
+          "const": "Данные о доступности: JustWatch / TMDB",
+          "description": "Видимая строка в UI (вместе с датой и регионом)."
+        },
+        "notice": {
+          "type": "string",
+          "minLength": 10,
+          "pattern": "JustWatch.*TMDB",
+          "description": "Официальная оговорка TMDB: Watch provider data provided by JustWatch (via TMDB). Not endorsed or certified by TMDB or JustWatch."
+        },
+        "terms_url": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://www\\.themoviedb\\.org/documentation/api/terms-of-use$"
+        }
+      }
+    },
+    "tmdbWatchLink": {
+      "type": "string",
+      "format": "uri",
+      "maxLength": 300,
+      "pattern": "^https://www\\.themoviedb\\.org/(movie|tv)/[0-9]{1,8}(-[a-z0-9-]{1,120})?/watch\\?locale=[A-Z]{2}$"
+    },
+    "tmdbWatchLinkOrNull": {
+      "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/tmdbWatchLink" }]
+    },
+    "offer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["provider_name", "offer_type", "link", "attribution"],
+      "properties": {
+        "provider_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "pattern": "^[^<>\\u0000-\\u001f]+$",
+          "description": "Официальное название провайдера ровно как в ответе TMDB (например TvIgle, Netflix, HBO Max, Amazon Video)."
+        },
+        "provider_id": { "type": "integer", "minimum": 1 },
+        "offer_type": { "enum": ["flatrate", "free", "ads", "rent", "buy"] },
+        "link": { "$ref": "#/$defs/tmdbWatchLink" },
+        "logo": {
+          "type": "string",
+          "format": "uri",
+          "maxLength": 200,
+          "pattern": "^https://image\\.tmdb\\.org/t/p/(w92|w154|w185|original)/[A-Za-z0-9]+\\.(png|svg)$",
+          "description": "Опциональный логотип провайдера с image.tmdb.org (хост уже в allowlist плагина)."
+        },
+        "attribution": { "const": "JustWatch / TMDB" }
+      }
+    }
+  }
+}

@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "id": "source.lampac.nextgen",
+  "name": "Lampac NextGen",
+  "version": "1.0.0",
+  "description": {
+    "ru": "Поиск и резолв потоков через запущенный сервер Lampac NextGen.",
+    "en": "Search and stream resolution through a running Lampac NextGen server."
+  },
+  "capabilities": ["search", "stream"],
+  "permissions": {
+    "network": {
+      "hosts": [],
+      "local_network": true
+    }
+  },
+  "config": [
+    {
+      "key": "base_url",
+      "type": "url",
+      "label": { "ru": "Адрес сервера Lampac", "en": "Lampac server base URL" },
+      "required": true
+    },
+    {
+      "key": "token",
+      "type": "text",
+      "label": { "ru": "Токен доступа", "en": "Access token" },
+      "required": false,
+      "secret": true
+    }
+  ],
+  "rows": [
+    {
+      "id": "events",
+      "title": { "ru": "Провайдеры Lampac", "en": "Lampac providers" },
+      "request": {
+        "url": "{base}lite/events?title={query}&source=tmdb&life=false&islite=false",
+        "method": "get",
+        "timeout_ms": 15000
+      },
+      "items_pointer": "",
+      "map": {
+        "title": "/name",
+        "url": "/url",
+        "subtitle": "/balanser"
+      }
+    }
+  ],
+  "actions": [
+    {
+      "id": "resolve",
+      "title": { "ru": "Резолв провайдера", "en": "Resolve provider" },
+      "request": {
+        "url": "{base}{item_id}",
+        "method": "get",
+        "timeout_ms": 15000
+      },
+      "url_pointer": "/url"
+    }
+  ]
+}

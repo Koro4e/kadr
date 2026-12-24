@@ -1,0 +1,50 @@
+{
+  "$schema": "https://kadr.local/schemas/plugins/plugin-manifest.v3.schema.json",
+  "schema_version": 3,
+  "apiVersion": "1.0",
+  "id": "org.kadr.official-embed.youtube",
+  "name": "Официальный YouTube-эмбед",
+  "version": "0.1.0",
+  "kinds": ["embed"],
+  "capabilities": ["catalog", "search", "embed.official"],
+  "description": {
+    "ru": "Каталог и поиск по официальным YouTube-каналам правообладателей. Воспроизведение — только официальным IFrame-плеером YouTube; KADR не получает и не проксирует медиапоток.",
+    "en": "Catalog/search over official rights-holder YouTube channels. Playback only through the official YouTube IFrame player; KADR never resolves or proxies media."
+  },
+  "author": "KADR",
+  "homepage": "https://developers.google.com/youtube/iframe_api_reference",
+  "license": "KADR-owned glue code; YouTube API Services Terms apply",
+  "permissions": {
+    "network": {
+      "hosts": ["www.youtube.com", "www.youtube-nocookie.com", "www.googleapis.com", "i.ytimg.com"],
+      "local_network": false
+    }
+  },
+  "configSchema": {
+    "type": "object",
+    "properties": {
+      "channels": {
+        "type": "array",
+        "description": "Allowlisted channelId правообладателей, подтверждённых вручную (например, через официальный сайт студии)."
+      },
+      "privacy_enhanced": {
+        "type": "boolean",
+        "default": true
+      }
+    },
+    "required": ["channels"]
+  },
+  "limits": { "timeoutMs": 8000, "maxRequests": 4, "maxResponseBytes": 524288 },
+  "source_kind": "official_embed",
+  "rights_basis": "Официальные каналы правообладателей (channelId сверяется с официальным сайтом/пресс-релизом). Воспроизведение — встроенный IFrame-плеер YouTube по условиям YouTube API Services Terms / Developer Policies; реклама, токены и гео-ограничения остаются полностью внутри плеера YouTube и не обходятся.",
+  "terms_url": "https://developers.google.com/youtube/terms/developer-policies",
+  "region_allowlist": ["RU", "DE"],
+  "reviewed_at": "2026-12-22T10:30:00Z",
+  "reviewed_by": "KADR reviewing team (sources-review, ticket SR-0002)",
+  "takedown_url": "https://kadr.local/registry/takedown",
+  "evidence_urls": [
+    "https://developers.google.com/youtube/terms/api-services-terms-of-service",
+    "https://developers.google.com/youtube/terms/required-minimum-functionality"
+  ],
+  "comments": "Список каналов пуст до подтверждения channelId в task-57; поток не отдаётся наружу, только embed.official."
+}

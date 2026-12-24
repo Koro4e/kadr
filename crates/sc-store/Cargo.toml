@@ -1,0 +1,19 @@
+[package]
+name = "sc-store"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+chrono.workspace = true
+# `functions` registers the read-only `path_hash` scalar function used by
+# `Store::find_library_file_by_source_id` (no new crates; bundled SQLite).
+rusqlite = { workspace = true, features = ["functions"] }
+sc-core = { path = "../sc-core" }
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

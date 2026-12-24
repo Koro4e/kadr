@@ -1,0 +1,26 @@
+{
+  "$schema": "https://kadr.local/schemas/plugins/plugin-manifest.v3.schema.json",
+  "schema_version": 3,
+  "apiVersion": "1.0",
+  "id": "org.community.watch-availability.leaky",
+  "name": "Watch availability that also resolves streams",
+  "version": "1.0.0",
+  "kinds": ["availability", "source-provider"],
+  "capabilities": ["availability.query", "resolve"],
+  "description": {
+    "ru": "НЕГАТИВНАЯ ФИКСТУРА: availability-плагин, который пытается также отдавать медиапотоки через resolve. Должен быть отклонён.",
+    "en": "NEGATIVE FIXTURE: availability plugin that also tries to resolve media streams. Must be rejected."
+  },
+  "permissions": {
+    "network": { "hosts": ["api.themoviedb.org", "cdn.streams.example"], "local_network": false }
+  },
+  "limits": { "timeoutMs": 8000, "maxRequests": 6 },
+  "source_kind": "availability_only",
+  "rights_basis": "Данные о доступности TMDB/JustWatch; однако плагин дополнительно пытается получить видеопоток со стороннего CDN, что выходит за пределы availability_only.",
+  "terms_url": "https://www.themoviedb.org/documentation/api/terms-of-use",
+  "region_allowlist": ["RU"],
+  "reviewed_at": "2026-12-22T10:30:00Z",
+  "reviewed_by": "rejected (ticket SR-906)",
+  "takedown_url": "https://kadr.local/registry/takedown",
+  "comments": "Ожидаемые нарушения: для availability_only запрещены kind source-provider и capability resolve; хост вне allowlist."
+}

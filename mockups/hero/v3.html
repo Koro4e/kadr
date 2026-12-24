@@ -1,0 +1,548 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KADR — Дюна: Часть вторая</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,500;7..72,600&family=Onest:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #171310;
+      --panel: #1c1815;
+      --ink: #f4eee7;
+      --muted: #bfb6a9;
+      --soft: #8f877d;
+      --line: rgba(244, 238, 231, 0.12);
+      --line-strong: rgba(244, 238, 231, 0.24);
+      --copper: #c79a6a;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      font-family: "Onest", sans-serif;
+      background: #100d0b;
+      color: var(--ink);
+    }
+    img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    a, button {
+      font: inherit;
+      color: inherit;
+      background: none;
+      border: 0;
+      padding: 0;
+      margin: 0;
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    .frame {
+      min-height: 100svh;
+      display: grid;
+      grid-template-columns: 92px minmax(0, 1.05fr) minmax(0, 0.95fr);
+      background: var(--bg);
+    }
+
+    .rail {
+      border-right: 1px solid var(--line);
+      padding: 28px 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      min-width: 0;
+    }
+
+    .brand {
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.34em;
+      text-transform: uppercase;
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      color: #f1e8db;
+      padding: 8px 0;
+    }
+
+    .rail__middle {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+      color: var(--soft);
+      font-size: 11px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+    }
+
+    .rail__line {
+      width: 1px;
+      height: 96px;
+      background: linear-gradient(to bottom, transparent, rgba(244,238,231,0.35), transparent);
+    }
+
+    .rail__index {
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      white-space: nowrap;
+    }
+
+    .rail__city {
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      font-size: 11px;
+      letter-spacing: 0.16em;
+      color: #a8a096;
+      text-transform: uppercase;
+    }
+
+    .stage {
+      position: relative;
+      min-height: 100svh;
+      overflow: hidden;
+      background: #0e0c0a;
+      isolation: isolate;
+    }
+
+    .stage img.bg {
+      position: absolute;
+      inset: 0;
+      object-position: 58% 22%;
+      filter: saturate(0.58) brightness(0.56) contrast(1.04);
+      transform: scale(1.015);
+    }
+
+    .stage::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      background:
+        linear-gradient(180deg, rgba(16,13,11,0.26) 0%, rgba(16,13,11,0.04) 26%, rgba(16,13,11,0.22) 58%, rgba(16,13,11,0.84) 100%),
+        linear-gradient(90deg, rgba(16,13,11,0.54) 0%, rgba(16,13,11,0.06) 45%, rgba(16,13,11,0.18) 100%);
+    }
+
+    .stage::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      background: radial-gradient(ellipse at 64% 38%, rgba(199,154,106,0.18), transparent 36%);
+      pointer-events: none;
+    }
+
+    .stage__top,
+    .stage__bottom {
+      position: absolute;
+      left: 40px;
+      right: 40px;
+      z-index: 2;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 24px;
+    }
+
+    .stage__top { top: 34px; }
+    .stage__bottom { bottom: 34px; align-items: flex-end; }
+
+    .tag {
+      font-size: 12px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: #e3d8c8;
+    }
+
+    .tag--muted { color: rgba(244,238,231,0.72); }
+
+    .stage__title {
+      margin: 0;
+      font-family: "Literata", serif;
+      font-size: clamp(28px, 3.2vw, 54px);
+      line-height: 0.96;
+      font-weight: 500;
+      letter-spacing: -0.03em;
+      color: rgba(244,238,231,0.92);
+      text-align: right;
+    }
+    .stage__title span {
+      display: block;
+      color: rgba(244,238,231,0.62);
+      font-size: 0.62em;
+      margin-top: 10px;
+      letter-spacing: -0.01em;
+    }
+
+    .credit {
+      max-width: 320px;
+      font-size: 13px;
+      line-height: 1.75;
+      color: rgba(244,238,231,0.8);
+    }
+    .credit strong {
+      display: block;
+      margin-bottom: 8px;
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #d8c6a9;
+    }
+
+    .time {
+      text-align: right;
+      color: rgba(244,238,231,0.82);
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .time b {
+      display: block;
+      margin-top: 10px;
+      font-size: 34px;
+      line-height: 1;
+      font-weight: 500;
+      letter-spacing: -0.03em;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .panel {
+      min-height: 100svh;
+      padding: 44px 56px 40px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: linear-gradient(180deg, #1c1815 0%, #171411 100%);
+    }
+
+    .panel__top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 24px;
+      padding-bottom: 28px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .section-label {
+      font-size: 12px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: #d8ccb9;
+    }
+
+    .panel__nav {
+      display: flex;
+      gap: 22px;
+      font-size: 13px;
+      color: #b8afa3;
+    }
+    .panel__nav a:hover { color: var(--ink); }
+    .panel__nav a:focus-visible,
+    .btn:focus-visible,
+    .link-line:focus-visible {
+      outline: 2px solid var(--copper);
+      outline-offset: 4px;
+    }
+
+    .content {
+      padding: 48px 0 40px;
+      max-width: 640px;
+    }
+
+    .micro {
+      margin: 0 0 20px;
+      font-size: 12px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: #c9bfae;
+    }
+
+    h1 {
+      margin: 0;
+      font-family: "Literata", serif;
+      font-weight: 500;
+      font-size: clamp(48px, 4.8vw, 92px);
+      line-height: 0.92;
+      letter-spacing: -0.04em;
+      text-wrap: balance;
+    }
+    h1 span {
+      display: block;
+      margin-top: 10px;
+      color: #d8cbbb;
+      font-size: 0.62em;
+      letter-spacing: -0.02em;
+    }
+
+    .meta {
+      margin-top: 30px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 20px;
+      font-size: 14px;
+      color: #d2c8ba;
+    }
+    .meta span {
+      display: inline-flex;
+      align-items: center;
+      gap: 20px;
+    }
+    .meta span:not(:last-child)::after {
+      content: "";
+      width: 3px;
+      height: 3px;
+      border-radius: 50%;
+      background: rgba(244,238,231,0.28);
+      flex: 0 0 auto;
+    }
+    .meta .score { color: var(--copper); }
+
+    .lead {
+      margin: 30px 0 0;
+      max-width: 560px;
+      font-size: 17px;
+      line-height: 1.85;
+      color: #d5cdc1;
+    }
+
+    .actions {
+      margin-top: 38px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px 18px;
+    }
+
+    .btn {
+      min-height: 52px;
+      padding: 0 28px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: 500;
+      transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease, transform 180ms ease;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn:active { transform: translateY(0); }
+
+    .btn--primary {
+      background: #efe6d8;
+      color: #181512;
+      min-width: 166px;
+    }
+    .btn--primary:hover { background: #f7f1e8; }
+
+    .btn--ghost {
+      border: 1px solid var(--line-strong);
+      color: var(--ink);
+      min-width: 132px;
+    }
+    .btn--ghost:hover {
+      background: rgba(244,238,231,0.05);
+      border-color: rgba(244,238,231,0.42);
+    }
+
+    .link-line {
+      padding: 10px 0;
+      color: #d1c8bc;
+      border-bottom: 1px solid rgba(244,238,231,0.18);
+    }
+    .link-line:hover {
+      color: var(--ink);
+      border-bottom-color: rgba(244,238,231,0.52);
+    }
+
+    .panel__bottom {
+      padding-top: 24px;
+      border-top: 1px solid var(--line);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 28px;
+      align-items: end;
+    }
+
+    .note {
+      max-width: 420px;
+      font-size: 13px;
+      line-height: 1.8;
+      color: #bcb3a6;
+    }
+    .note strong {
+      display: block;
+      margin-bottom: 8px;
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #ddd3c4;
+    }
+
+    .poster {
+      width: 168px;
+    }
+    .poster__frame {
+      aspect-ratio: 2 / 3;
+      padding: 8px;
+      background: #12100e;
+      border: 1px solid rgba(244,238,231,0.12);
+    }
+    .poster__frame img {
+      filter: saturate(0.74) brightness(0.92) contrast(1.02);
+    }
+    .poster__label {
+      margin-top: 10px;
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #a9a095;
+    }
+
+    @media (max-width: 1280px) {
+      .frame {
+        grid-template-columns: 84px minmax(0, 1fr) minmax(0, 0.95fr);
+      }
+      .panel { padding: 36px 36px 32px; }
+      .stage__top, .stage__bottom { left: 28px; right: 28px; }
+    }
+
+    @media (max-width: 1040px) {
+      .frame {
+        grid-template-columns: 72px minmax(0, 1fr);
+        grid-template-areas:
+          "rail stage"
+          "rail panel";
+      }
+      .rail { grid-area: rail; min-height: 100%; }
+      .stage { grid-area: stage; min-height: 58svh; }
+      .panel {
+        grid-area: panel;
+        min-height: auto;
+        border-top: 1px solid var(--line);
+      }
+    }
+
+    @media (max-width: 720px) {
+      .frame {
+        grid-template-columns: 1fr;
+        grid-template-areas:
+          "stage"
+          "panel";
+      }
+      .rail {
+        display: none;
+      }
+      .stage { min-height: 62svh; }
+      .stage__top, .stage__bottom { left: 20px; right: 20px; }
+      .stage__top { top: 20px; }
+      .stage__bottom { bottom: 20px; }
+      .stage__title { font-size: 34px; }
+      .panel { padding: 28px 20px 28px; }
+      .panel__nav { display: none; }
+      .content { padding: 34px 0 28px; }
+      h1 { font-size: clamp(48px, 12.5vw, 78px); }
+      .lead { font-size: 16px; line-height: 1.78; }
+      .panel__bottom {
+        grid-template-columns: 1fr;
+        align-items: start;
+      }
+      .poster { width: min(180px, 48vw); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .btn { transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <main class="frame">
+    <aside class="rail" aria-label="KADR">
+      <div class="brand">KADR</div>
+      <div class="rail__middle">
+        <div class="rail__line" aria-hidden="true"></div>
+        <div class="rail__index">01 / фильм дня</div>
+        <div class="rail__line" aria-hidden="true"></div>
+      </div>
+      <div class="rail__city">Нижний Новгород</div>
+    </aside>
+
+    <section class="stage" aria-label="Кадр из фильма">
+      <img class="bg" src="https://image.tmdb.org/t/p/w1280/8b8R8l88Qje9dn9OE8PY05Nxl1X.jpg" alt="Кадр из фильма «Дюна: Часть вторая»">
+      <div class="stage__top">
+        <p class="tag">Большой экран</p>
+        <p class="stage__title">
+          Dune
+          <span>Part Two</span>
+        </p>
+      </div>
+      <div class="stage__bottom">
+        <p class="credit">
+          <strong>Режиссёр</strong>
+          Дени Вильнёв продолжает историю о песке, пророчестве и выборе, от которого нельзя отступить.
+        </p>
+        <p class="time">
+          Ближайший сеанс
+          <b>20:40</b>
+        </p>
+      </div>
+    </section>
+
+    <section class="panel" aria-label="Информация о фильме">
+      <div class="panel__top">
+        <p class="section-label">Выбор KADR</p>
+        <nav class="panel__nav" aria-label="Разделы">
+          <a href="#">Афиша</a>
+          <a href="#">Кинотека</a>
+          <a href="#">О зале</a>
+        </nav>
+      </div>
+
+      <div class="content">
+        <p class="micro">Фантастика, 2024</p>
+        <h1>
+          Дюна:
+          <span>Часть вторая</span>
+        </h1>
+
+        <div class="meta" aria-label="Краткие сведения">
+          <span>2 ч 46 мин</span>
+          <span class="score">8.6 по оценкам зрителей</span>
+          <span>Сеансы каждый вечер</span>
+        </div>
+
+        <p class="lead">Пол Атрейдес объединяется с фременами, чтобы вернуть утраченное и выдержать путь, который сам же и выбрал. Фильм, созданный для темноты зала, полного звука и внимания без спешки.</p>
+
+        <div class="actions">
+          <button class="btn btn--primary" type="button">Смотреть</button>
+          <button class="btn btn--ghost" type="button">В список</button>
+          <a class="link-line" href="#">Подробнее</a>
+        </div>
+      </div>
+
+      <div class="panel__bottom">
+        <div class="note">
+          <strong>KADR</strong>
+          Кинотеатр и кинотека в одном пространстве. Мы собираем афишу так, чтобы после титров хотелось не закрыть экран, а поговорить.
+        </div>
+        <div class="poster">
+          <div class="poster__frame">
+            <img src="https://image.tmdb.org/t/p/w780/czembW0Rk1Ke7lCJGahbOhdCuhV.jpg" alt="Постер фильма «Дюна: Часть вторая»">
+          </div>
+          <div class="poster__label">
+            <span>Постер</span>
+            <span>2024</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

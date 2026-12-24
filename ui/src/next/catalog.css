@@ -1,0 +1,1754 @@
+/* ==========================================================================
+   KADR · «Афиша и Зал» — catalog.css (owner: nx-catalog)
+   Каталог (#/films, #/series), «Моё» (#/mine/*), Поиск (#/search) и слоты на бумаге.
+   Слой идёт после tokens/base/topbar и перебивает старые тёмные слои
+   (wave23/catalog.css, redesign/gallery/index) по специфичности .nx-*.
+   Токены — только var(--n-*). Карточки (.pcard/.scard) одевает nx-cards.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   0. Поверхность: бумага, чернила, без тёмной подложки
+   -------------------------------------------------------------------------- */
+.browse-view.nx-browse,
+.mine-view.nx-mine,
+.search-view.nx-search {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  min-height: 0;
+  margin: 0;
+  background: transparent !important;
+  color: var(--n-ink) !important;
+  font-family: var(--n-sans);
+  font-size: var(--n-fs-body);
+  line-height: 1.55;
+  overflow-x: clip;
+  padding-top: clamp(40px, 4.4vw, 56px) !important;
+  padding-inline: var(--n-gutter) !important;
+  padding-bottom: clamp(48px, 5vw, 80px);
+}
+/* Внешние контейнеры, в которые App кладёт вьюху (на случай тёмных обёрток). */
+.main-pane:has(.nx-browse),
+.main-pane:has(.nx-mine),
+.main-pane:has(.nx-search) {
+  background: transparent !important;
+  color: var(--n-ink) !important;
+}
+.browse-view.nx-browse *,
+.mine-view.nx-mine *,
+.search-view.nx-search * { box-sizing: border-box; }
+
+/* --------------------------------------------------------------------------
+   1. Шапка-разворот: h1, кикер с сигнальной риской, лид, счётчик, hairline
+   -------------------------------------------------------------------------- */
+.nx-browse > .editorial-head,
+.nx-mine > .editorial-head {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 14px;
+  width: 100%;
+  margin: 0;
+  padding: 0 0 22px;
+  border-bottom: 1px solid var(--n-rule) !important;
+  color: var(--n-ink);
+}
+.nx-browse .editorial-head-main,
+.nx-mine .editorial-head-main {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 22px;
+  flex: none;
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+}
+.nx-browse .editorial-head-main::before,
+.nx-browse .editorial-head-main::after { content: none !important; display: none !important; }
+
+.nx-browse #browse-title,
+.nx-mine #mine-title,
+.nx-browse .editorial-title,
+.nx-mine .editorial-title {
+  margin: 0;
+  padding: 0;
+  color: var(--n-ink) !important;
+  font-family: var(--n-display) !important;
+  font-weight: 700;
+  font-size: clamp(38px, 4.8vw, 76px);
+  line-height: 0.96;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+/* Кикер каталога (если разметка его отдаёт) */
+.nx-browse :is(.editorial-kicker, .browse-kicker, .mine-kicker, .kcol-kicker),
+.nx-mine :is(.editorial-kicker, .browse-kicker, .mine-kicker),
+.nx-search :is(.editorial-kicker, .search-kicker) {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  color: var(--n-ink-soft) !important;
+  font-family: var(--n-mono) !important;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.nx-browse :is(.editorial-kicker, .browse-kicker, .mine-kicker, .kcol-kicker)::before,
+.nx-mine :is(.editorial-kicker, .browse-kicker, .mine-kicker)::before,
+.nx-search :is(.editorial-kicker, .search-kicker)::before {
+  content: "";
+  flex: none;
+  display: inline-block;
+  width: 2px;
+  height: 14px;
+  background: var(--n-signal);
+}
+/* «Каталог · Кинотека» над h1 — программная надпись вместо старого псевдонима на Prata/Manrope */
+.nx-browse .editorial-head-main::after { content: none; }
+.nx-browse .editorial-head-main { position: relative; }
+.nx-browse .editorial-head-main .editorial-title { position: relative; }
+
+.nx-browse .editorial-lead,
+.nx-mine .editorial-lead,
+.nx-browse .editorial-head .editorial-lead {
+  max-width: 640px;
+  margin: 0;
+  color: var(--n-ink-soft) !important;
+  font-family: var(--n-sans) !important;
+  font-size: clamp(17px, 0.4vw + 15.5px, 19px);
+  font-weight: 400;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+/* Счётчик-номер: число Unbounded 700, подпись моно */
+.nx-browse .editorial-count,
+.nx-mine .editorial-count,
+.nx-browse .editorial-stat,
+.nx-mine .editorial-stat {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  color: var(--n-signal);
+  font-family: var(--n-display);
+  font-weight: 700;
+  font-size: clamp(40px, 4.4vw, 72px);
+  line-height: 0.92;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.nx-browse .editorial-count::before,
+.nx-mine .editorial-count::before,
+.nx-browse .editorial-stat::before,
+.nx-mine .editorial-stat::before {
+  content: "В подборке";
+  align-self: flex-end;
+  padding-bottom: 0.4em;
+  color: var(--n-ink-soft);
+  font-family: var(--n-mono);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.nx-browse .editorial-count::after,
+.nx-mine .editorial-count::after,
+.nx-browse .editorial-stat::after,
+.nx-mine .editorial-stat::after { content: none; }
+.nx-browse .editorial-rule,
+.nx-mine .editorial-rule { border-bottom: 1px solid var(--n-rule); }
+
+/* --------------------------------------------------------------------------
+   2. Тулбар каталога и «ярлыковые» кнопки-фильтры
+   -------------------------------------------------------------------------- */
+.nx-browse .browse-toolbar,
+.nx-browse .browse-toolbar.browse-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px 14px;
+  width: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 20px 0;
+  border-bottom: 1px solid var(--n-rule);
+  background: transparent;
+  color: var(--n-ink);
+}
+
+.nx-browse .browse-toolbar .menu-select { position: relative; display: inline-flex; }
+.nx-browse .browse-toolbar .menu-select-btn,
+.nx-mine .browse-toolbar .menu-select-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  height: 44px;
+  padding: 0 14px 0 16px;
+  border: 1px solid var(--n-ink);
+  border-radius: var(--n-r-1);
+  background: transparent;
+  color: var(--n-ink);
+  font-family: var(--n-sans);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color var(--n-dur-fast) var(--n-ease-standard), background-color var(--n-dur-fast) var(--n-ease-standard),
+    color var(--n-dur-fast) var(--n-ease-standard);
+}
+.nx-browse .browse-toolbar .menu-select-btn:hover,
+.nx-browse .browse-toolbar .menu-select.is-open .menu-select-btn,
+.nx-browse .browse-toolbar .menu-select-btn[aria-expanded="true"] {
+  border-color: var(--n-signal);
+  background: transparent;
+  color: var(--n-ink);
+}
+.nx-browse .browse-toolbar .menu-select-key {
+  color: var(--n-ink-soft);
+  font-family: var(--n-mono);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.nx-browse .browse-toolbar .menu-select-val {
+  color: var(--n-ink);
+  font-family: var(--n-sans);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0;
+}
+.nx-browse .browse-toolbar .menu-select-btn svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  color: var(--n-ink);
+  transition: transform var(--n-dur-fast) var(--n-ease-standard), color var(--n-dur-fast) var(--n-ease-standard);
+}
+.nx-browse .browse-toolbar .menu-select-btn:hover svg,
+.nx-browse .browse-toolbar .menu-select.is-open .menu-select-btn svg { color: var(--n-signal); }
+.nx-browse .browse-toolbar .menu-select.is-open .menu-select-btn svg { transform: rotate(180deg); }
+
+/* Выпадающий список сортировки/жанра */
+.menu-select-list,
+.nx-browse .browse-toolbar .menu-select-list {
+  position: absolute;
+  z-index: 60;
+  top: calc(100% + 6px);
+  left: 0;
+  min-width: max(100%, 240px);
+  max-width: min(360px, calc(100vw - 2 * var(--n-gutter)));
+  max-height: min(420px, 60vh);
+  overflow-y: auto;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  border: 1px solid var(--n-rule-strong);
+  border-radius: var(--n-r-1);
+  background: var(--n-paper-hi);
+  color: var(--n-ink);
+  box-shadow: var(--n-shadow-ticket);
+  font-family: var(--n-sans);
+}
+.menu-select-opt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: var(--n-r-1);
+  color: var(--n-ink);
+  font-family: var(--n-sans);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.3;
+  cursor: pointer;
+  outline: none;
+}
+.menu-select-opt:hover,
+.menu-select-opt:focus,
+.menu-select-opt:focus-visible {
+  background: rgba(23, 20, 15, 0.06);
+  color: var(--n-ink);
+  outline: none;
+  box-shadow: none;
+}
+.menu-select-opt.is-active,
+.menu-select-opt[aria-selected="true"] {
+  position: relative;
+  padding-left: 24px;
+  font-weight: 600;
+  color: var(--n-ink);
+}
+.menu-select-opt.is-active::before,
+.menu-select-opt[aria-selected="true"]::before {
+  content: "";
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  margin-top: -3px;
+  border-radius: 50%;
+  background: var(--n-signal);
+}
+.menu-select-count,
+.menu-select-opt .menu-select-count {
+  flex: none;
+  color: var(--n-ink-soft);
+  font-family: var(--n-mono);
+  font-size: 12.5px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Ярлыки-фильтры (жанровая лента и любые чипы в каталоге) */
+.nx-browse .genre-band,
+.nx-mine .genre-band,
+.nx-search .genre-band,
+.nx-browse .browse-toolbar .genre-chip,
+.nx-mine .browse-toolbar .genre-chip,
+.nx-browse .browse-toolbar .browse-chip,
+.nx-mine .browse-toolbar .browse-chip,
+.nx-browse .browse-toolbar .toolbar-chip,
+.nx-mine .browse-toolbar .toolbar-chip,
+.nx-browse .filter-chip,
+.nx-mine .filter-chip,
+.nx-browse .browse-chip,
+.nx-mine .browse-chip,
+.nx-browse .genre-chip,
+.nx-mine .genre-chip,
+.nx-browse .chip,
+.nx-mine .chip,
+.nx-browse .genre-band > button,
+.nx-browse .genre-band > .genre-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  height: 44px;
+  min-width: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--n-rule-strong);
+  border-radius: var(--n-r-1);
+  background: transparent;
+  color: var(--n-ink);
+  font-family: var(--n-sans);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color var(--n-dur-fast) var(--n-ease-standard), background-color var(--n-dur-fast) var(--n-ease-standard),
+    color var(--n-dur-fast) var(--n-ease-standard);
+}
+.nx-browse .genre-band { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; background: transparent; border: 0; }
+
+.nx-browse .browse-toolbar .toolbar-chip:hover,
+.nx-mine .browse-toolbar .toolbar-chip:hover,
+.nx-browse .browse-toolbar .genre-chip:hover,
+.nx-mine .browse-toolbar .genre-chip:hover,
+.nx-browse .browse-toolbar .browse-chip:hover,
+.nx-mine .browse-toolbar .browse-chip:hover,
+.nx-browse .browse-toolbar .toolbar-chip:focus-visible,
+.nx-browse .filter-chip:hover,
+.nx-mine .filter-chip:hover,
+.nx-browse .browse-chip:hover,
+.nx-mine .browse-chip:hover,
+.nx-browse .genre-chip:hover,
+.nx-mine .genre-chip:hover,
+.nx-browse .chip:hover,
+.nx-mine .chip:hover,
+.nx-browse .genre-band > button:hover {
+  border-color: var(--n-signal);
+  background: transparent;
+  color: var(--n-ink);
+}
+.nx-browse .browse-toolbar .toolbar-chip i,
+.nx-browse .browse-toolbar .toolbar-chip svg {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 18px;
+  line-height: 1;
+}
+.nx-browse .browse-toolbar .toolbar-chip:hover i { color: var(--n-signal); background: transparent; }
+
+/* Активные состояния: чернила на бумаге, кремовый текст */
+.nx-browse :is(.genre-chip, .browse-chip, .filter-chip, .chip, .genre-band > button).is-active,
+.nx-mine :is(.genre-chip, .browse-chip, .filter-chip, .chip).is-active,
+.nx-browse :is(.genre-chip, .browse-chip, .filter-chip, .chip, .genre-band > button)[aria-pressed="true"],
+.nx-mine :is(.genre-chip, .browse-chip, .filter-chip, .chip)[aria-pressed="true"],
+.nx-browse .genre-chip[aria-selected="true"],
+.nx-browse .genre-chip[aria-current="true"],
+.nx-browse .browse-toolbar .toolbar-chip.is-active,
+.nx-browse .browse-toolbar .toolbar-chip[aria-pressed="true"] {
+  border-color: var(--n-ink);
+  background: var(--n-ink);
+  color: var(--n-paper-hi);
+}
+.nx-browse :is(.genre-chip, .browse-chip, .filter-chip, .chip).is-active:hover,
+.nx-browse :is(.genre-chip, .browse-chip, .filter-chip, .chip)[aria-pressed="true"]:hover {
+  border-color: var(--n-ink);
+  background: var(--n-ink);
+  color: var(--n-paper-hi);
+}
+.nx-browse :is(.genre-chip, .genre-band > button, .chip, .browse-chip) :is(.genre-count, .chip-count, .count),
+.nx-mine :is(.genre-chip, .chip, .browse-chip) :is(.genre-count, .chip-count, .count) {
+  color: inherit;
+  opacity: 0.72;
+  font-family: var(--n-mono);
+  font-size: 12.5px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.nx-browse .browse-toolbar .toolbar-result,
+.nx-mine .browse-toolbar .toolbar-result {
+  margin-left: auto;
+  padding: 0 0 0 8px;
+  color: var(--n-ink-soft);
+  font-family: var(--n-mono);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 0.06em;
+  text-transform: none;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* --------------------------------------------------------------------------
+   3. Сетка каталога: 6 / 5 / 4 / 3 / 2 колонок
+   -------------------------------------------------------------------------- */
+.nx-browse .browse-grid,
+.nx-mine .browse-grid,
+.nx-search .browse-grid,
+.nx-browse .browse-grid.browse-grid,
+.nx-mine .browse-grid.browse-grid,
+.nx-search .browse-grid.browse-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: clamp(16px, 1.6vw, 24px) clamp(12px, 1.2vw, 20px);
+  align-items: start;
+  width: 100%;
+  margin: 32px 0 0;
+  padding: 0;
+}
+.nx-browse .browse-grid { margin-bottom: 80px; }
+.nx-mine .browse-grid { margin-bottom: 8px; }
+.nx-search .browse-grid { margin-bottom: 0; }
+
+@media (max-width: 1180px) {
+  .nx-browse .browse-grid,
+  .nx-mine .browse-grid,
+  .nx-search .browse-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+@media (max-width: 980px) {
+  .nx-browse .browse-grid,
+  .nx-mine .browse-grid,
+  .nx-search .browse-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .nx-browse .mine-continue-grid,
+  .nx-mine .mine-continue-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 720px) {
+  .nx-browse .browse-grid,
+  .nx-mine .browse-grid,
+  .nx-search .browse-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .nx-browse .mine-continue-grid,
+  .nx-mine .mine-continue-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 480px) {
+  .nx-browse .browse-grid,
+  .nx-mine .browse-grid,
+  .nx-search .browse-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 12px; }
+  .nx-browse .mine-continue-grid,
+  .nx-mine .mine-continue-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 12px; }
+}
+
+/* Карточки в сетках: ширина ячейки, постер 2:3. Перебиваем gallery.css (`width:100% !important`). */
+.nx-browse .browse-grid > .pcard,
+.nx-mine .browse-grid > .pcard,
+.nx-search .browse-grid > .pcard,
+:is(.nx-browse, .nx-mine, .nx-search) .pcard.pcard {
+  width: 100% !important;
+  max-width: none;
+  min-width: 0;
+  margin: 0;
+}
+.nx-browse .pcard-art,
+.nx-mine .pcard-art,
+.nx-search .pcard-art {
+  aspect-ratio: 2 / 3;
+  width: 100%;
+}
+/* Скелетоны результата поиска/каталога */
+.nx-search .skel-card,
+.nx-browse .skel-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.nx-search .skel-art,
+.nx-browse .skel-art {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  border-radius: var(--n-r-1);
+  background: linear-gradient(100deg, var(--n-paper-lo) 20%, var(--n-paper-hi) 40%, var(--n-paper-lo) 60%);
+  background-size: 220% 100%;
+  animation: nx-skel-paper 1.4s linear infinite;
+}
+.nx-search .skel-line,
+.nx-browse .skel-line {
+  display: block;
+  height: 12px;
+  border-radius: var(--n-r-1);
+  background: var(--n-paper-lo);
+}
+.nx-search .skel-line.short,
+.nx-browse .skel-line.short { width: 55%; }
+@keyframes nx-skel-paper { from { background-position: 120% 0; } to { background-position: -120% 0; } }
+
+/* --------------------------------------------------------------------------
+   4. «Моё»: вкладки, «Продолжить», пустые состояния
+   -------------------------------------------------------------------------- */
+.nx-mine > .editorial-head { padding-bottom: 0; border-bottom: 0 !important; gap: 18px; }
+.nx-mine .mine-tabs,
+.mine-view.nx-mine .mine-tabs {
+  display: flex;
+  align-items: stretch;
+  gap: 28px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  border-bottom: 1px solid var(--n-rule);
+  scrollbar-width: none;
+}
+.nx-mine .mine-tabs::-webkit-scrollbar { display: none; }
+.nx-mine .mine-tab,
+.mine-view.nx-mine .mine-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+  height: 48px;
+  min-height: 48px;
+  padding: 0 2px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--n-ink-soft);
+  font-family: var(--n-sans);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color var(--n-dur-fast) var(--n-ease-standard);
+}
+.nx-mine .mine-tab:hover { color: var(--n-ink); }
+.nx-mine .mine-tab.is-active,
+.nx-mine .mine-tab[aria-selected="true"] { color: var(--n-ink); }
+.nx-mine .mine-tab.is-active::after,
+.nx-mine .mine-tab[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 0;
+  background: var(--n-signal);
+}
+.nx-mine .mine-count,
+.mine-view.nx-mine .mine-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  height: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--n-ink-soft);
+  font-family: var(--n-mono);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.nx-mine .mine-tab.is-active .mine-count,
+.nx-mine .mine-tab[aria-selected="true"] .mine-count {
+  color: var(--n-ink);
+  background: transparent;
+  border-color: transparent;
+}
+
+/* «Продолжить» — та же сетка, что каталог */
+.mine-view.nx-mine .mine-continue-grid,
+.nx-mine .mine-continue-grid.mine-continue-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: clamp(16px, 1.6vw, 24px) clamp(12px, 1.2vw, 20px);
+  align-items: start;
+  width: 100%;
+  margin: 32px 0 8px;
+  padding: 0;
+}
+.nx-mine .continue-item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  width: 100%;
+}
+.nx-mine .continue-item > .scard,
+.nx-mine .continue-item > .scard.scard { width: 100%; max-width: none; min-width: 0; }
+.nx-mine .continue-left,
+.mine-view.nx-mine .continue-left {
+  padding: 0 1px;
+  color: var(--n-ink-soft) !important;
+  font-family: var(--n-sans) !important;
+  font-size: 12.5px !important;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 0;
+}
+/* Кнопка-крестик «убрать из Продолжить»: тач 44x44 */
+.nx-mine .continue-remove,
+.mine-view.nx-mine .continue-remove {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--n-r-1);
+  background: transparent;
+  color: var(--n-paper-hi);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+.nx-mine .continue-remove::before,
+.mine-view.nx-mine .continue-remove::before {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  z-index: -1;
+  width: auto;
+  height: auto;
+  border: 1px solid rgba(244, 238, 227, 0.35);
+  border-radius: var(--n-r-1);
+  background: rgba(23, 20, 15, 0.82);
+  transition: background-color var(--n-dur-fast) var(--n-ease-standard), border-color var(--n-dur-fast) var(--n-ease-standard);
+}
+.nx-mine .continue-remove:hover::before,
+.nx-mine .continue-remove:focus-visible::before { background: var(--n-signal); border-color: var(--n-signal); }
+.nx-mine .continue-remove:hover { background: transparent; color: #fff; }
+
+/* Пустые состояния и ошибки — лист бумаги, не карточка на чёрном */
+.nx-browse .empty-panel,
+.nx-mine .empty-panel,
+.nx-search .empty-panel,
+.browse-view.nx-browse .empty-panel,
+.mine-view.nx-mine .empty-panel,
+.search-view.nx-search .empty-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  width: 100%;
+  max-width: none;
+  margin: 28px 0 0;
+  padding: clamp(32px, 3.4vw, 48px);
+  border: 1px solid var(--n-rule);
+  border-left: 1px solid var(--n-rule);
+  border-radius: var(--n-r-1);
+  background: var(--n-paper-hi);
+  color: var(--n-ink);
+  box-shadow: none;
+}
+.nx-browse .empty-panel::before,
+.nx-mine .empty-panel::before,
+.nx-search .empty-panel::before { content: none !important; display: none !important; }
+.nx-browse .empty-panel h2,
+.nx-mine .empty-panel h2,
+.nx-search .empty-panel h2,
+.browse-view.nx-browse .empty-panel h2,
+.mine-view.nx-mine .empty-panel h2,
+.search-view.nx-search .empty-panel h2 {
+  position: static;
+  margin: 0;
+  padding: 0;
+  max-width: 620px;
+  color: var(--n-ink) !important;
+  font-family: var(--n-display) !important;
+  font-weight: 600;
+  font-size: clamp(22px, 1.4vw + 14px, 28px);
+  line-height: 1.14;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.nx-browse .empty-panel h2::before,
+.nx-mine .empty-panel h2::before,
+.nx-search .empty-panel h2::before,
+.nx-browse .empty-panel h2::after,
+.nx-mine .empty-panel h2::after,
+.nx-search .empty-panel h2::after { content: none !important; display: none !important; }
+.nx-browse .empty-panel p,
+.nx-mine .empty-panel p,
+.nx-search .empty-panel p,
+.browse-view.nx-browse .empty-panel p,
+.mine-view.nx-mine .empty-panel p,
+.search-view.nx-search .empty-panel p {
+  max-width: 560px;
+  margin: 0;
+  color: var(--n-ink-soft) !important;
+  font-family: var(--n-sans) !important;
+  font-size: 15.5px;
+  font-weight: 400;
+  line-height: 1.55;
+  letter-spacing: 0;
+}
+.nx-browse .empty-panel .btn,
+.nx-mine .empty-panel .btn,
+.nx-search .empty-panel .btn,
+.nx-browse .empty-panel .btn.btn-primary,
+.nx-mine .empty-panel .btn.btn-primary,
+.nx-search .empty-panel .btn.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 48px;
+  height: 48px;
+  margin-top: 8px;
+  padding: 0 24px;
+  border: 1px solid var(--n-ink);
+  border-radius: var(--n-r-1);
+  background: var(--n-ink);
+  color: var(--n-paper-hi);
+  font-family: var(--n-sans);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.005em;
+  cursor: pointer;
+  transform: none;
+  transition: background-color var(--n-dur-fast) var(--n-ease-standard), border-color var(--n-dur-fast) var(--n-ease-standard),
+    color var(--n-dur-fast) var(--n-ease-standard);
+}
+.nx-browse .empty-panel .btn:hover,
+.nx-mine .empty-panel .btn:hover,
+.nx-search .empty-panel .btn:hover,
+.nx-browse .empty-panel .btn.btn-primary:hover,
+.nx-mine .empty-panel .btn.btn-primary:hover,
+.nx-search .empty-panel .btn.btn-primary:hover {
+  border-color: var(--n-signal);
+  background: var(--n-signal);
+  color: #fff;
+  transform: translateY(-1px);
+}
+.nx-browse .empty-panel .btn:active,
+.nx-mine .empty-panel .btn:active,
+.nx-search .empty-panel .btn:active { transform: translateY(1px); }
+.nx-browse .empty-panel .btn svg,
+.nx-mine .empty-panel .btn svg { flex: none; }
+.nx-search .empty-panel.empty-search { margin-top: 18px; }
+
+/* --------------------------------------------------------------------------
+   5. Поиск: крупное поле, стартовый экран, результаты, подсказки
+   -------------------------------------------------------------------------- */
+.search-view.nx-search {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  padding-top: clamp(40px, 4.6vw, 64px) !important;
+}
+.search-view.nx-search .search-field,
+.search-view.nx-search .search-bar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  min-height: 0;
+  margin: 0;
+  padding: 14px 0;
+  border: 0;
+  border-bottom: 2px solid var(--n-ink);
+  border-radius: 0;
+  background: transparent;
+  color: var(--n-ink);
+  box-shadow: none;
+  transition: border-color var(--n-dur-fast) var(--n-ease-standard);
+}
+.search-view.nx-search .search-field:hover { border-color: var(--n-ink); background: transparent; }
+.search-view.nx-search .search-field:focus-within,
+.search-view.nx-search .search-bar:focus-within {
+  border-color: var(--n-signal);
+  background: transparent;
+  box-shadow: none;
+}
+.search-view.nx-search .search-field > svg,
+.search-view.nx-search .search-bar > svg {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  color: var(--n-ink-soft);
+  stroke-width: 1.6;
+}
+.search-view.nx-search .search-field:focus-within > svg { color: var(--n-signal); }
+.search-view.nx-search .search-field input,
+.search-view.nx-search .search-field input#query,
+.search-view.nx-search .search-bar input {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+  height: auto;
+  min-height: 52px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--n-ink);
+  caret-color: var(--n-signal);
+  font-family: var(--n-sans);
+  font-size: clamp(24px, 2.6vw, 38px);
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  appearance: none;
+  -webkit-appearance: none;
+}
+.search-view.nx-search .search-field input::-webkit-search-cancel-button,
+.search-view.nx-search .search-field input::-webkit-search-decoration { display: none; -webkit-appearance: none; }
+.search-view.nx-search .search-field input::placeholder {
+  color: var(--n-ink-faint);
+  font-family: var(--n-sans);
+  font-size: inherit;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  opacity: 1;
+}
+.search-view.nx-search .search-clear {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--n-r-1);
+  background: transparent;
+  color: var(--n-ink-soft);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+.search-view.nx-search .search-clear:hover {
+  color: var(--n-ink);
+  background: rgba(23, 20, 15, 0.06);
+  border-color: var(--n-rule);
+}
+
+/* Подсказки под полем (это off-canvas-absolut, старые правила в wave23 держали его сверху) */
+.search-view.nx-search .search-suggest {
+  position: relative;
+  left: auto;
+  top: auto;
+  z-index: 40;
+  width: 100%;
+  max-width: 760px;
+  max-height: min(420px, 52vh);
+  overflow-y: auto;
+  margin: 10px 0 0;
+  padding: 6px;
+  list-style: none;
+  border: 1px solid var(--n-rule-strong);
+  border-radius: var(--n-r-1);
+  background: var(--n-paper-hi);
+  box-shadow: var(--n-shadow-ticket);
+}
+.search-view.nx-search .search-suggest-row {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  min-height: 44px;
+  padding: 11px 14px;
+  border-radius: var(--n-r-1);
+  color: var(--n-ink);
+  cursor: pointer;
+}
+.search-view.nx-search .search-suggest-row:hover,
+.search-view.nx-search .search-suggest-row.is-active {
+  background: rgba(23, 20, 15, 0.06);
+  color: var(--n-ink);
+  box-shadow: inset 2px 0 0 var(--n-signal);
+}
+.search-view.nx-search .search-suggest-title {
+  flex: 0 1 auto;
+  min-width: 0;
+  color: var(--n-ink);
+  font-family: var(--n-sans);
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.35;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.search-view.nx-search .search-suggest-meta {
+  flex: 0 1 auto;
+  min-width: 0;
+  color: var(--n-ink-soft);
+  font-family: var(--n-mono);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.35;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Статус/счётчик результата: «Найдено · N» — заголовок раздела результатов */
+.search-view.nx-search .search-meta {
+  max-width: none;
+  min-height: 0;
+  margin: 18px 0 0;
+  color: var(--n-ink-soft);
+  font-family: var(--n-sans);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  font-variant-numeric: tabular-nums;
+}
+.search-view.nx-search .search-meta:empty { display: none; margin: 0; }
+.search-view.nx-search .search-meta:not(:empty) {
+  color: var(--n-ink);
+  font-family: var(--n-display);
+  font-size: clamp(20px, 0.5vw + 18px, 24px);
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+/* Стартовый экран: приглашение, подсказка, сетка-пример */
+.search-view.nx-search .search-start { display: flex; flex-direction: column; margin: 0; width: 100%; }
+.search-view.nx-search .search-start-hint {
+  max-width: 640px;
+  margin: 22px 0 0;
+  color: var(--n-ink-soft);
+  font-family: var(--n-sans);
+  font-size: 15.5px;
+  font-weight: 400;
+  line-height: 1.55;
+  letter-spacing: 0;
+}
+.search-view.nx-search .search-start .browse-grid { margin-top: 22px; }
+.search-view.nx-search .rail { display: none; }
+/* Известные ширины карточек поиска: не шире 196px, даже если что-то старое тянет на 100% */
+.search-view.nx-search .pcard { max-width: none; }
+.search-view.nx-search .browse-grid > .pcard { max-width: none !important; }
+
+/* История запросов */
+.search-view.nx-search .search-history { max-width: 1040px; margin: 22px 0 0; }
+.search-view.nx-search .search-history-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; }
+.search-view.nx-search .search-history-title,
+.search-view.nx-search .search-history-title.search-history-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  color: var(--n-ink-soft);
+  font-family: var(--n-mono);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.search-view.nx-search .search-history-title::before {
+  content: "";
+  display: inline-block;
+  width: 2px;
+  height: 14px;
+  background: var(--n-signal);
+}
+.search-view.nx-search .search-history-clear,
+.search-view.nx-search .search-history-clear.search-history-clear {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 12px;
+  margin-right: -12px;
+  border: 0;
+  border-radius: var(--n-r-1);
+  background: transparent;
+  color: var(--n-ink-soft);
+  font-family: var(--n-sans);
+  font-size: 13px;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: 0;
+  cursor: pointer;
+}
+.search-view.nx-search .search-history-clear:hover { color: var(--n-ink); background: rgba(23, 20, 15, 0.06); }
+.search-view.nx-search .search-history-list { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; padding: 0; list-style: none; }
+.search-view.nx-search .search-history-chip,
+.search-view.nx-search .search-history-chip.search-history-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 0 16px 0 13px;
+  border: 1px solid var(--n-rule-strong);
+  border-radius: var(--n-r-1);
+  background: transparent;
+  color: var(--n-ink);
+  font-family: var(--n-sans);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  transition: border-color var(--n-dur-fast) var(--n-ease-standard), color var(--n-dur-fast) var(--n-ease-standard);
+}
+.search-view.nx-search .search-history-chip svg { flex: none; color: var(--n-ink-soft); }
+.search-view.nx-search .search-history-chip:hover { border-color: var(--n-signal); background: transparent; color: var(--n-ink); }
+
+/* Похожие варианты при нуле результатов */
+.search-view.nx-search .search-alternatives { max-width: 1040px; margin: 30px 0 0; }
+.search-view.nx-search .search-alternatives-head { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+.search-view.nx-search .search-alternatives-kicker,
+.search-view.nx-search .search-alternatives-kicker.search-alternatives-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--n-ink-soft) !important;
+  font-family: var(--n-mono);
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.search-view.nx-search .search-alternatives-kicker::before { content: ""; display: inline-block; width: 2px; height: 14px; background: var(--n-signal); }
+.search-view.nx-search .search-alternatives-title,
+.search-view.nx-search .search-alternatives-title.search-alternatives-title {
+  margin: 0;
+  color: var(--n-ink);
+  font-family: var(--n-display);
+  font-size: clamp(22px, 1.2vw + 16px, 28px);
+  font-weight: 600;
+  line-height: 1.14;
+  letter-spacing: -0.02em;
+}
+.search-view.nx-search .search-alternatives-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.search-view.nx-search .search-alt,
+.search-view.nx-search .search-alt.search-alt {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-width: 0;
+  min-height: 104px;
+  padding: 12px 14px 12px 12px;
+  border: 1px solid var(--n-rule);
+  border-radius: var(--n-r-1);
+  background: var(--n-paper-hi);
+  color: var(--n-ink);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--n-dur-fast) var(--n-ease-standard), transform var(--n-dur-fast) var(--n-ease-out);
+}
+.search-view.nx-search .search-alt:hover { border-color: var(--n-signal); background: var(--n-paper-hi); transform: translateY(-2px); }
+.search-view.nx-search .search-alt-poster { flex: none; width: 54px; height: 78px; border-radius: var(--n-r-1); overflow: hidden; background: var(--n-paper-lo); }
+.search-view.nx-search .search-alt-poster img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.search-view.nx-search .search-alt-fallback {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  color: var(--n-ink);
+  font-family: var(--n-display);
+  font-size: 24px;
+  font-weight: 700;
+  background: var(--n-paper-lo);
+}
+.search-view.nx-search .search-alt-copy { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; }
+.search-view.nx-search .search-alt-name {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  color: var(--n-ink);
+  font-family: var(--n-sans);
+  font-size: 15.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0;
+}
+.search-view.nx-search .search-alt-meta { color: var(--n-ink-soft); font-family: var(--n-sans); font-size: 13px; font-weight: 500; line-height: 1.35; }
+.search-view.nx-search .search-alt-reason { color: var(--n-ink-soft); font-family: var(--n-sans); font-size: 12.5px; line-height: 1.4; }
+@media (max-width: 720px) {
+  .search-view.nx-search .search-alternatives-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* --------------------------------------------------------------------------
+   6. Слоты на бумаге: только контейнеры, компоненты не переоформляем.
+      Перебиваем белый/кремовый текст и тёмные подложки старых слоёв.
+   -------------------------------------------------------------------------- */
+.nx-browse .page-discovery,
+.nx-browse .page-discovery.page-discovery {
+  margin-top: clamp(40px, 4vw, 64px);
+  padding-top: clamp(24px, 2.4vw, 36px);
+  border-top: 1px solid var(--n-rule);
+  color: var(--n-ink);
+}
+.nx-browse .page-discovery .rail-head { margin-bottom: 0; }
+.nx-browse .page-discovery :is(.rail-title, .kcol-title),
+.nx-mine :is(.kcol-title, .kcol-detail-title, .kcol-empty-title, .kcol-name, .kcol-desc, .kcol-lead, .kcol-empty-text) {
+  color: var(--n-ink) !important;
+  font-family: var(--n-display);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.nx-browse .page-discovery :is(.rail-note, .rail-why),
+.nx-mine :is(.kcol-lead, .kcol-desc, .kcol-empty-text, .kcol-status, .wl-shelf-lead, .wl-kicker, .wl-empty) {
+  color: var(--n-ink-soft) !important;
+  font-family: var(--n-sans);
+}
+.nx-browse .page-discovery .rail-kicker,
+.nx-mine :is(.kcol-kicker, .kcol-status, .wl-kicker, .wl-shelf-count),
+.nx-mine .cal-kicker {
+  color: var(--n-ink-soft) !important;
+  font-family: var(--n-mono) !important;
+  font-size: 12.5px !important;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+/* Коллекции и случайный фильм на бумаге: те же ярлыки 44px, чернила вместо кремового */
+.nx-browse .kcol-section,
+.nx-mine .kcol-section,
+.nx-browse .kcol-section.kcol-section,
+.nx-mine .kcol-section.kcol-section {
+  margin-top: clamp(32px, 3vw, 48px);
+  border: 1px solid var(--n-rule);
+  border-radius: var(--n-r-1);
+  background: var(--n-paper-hi);
+  color: var(--n-ink);
+  box-shadow: none;
+}
+.nx-browse :is(.kcol-btn, .kcol-new, .kcol-new-inline, .kcol-chip, .kcol-btn.is-primary, .kcol-btn.is-solid),
+.nx-mine :is(.kcol-btn, .kcol-new, .kcol-new-inline, .kcol-chip, .kcol-btn.is-primary, .kcol-btn.is-solid),
+.nx-browse :is(.mood-btn, .kcol-random-row .mood-btn, .kcol-random-row button.mood-btn),
+.nx-mine :is(.mood-btn, .kcol-random-row .mood-btn, .kcol-random-row button.mood-btn) {
+  min-height: 44px;
+  height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--n-rule-strong);
+  border-radius: var(--n-r-1);
+  background: transparent;
+  color: var(--n-ink) !important;
+  font-family: var(--n-sans);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+  box-shadow: none;
+}
+.nx-browse :is(.kcol-btn, .kcol-new, .kcol-new-inline, .kcol-chip):hover,
+.nx-mine :is(.kcol-btn, .kcol-new, .kcol-new-inline, .kcol-chip):hover,
+.nx-browse :is(.mood-btn, .kcol-random-row .mood-btn),
+.nx-mine :is(.mood-btn, .kcol-random-row .mood-btn):hover {
+  border-color: var(--n-signal);
+  background: transparent;
+  color: var(--n-ink) !important;
+}
+.nx-browse :is(.mood-btn, .kcol-random-row .mood-btn) svg,
+.nx-mine :is(.mood-btn, .kcol-random-row .mood-btn) svg { color: var(--n-ink-soft); }
+.nx-browse :is(.kcol-btn, .kcol-new, .kcol-chip, .mood-btn).is-primary,
+.nx-mine :is(.kcol-btn.kcol-new, .kcol-btn.kcol-new-inline) {
+  border-color: var(--n-ink);
+  background: var(--n-ink);
+  color: var(--n-paper-hi) !important;
+}
+.nx-browse :is(.kcol-btn, .kcol-new, .kcol-chip, .mood-btn).is-primary:hover,
+.nx-mine :is(.kcol-btn.kcol-new, .kcol-btn.kcol-new-inline):hover {
+  border-color: var(--n-signal);
+  background: var(--n-signal);
+  color: #fff !important;
+}
+.nx-browse :is(.kcol-input, .kcol-pop, .kcol-tags-row, .kcol-status, .kcol-empty, .kcol-detail, .kcol-pop-list, .kcol-pop-wrap),
+.nx-mine :is(.kcol-input, .kcol-pop, .kcol-tags-row, .kcol-status, .kcol-empty, .kcol-detail, .kcol-pop-list, .kcol-pop-wrap) {
+  border-color: var(--n-rule);
+  background: var(--n-paper-hi);
+  color: var(--n-ink);
+  font-family: var(--n-sans);
+}
+.nx-browse .kcol-input,
+.nx-mine .kcol-input {
+  min-height: 44px;
+  border: 1px solid var(--n-rule-strong);
+  border-radius: var(--n-r-1);
+  background: var(--n-paper);
+  color: var(--n-ink);
+  font-family: var(--n-sans);
+  font-size: 14px;
+}
+.nx-browse .kcol-input::placeholder,
+.nx-mine .kcol-input::placeholder { color: var(--n-ink-faint); }
+.nx-browse :is(.kcol-empty, .kcol-item-empty, .kcol-count-empty),
+.nx-mine :is(.kcol-empty, .kcol-item-empty, .kcol-count-empty) {
+  border-color: var(--n-rule);
+  background: var(--n-paper);
+  color: var(--n-ink-soft);
+}
+.nx-browse :is(.kcol-empty-title, .kcol-empty-mark, .kcol-tag-msg),
+.nx-mine :is(.kcol-tag-msg, .kcol-status, .kcol-count, .kcol-check-count, .kcol-new-inline) { color: var(--n-ink-soft); }
+.nx-browse :is(.kcol-count, .kcol-check-count, .kcol-tag-msg),
+.nx-mine :is(.kcol-count, .kcol-check-count, .kcol-count-empty) { font-family: var(--n-mono); font-size: 12.5px; }
+.nx-browse :is(.kcol-card, .kcol-face, .kcol-detail),
+.nx-mine :is(.kcol-card, .kcol-face, .kcol-detail) {
+  border-color: var(--n-rule);
+  border-radius: var(--n-r-1);
+  background: var(--n-paper);
+  color: var(--n-ink);
+  box-shadow: var(--n-shadow-ticket);
+}
+
+/* Полка «Смотреть позже» (watchlist) внутри «Моего» — контейнер на бумаге */
+.nx-mine .watchlist-shelf,
+.nx-mine .wl-shelf,
+.nx-mine .wl-block,
+.nx-mine :is(.wl-shelf, .wl-block, .wl-empty) {
+  color: var(--n-ink);
+  border-color: var(--n-rule);
+  background: transparent;
+}
+.nx-mine :is(.wl-shelf-lead, .wl-kicker, .wl-link, .wl-status, .wl-tmdb-note, .wl-rating-hint, .wl-private, .wl-card-meta, .wl-card-genre, .wl-empty) { color: var(--n-ink-soft) !important; }
+.nx-mine :is(.wl-card, .wl-empty, .wl-toggle, .wl-chip, .wl-link) {
+  border-color: var(--n-rule);
+  border-radius: var(--n-r-1);
+  background: var(--n-paper-hi);
+  color: var(--n-ink);
+  font-family: var(--n-sans);
+}
+.nx-mine .wl-card-title, .nx-mine .wl-block-title { color: var(--n-ink); font-family: var(--n-sans); font-weight: 600; }
+.nx-mine :is(.wl-link, .wl-toggle, .wl-chip, .wl-card-open, .wl-card-remove) { min-height: 44px; }
+.nx-mine .wl-link:hover, .nx-mine .wl-toggle:hover, .nx-mine .wl-chip:hover { border-color: var(--n-signal); color: var(--n-ink); }
+
+/* «Расписание» (calendar) внутри «Продолжить» — контейнер на бумаге, компонент не переоформляем */
+.mine-view.nx-mine .cal {
+  margin: 28px 0 6px;
+  padding: clamp(18px, 1.9vw, 28px) clamp(16px, 2vw, 30px);
+  border: 1px solid var(--n-rule);
+  border-radius: var(--n-r-1);
+  background: var(--n-paper-hi);
+  color: var(--n-ink);
+  box-shadow: none;
+  font-family: var(--n-sans);
+}
+.mine-view.nx-mine .cal :is(h2, h3, h4, .cal-title, .cal-name, .cal-date, .cal-note-when, .cal-ep-name, .cal-group-head h3, .cal-empty h3) {
+  color: var(--n-ink) !important;
+  font-family: var(--n-display);
+  letter-spacing: -0.02em;
+}
+.mine-view.nx-mine .cal :is(p, .cal-lead, .cal-disclaimer, .cal-foot, .cal-empty p, .cal-note-detail) { color: var(--n-ink-soft) !important; font-family: var(--n-sans); }
+.mine-view.nx-mine .cal :is(.cal-kicker, .cal-foot, .cal-disclaimer, .cal-ep-code, .cal-date-pick, .cal-group-count, .cal-tag, .cal-ep-name) { font-family: var(--n-mono); font-size: 12.5px; }
+.mine-view.nx-mine .cal :is(.cal-lead, .cal-disclaimer, .cal-foot, .cal-empty p, .cal-empty h3) { font-size: 12.5px !important; }
+.mine-view.nx-mine .cal .cal-remind-toggle,
+.mine-view.nx-mine .cal .cal-card,
+.mine-view.nx-mine .cal .cal-date-pick input {
+  border-color: var(--n-rule-strong);
+  border-radius: var(--n-r-1);
+  background: var(--n-paper);
+  color: var(--n-ink);
+}
+.mine-view.nx-mine .cal .cal-remind-toggle:hover,
+.mine-view.nx-mine .cal .cal-card:hover { border-color: var(--n-signal); background: var(--n-paper); }
+.mine-view.nx-mine .cal .cal-empty { border-color: var(--n-rule-strong); border-radius: var(--n-r-1); background: var(--n-paper); }
+.mine-view.nx-mine .cal .cal-card { box-shadow: none; }
+
+/* Футер каталога/«Моего»: подпись проекта на бумаге, не белым */
+.nx-browse > .home-foot,
+.nx-mine > .home-foot {
+  margin-top: clamp(40px, 4.4vw, 64px);
+  padding-top: 20px;
+  border-top: 1px solid var(--n-rule);
+  color: var(--n-ink-soft);
+}
+.nx-browse .home-foot-brand p,
+.nx-mine .home-foot-brand p,
+.nx-browse .home-foot-brand p.home-foot-brand p { color: var(--n-ink-soft) !important; font-family: var(--n-sans); }
+.nx-browse .home-foot-mark,
+.nx-mine .home-foot-mark { color: var(--n-ink) !important; font-family: var(--n-display); }
+.nx-browse .home-foot-mark span,
+.nx-mine .home-foot-mark span { color: var(--n-signal) !important; }
+.nx-browse .tmdb-credit,
+.nx-mine .tmdb-credit { color: var(--n-ink-soft); }
+.nx-browse :is(.tmdb-credit-mark, .tmdb-credit, .tmdb-credit a, .tmdb-credit *),
+.nx-mine :is(.tmdb-credit-mark, .tmdb-credit, .tmdb-credit a, .tmdb-credit *) {
+  min-height: 0;
+  color: var(--n-ink-soft) !important;
+  font-family: var(--n-sans);
+  font-size: 12.5px !important;
+  line-height: 1.45;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.nx-browse .tmdb-credit-mark,
+.nx-mine .tmdb-credit-mark { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; }
+
+/* --------------------------------------------------------------------------
+   7. Карточки: пол 12.5px и контраст чернил — страховка поверх старого
+      catalog.css (gallery/wave23). nx-cards может переодевать карточки,
+      но эти правила закрывают старое «12px серым на чёрном».
+   -------------------------------------------------------------------------- */
+:is(.nx-browse, .nx-mine, .nx-search) .pcard { color: var(--n-ink); }
+:is(.nx-browse, .nx-mine, .nx-search) .pcard-title,
+:is(.nx-browse, .nx-mine, .nx-search) .pcard:hover .pcard-title,
+:is(.nx-browse, .nx-mine, .nx-search) .pcard:focus-visible .pcard-title {
+  color: var(--n-ink) !important;
+  font-family: var(--n-sans);
+  font-size: 15.5px;
+  font-weight: 600;
+  line-height: 1.32;
+  letter-spacing: -0.005em;
+}
+:is(.nx-browse, .nx-mine, .nx-search) .pcard-meta {
+  color: var(--n-ink-soft) !important;
+  font-family: var(--n-sans);
+  font-size: 12.5px !important;
+  font-weight: 500;
+  line-height: 1.45;
+}
+:is(.nx-browse, .nx-mine, .nx-search) .pcard-meta-text {
+  color: var(--n-ink-soft) !important;
+  font-family: var(--n-sans);
+  font-size: 12.5px !important;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+:is(.nx-browse, .nx-mine, .nx-search) :is(.pcard-rate, .pcard-src, .pcard-progress-text, .pcard-fresh, .pcard-rank) {
+  color: var(--n-ink-soft) !important;
+  font-family: var(--n-mono);
+  font-size: 12.5px !important;
+  font-weight: 500;
+  line-height: 1.35;
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+:is(.nx-browse, .nx-mine, .nx-search) .pcard-rate { color: var(--n-ink) !important; }
+:is(.nx-browse, .nx-mine, .nx-search) .pcard-art .pcard-fresh { color: var(--n-paper-hi) !important; background: var(--n-signal); }
+:is(.nx-browse, .nx-mine, .nx-search) .pcard-rank { color: var(--n-paper-hi) !important; font-family: var(--n-display); font-size: 22px !important; font-weight: 700; }
+:is(.nx-mine) .scard { color: var(--n-ink); }
+:is(.nx-mine) .scard-info b,
+:is(.nx-mine) .scard-info strong,
+:is(.nx-mine) .scard-title,
+:is(.nx-mine) .scard:hover .scard-info b {
+  color: var(--n-ink) !important;
+  font-family: var(--n-sans) !important;
+  font-size: 15.5px !important;
+  font-weight: 600;
+  line-height: 1.32;
+  letter-spacing: -0.005em;
+}
+:is(.nx-mine) :is(.scard-meta, .scard-info span, .scard-remaining, .scard-percent, .scard-episode, .scard-fresh) {
+  color: var(--n-ink-soft) !important;
+  font-family: var(--n-mono) !important;
+  font-size: 12.5px !important;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  text-transform: none;
+}
+:is(.nx-mine) .scard-art .scard-remaining,
+:is(.nx-mine) .scard-art .scard-fresh { color: var(--n-paper-hi) !important; background: rgba(23, 20, 15, 0.82); }
+
+/* --------------------------------------------------------------------------
+   8. Адаптив: шапка, тулбар, табы
+   -------------------------------------------------------------------------- */
+@media (max-width: 720px) {
+  .nx-browse .browse-toolbar,
+  .nx-browse .browse-toolbar.browse-toolbar { gap: 10px 10px; padding: 16px 0; }
+  .nx-browse .browse-toolbar .menu-select-btn { padding: 0 12px 0 14px; gap: 8px; }
+  .nx-browse .browse-toolbar .toolbar-result { flex-basis: 100%; margin-left: 0; padding-left: 0; }
+  .nx-mine .mine-tabs, .mine-view.nx-mine .mine-tabs { gap: 22px; }
+  .nx-mine .mine-tab, .mine-view.nx-mine .mine-tab { font-size: 14.5px; }
+  .nx-browse .editorial-count, .nx-mine .editorial-count { font-size: 44px; }
+  .nx-browse .editorial-count::before, .nx-mine .editorial-count::before { font-size: 12.5px; }
+  .nx-browse .empty-panel, .nx-mine .empty-panel, .nx-search .empty-panel { padding: 28px 20px; }
+  .search-view.nx-search .search-field { gap: 12px; }
+  .search-view.nx-search .browse-grid { margin-top: 20px; }
+}
+@media (max-width: 390px) {
+  .nx-browse .browse-toolbar .menu-select-btn { max-width: 100%; }
+  .nx-browse .browse-toolbar .menu-select-val { overflow: hidden; text-overflow: ellipsis; }
+  .nx-mine .mine-tabs, .mine-view.nx-mine .mine-tabs { gap: 18px; }
+}
+
+/* --------------------------------------------------------------------------
+   9. Motion: уважение к reduced-motion
+   -------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  .nx-browse *, .nx-mine *, .nx-search *,
+  .nx-browse *::before, .nx-browse *::after,
+  .nx-mine *::before, .nx-mine *::after,
+  .nx-search *::before, .nx-search *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
+}
+html.kadr-reduced-motion .nx-browse *,
+html.kadr-reduced-motion .nx-mine *,
+html.kadr-reduced-motion .nx-search * { animation: none !important; transition: none !important; }
+
+/* --------------------------------------------------------------------------
+   10. Упрочнение (hardening): старые слои (collections.css / wave23) держат
+       тёмные кнопки и кремовый текст через более длинные цепочки — бьём !important.
+   -------------------------------------------------------------------------- */
+.nx-browse .kcol-section :is(.kcol-title, .kcol-detail-title),
+.nx-mine .kcol-section :is(.kcol-title, .kcol-detail-title) {
+  color: var(--n-ink) !important;
+  font-family: var(--n-display) !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.02em;
+}
+.nx-browse .kcol-section :is(.kcol-lead, .kcol-desc, .kcol-kicker, .kcol-status, .kcol-empty-text, .kcol-tags-label, .kcol-pop-hint, .kcol-new-inline, .kcol-count, .kcol-count-empty, .kcol-item-empty),
+.nx-mine .kcol-section :is(.kcol-lead, .kcol-desc, .kcol-kicker, .kcol-status, .kcol-empty-text, .kcol-tags-label, .kcol-pop-hint, .kcol-new-inline, .kcol-count, .kcol-count-empty, .kcol-item-empty) {
+  color: var(--n-ink-soft) !important;
+  font-family: var(--n-sans) !important;
+  font-size: 13px !important;
+  letter-spacing: 0;
+}
+.nx-browse .kcol-section :is(.kcol-kicker, .kcol-count, .kcol-count-empty, .kcol-item-empty, .kcol-check-count),
+.nx-mine .kcol-section :is(.kcol-kicker, .kcol-count, .kcol-count-empty, .kcol-item-empty, .kcol-check-count) {
+  font-family: var(--n-mono) !important;
+  font-size: 12.5px !important;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.nx-browse .kcol-section :is(.kcol-empty-title, .kcol-empty-mark, .kcol-pop-title, .kcol-name, .kcol-detail-title),
+.nx-mine .kcol-section :is(.kcol-empty-title, .kcol-empty-mark, .kcol-pop-title, .kcol-name, .kcol-detail-title) {
+  color: var(--n-ink) !important;
+  font-family: var(--n-display) !important;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.nx-browse .kcol-section :is(.kcol-btn, .kcol-new, .kcol-new-inline, .kcol-chip, .kcol-icon, .kcol-btn.is-quiet, .kcol-btn.is-danger),
+.nx-mine .kcol-section :is(.kcol-btn, .kcol-new, .kcol-new-inline, .kcol-chip, .kcol-icon, .kcol-btn.is-quiet, .kcol-btn.is-danger),
+.nx-browse .kcol-random-row :is(.mood-btn, button.mood-btn),
+.nx-mine .kcol-random-row :is(.mood-btn, button.mood-btn) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 44px !important;
+  height: 44px !important;
+  padding: 0 16px !important;
+  border: 1px solid var(--n-rule-strong) !important;
+  border-radius: var(--n-r-1) !important;
+  background: transparent !important;
+  color: var(--n-ink) !important;
+  font-family: var(--n-sans) !important;
+  font-size: 14px !important;
+  font-weight: 500 !important;
+  line-height: 1 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+  box-shadow: none !important;
+  cursor: pointer;
+  transition: border-color var(--n-dur-fast) var(--n-ease-standard), background-color var(--n-dur-fast) var(--n-ease-standard),
+    color var(--n-dur-fast) var(--n-ease-standard);
+}
+.nx-browse .kcol-section :is(.kcol-btn, .kcol-new, .kcol-chip, .kcol-icon):hover,
+.nx-mine .kcol-section :is(.kcol-btn, .kcol-new, .kcol-chip, .kcol-icon):hover,
+.nx-browse .kcol-random-row :is(.mood-btn, button.mood-btn):hover,
+.nx-mine .kcol-random-row :is(.mood-btn, button.mood-btn):hover {
+  border-color: var(--n-signal) !important;
+  background: transparent !important;
+  color: var(--n-ink) !important;
+  transform: none;
+}
+.nx-browse .kcol-section :is(.kcol-new, .kcol-btn.is-primary, .kcol-btn.is-solid, .kcol-btn.is-new),
+.nx-mine .kcol-section :is(.kcol-new, .kcol-new-inline, .kcol-btn.is-primary, .kcol-btn.is-solid, .kcol-btn.is-new) {
+  border-color: var(--n-ink) !important;
+  background: var(--n-ink) !important;
+  color: var(--n-paper-hi) !important;
+}
+.nx-browse .kcol-section :is(.kcol-new, .kcol-btn.is-primary, .kcol-btn.is-solid, .kcol-btn.is-new):hover,
+.nx-mine .kcol-section :is(.kcol-new, .kcol-new-inline, .kcol-btn.is-primary, .kcol-btn.is-solid, .kcol-btn.is-new):hover {
+  border-color: var(--n-signal) !important;
+  background: var(--n-signal) !important;
+  color: #fff !important;
+}
+.nx-browse .kcol-section :is(.kcol-btn.is-danger.is-solid),
+.nx-mine .kcol-section :is(.kcol-btn.is-danger.is-solid) { background: var(--n-signal) !important; color: #fff !important; border-color: var(--n-signal) !important; }
+.nx-mine .kcol-section :is(.kcol-input, .kcol-pop, .kcol-tags-row, .kcol-status, .kcol-empty, .kcol-detail, .kcol-pop-list, .kcol-card, .kcol-face, .kcol-item-wrap),
+.nx-browse .kcol-section :is(.kcol-input, .kcol-pop, .kcol-tags-row, .kcol-status, .kcol-empty, .kcol-detail, .kcol-pop-list, .kcol-card, .kcol-face, .kcol-item-wrap) {
+  border-color: var(--n-rule) !important;
+  border-radius: var(--n-r-1) !important;
+  background: var(--n-paper) !important;
+  color: var(--n-ink) !important;
+  box-shadow: none !important;
+}
+.nx-mine .kcol-section :is(.kcol-input),
+.nx-browse .kcol-section :is(.kcol-input) { border-color: var(--n-rule-strong) !important; font-family: var(--n-sans); font-size: 14px; min-height: 44px; }
+.nx-mine .kcol-section :is(.kcol-input)::placeholder,
+.nx-browse .kcol-section :is(.kcol-input)::placeholder { color: var(--n-ink-faint); }
+
+/* Подпись TMDB в футере каталога/«Моего» */
+.nx-browse > .home-foot .tmdb-credit,
+.nx-mine > .home-foot .tmdb-credit,
+.nx-browse > .home-foot .tmdb-credit *,
+.nx-mine > .home-foot .tmdb-credit * {
+  color: var(--n-ink-soft) !important;
+  font-family: var(--n-sans) !important;
+  font-size: 12.5px !important;
+  line-height: 1.5 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+  opacity: 1 !important;
+}
+.nx-browse > .home-foot .tmdb-credit-mark,
+.nx-mine > .home-foot .tmdb-credit-mark {
+  color: var(--n-ink-soft) !important;
+  background: transparent !important;
+  border-color: var(--n-rule-strong) !important;
+  font-family: var(--n-mono) !important;
+  font-size: 12.5px !important;
+}
+
+/* --------------------------------------------------------------------------
+   11. Адаптив сетки: специфичность не ниже базового правила (иначе 6 колонок
+       побеждают media-запросы). Идёт после всех базовых правил.
+   -------------------------------------------------------------------------- */
+@media (max-width: 1180px) {
+  .nx-browse .browse-grid.browse-grid,
+  .nx-mine .browse-grid.browse-grid,
+  .nx-search .browse-grid.browse-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .nx-mine .mine-continue-grid.mine-continue-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+@media (max-width: 980px) {
+  .nx-browse .browse-grid.browse-grid,
+  .nx-mine .browse-grid.browse-grid,
+  .nx-search .browse-grid.browse-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .nx-mine .mine-continue-grid.mine-continue-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 720px) {
+  .nx-browse .browse-grid.browse-grid,
+  .nx-mine .browse-grid.browse-grid,
+  .nx-search .browse-grid.browse-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .nx-mine .mine-continue-grid.mine-continue-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 480px) {
+  .nx-browse .browse-grid.browse-grid,
+  .nx-mine .browse-grid.browse-grid,
+  .nx-search .browse-grid.browse-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 12px; }
+  .nx-mine .mine-continue-grid.mine-continue-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 12px; }
+}
+
+/* Подпись под брендом в футере каталога и «Моего»: пол 12.5px */
+.nx-browse > .home-foot .home-foot-brand p,
+.nx-mine > .home-foot .home-foot-brand p {
+  margin: 0;
+  color: var(--n-ink-soft) !important;
+  font-family: var(--n-sans) !important;
+  font-size: 12.5px !important;
+  line-height: 1.45 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+}
+.nx-browse > .home-foot .tmdb-credit-mark,
+.nx-mine > .home-foot .tmdb-credit-mark {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px !important;
+  min-width: 44px;
+  height: auto !important;
+  padding: 0 6px !important;
+}
+.nx-browse > .home-foot .tmdb-credit a,
+.nx-mine > .home-foot .tmdb-credit a { min-height: 44px; display: inline-flex; align-items: center; }
+
+/* --------------------------------------------------------------------------
+   12. Упрочнение меню-селекта и CTA пустых состояний: старые слои
+       (wave23 `.menu-select .menu-select-opt`, старый `.btn-primary`) длиннее —
+       зеркалим их селекторы и ставим !important только на бумажных экранах.
+   -------------------------------------------------------------------------- */
+.nx-browse .menu-select .menu-select-opt,
+.menu-select .menu-select-opt:where(.nx-browse *, .nx-mine *, .nx-search *) {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  height: 44px !important;
+  min-height: 44px;
+  padding: 0 12px !important;
+  border-radius: var(--n-r-1) !important;
+  background: transparent;
+  color: var(--n-ink) !important;
+  font-family: var(--n-sans) !important;
+  font-size: 14px !important;
+  font-weight: 400 !important;
+  line-height: 1.3;
+  letter-spacing: 0;
+  text-transform: none;
+  cursor: pointer;
+  outline: none;
+}
+.nx-browse .menu-select .menu-select-opt:hover,
+.nx-browse .menu-select .menu-select-opt:focus-visible,
+.nx-browse .menu-select .menu-select-opt:focus {
+  background: rgba(23, 20, 15, 0.06) !important;
+  color: var(--n-ink) !important;
+  outline: none !important;
+  box-shadow: none;
+}
+.nx-browse .menu-select .menu-select-opt.is-active,
+.nx-browse .menu-select .menu-select-opt[aria-selected="true"] {
+  padding-left: 24px !important;
+  background: transparent !important;
+  color: var(--n-ink) !important;
+  font-weight: 600 !important;
+}
+.nx-browse .menu-select .menu-select-opt.is-active:hover,
+.nx-browse .menu-select .menu-select-opt.is-active:focus-visible {
+  background: rgba(23, 20, 15, 0.06) !important;
+}
+.nx-browse .menu-select .menu-select-opt::before { content: none !important; display: none !important; }
+.nx-browse .menu-select .menu-select-opt.is-active::before,
+.nx-browse .menu-select .menu-select-opt[aria-selected="true"]::before {
+  content: "" !important;
+  display: block !important;
+  position: absolute !important;
+  left: 10px !important;
+  top: 50% !important;
+  bottom: auto !important;
+  width: 6px !important;
+  height: 6px !important;
+  margin: -3px 0 0 !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  background: var(--n-signal) !important;
+}
+.nx-browse .menu-select .menu-select-opt .menu-select-count {
+  color: var(--n-ink-soft) !important;
+  font-family: var(--n-mono) !important;
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+}
+.nx-browse .menu-select .menu-select-list,
+.nx-browse .browse-toolbar .menu-select .menu-select-list {
+  background: var(--n-paper-hi) !important;
+  color: var(--n-ink) !important;
+  border: 1px solid var(--n-rule-strong) !important;
+  border-radius: var(--n-r-1) !important;
+  box-shadow: var(--n-shadow-ticket) !important;
+}
+
+/* CTA пустых состояний: старый глобальный .btn-primary с !important */
+.nx-browse .empty-panel .btn,
+.nx-mine .empty-panel .btn,
+.nx-search .empty-panel .btn,
+.nx-browse .empty-panel .btn.btn-primary,
+.nx-mine .empty-panel .btn.btn-primary,
+.nx-search .empty-panel .btn.btn-primary {
+  height: 48px !important;
+  min-height: 48px !important;
+  padding: 0 24px !important;
+  border: 1px solid var(--n-ink) !important;
+  border-radius: var(--n-r-1) !important;
+  background: var(--n-ink) !important;
+  color: var(--n-paper-hi) !important;
+  font-family: var(--n-sans) !important;
+  font-size: 15px !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
+  letter-spacing: 0.005em !important;
+  text-transform: none !important;
+  box-shadow: none !important;
+  opacity: 1 !important;
+  cursor: pointer;
+}
+.nx-browse .empty-panel .btn:hover,
+.nx-browse .empty-panel .btn:focus-visible,
+.nx-mine .empty-panel .btn:hover,
+.nx-mine .empty-panel .btn:focus-visible,
+.nx-search .empty-panel .btn:hover,
+.nx-search .empty-panel .btn:focus-visible,
+.nx-browse .empty-panel .btn.btn-primary:hover,
+.nx-browse .empty-panel .btn.btn-primary:focus-visible,
+.nx-mine .empty-panel .btn.btn-primary:hover,
+.nx-mine .empty-panel .btn.btn-primary:focus-visible,
+.nx-search .empty-panel .btn.btn-primary:hover,
+.nx-search .empty-panel .btn.btn-primary:focus-visible {
+  border-color: var(--n-signal) !important;
+  background: var(--n-signal) !important;
+  color: #fff !important;
+  transform: translateY(-1px);
+}
+.nx-browse .empty-panel .btn:active,
+.nx-mine .empty-panel .btn:active,
+.nx-search .empty-panel .btn:active { transform: translateY(1px); background: var(--n-ink) !important; border-color: var(--n-ink) !important; color: var(--n-paper-hi) !important; }

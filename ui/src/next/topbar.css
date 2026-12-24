@@ -1,0 +1,113 @@
+/* KADR · «Афиша и Зал» — шапка-программа (.nx-top)
+   Липкая всегда. На главной лежит поверх тёмного героя (negative margin), при скролле
+   становится бумажной; на остальных экранах — бумажная с волосяной линией. */
+.nx-top {
+  position: sticky;
+  top: 0;
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  gap: clamp(16px, 2.4vw, 40px);
+  height: 72px;
+  padding: 0 var(--n-gutter);
+  background: var(--n-paper);
+  color: var(--n-ink);
+  border-bottom: 1px solid var(--n-rule);
+  transition: background-color var(--n-dur-move) var(--n-ease-standard), color var(--n-dur-move) var(--n-ease-standard),
+    border-color var(--n-dur-move) var(--n-ease-standard);
+}
+.nx-top.is-home { margin-bottom: -72px; }
+.nx-top.is-over {
+  background: linear-gradient(180deg, rgba(16, 15, 14, 0.80) 0%, rgba(16, 15, 14, 0.34) 62%, rgba(16, 15, 14, 0) 100%);
+  color: var(--n-on-hall);
+  border-bottom-color: transparent;
+}
+.nx-top.is-over .nx-top__link { color: rgba(244, 238, 227, 0.82); }
+.nx-top.is-over .nx-top__link:hover, .nx-top.is-over .nx-top__link.is-active { color: #fff; }
+.nx-top.is-over .nx-top__mark { background: var(--n-on-hall); color: #17140f; }
+.nx-top.is-over .nx-top__sub, .nx-top.is-over .nx-top__count { color: rgba(244, 238, 227, 0.70); }
+.nx-top.is-over .nx-top__icon:hover { background: rgba(244, 238, 227, 0.16); color: #fff; }
+.nx-top.is-over .nx-top__link::after { background: var(--n-on-hall); }
+
+.nx-top__brand { display: inline-flex; align-items: center; gap: 12px; text-decoration: none; color: inherit; min-height: 44px; }
+.nx-top__mark {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  background: var(--n-ink);
+  color: var(--n-paper-hi);
+  font-family: var(--n-display);
+  font-weight: 700;
+  font-size: 18px;
+  line-height: 1;
+  letter-spacing: 0;
+  transition: background-color var(--n-dur-fast) var(--n-ease-standard), color var(--n-dur-fast) var(--n-ease-standard);
+}
+.nx-top__word { font-family: var(--n-display); font-weight: 700; font-size: 20px; letter-spacing: 0.02em; }
+.nx-top__sub { font-size: 13px; color: var(--n-ink-faint); letter-spacing: 0.01em; white-space: nowrap; }
+
+.nx-top__nav { display: flex; align-items: center; gap: clamp(2px, 0.6vw, 10px); margin-left: auto; }
+.nx-top__link {
+  position: relative;
+  height: 44px;
+  padding: 0 14px;
+  border: 0;
+  background: transparent;
+  color: var(--n-ink-soft);
+  font-family: var(--n-sans);
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: color var(--n-dur-fast) var(--n-ease-standard);
+}
+.nx-top__link::after {
+  content: "";
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 5px;
+  height: 2px;
+  background: var(--n-signal);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform var(--n-dur-move) var(--n-ease-out);
+}
+.nx-top__link:hover { color: var(--n-ink); }
+.nx-top__link:hover::after, .nx-top__link.is-active::after { transform: scaleX(1); }
+.nx-top__link.is-active { color: var(--n-ink); font-weight: 600; }
+
+.nx-top__tools { display: flex; align-items: center; gap: 4px; margin-left: 8px; }
+.nx-top__icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: var(--n-r-1);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  transition: background-color var(--n-dur-fast) var(--n-ease-standard), color var(--n-dur-fast) var(--n-ease-standard);
+}
+.nx-top__icon:hover { background: rgba(23, 20, 15, 0.07); color: var(--n-ink); }
+.nx-top__icon--menu { display: none; }
+.nx-top__count { margin-left: 10px; font-size: 12.5px; color: var(--n-ink-faint); white-space: nowrap; }
+
+/* старая кнопка-край «Дымки» и невидимая полоса наведения не нужны: меню открывается из шапки/по клавиче */
+.app-shell > .kadr-edge-toggle, .app-shell > .kadr-drawer-sense, .kadr-drawer-sense { display: none !important; }
+
+@media (max-width: 1080px) {
+  .nx-top__sub, .nx-top__count { display: none; }
+  .nx-top__nav { gap: 0; }
+  .nx-top__link { padding: 0 10px; font-size: 14px; }
+}
+@media (max-width: 880px) {
+  .nx-top { height: 64px; gap: 10px; }
+  .nx-top.is-home { margin-bottom: -64px; }
+  .nx-top__nav { display: none; }
+  .nx-top__icon--menu { display: grid; }
+  .nx-top__tools { margin-left: auto; }
+  .nx-top__word { font-size: 19px; }
+  .nx-top__mark { width: 32px; height: 32px; }
+}

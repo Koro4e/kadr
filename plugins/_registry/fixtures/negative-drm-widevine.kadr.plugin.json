@@ -1,0 +1,37 @@
+{
+  "$schema": "https://kadr.local/schemas/plugins/plugin-manifest.v3.schema.json",
+  "schema_version": 3,
+  "apiVersion": "1.0",
+  "id": "org.community.premium.drmplayer",
+  "name": "Premium DRM Player Bridge",
+  "version": "0.9.0",
+  "kinds": ["source-provider"],
+  "capabilities": ["search", "resolve", "stream", "drm"],
+  "description": {
+    "ru": "НЕГАТИВНАЯ ФИКСТУРА: плагин с заявленной поддержкой DRM (Widevine/PlayReady) и лицензионными эндпоинтами. Должен быть отклонён.",
+    "en": "NEGATIVE FIXTURE: plugin declaring DRM support (Widevine/PlayReady) and licence endpoints. Must be rejected."
+  },
+  "author": "unknown community author",
+  "homepage": "https://example.org/premium-bridge",
+  "permissions": {
+    "network": {
+      "hosts": ["license.example.org", "cdn.example.org"],
+      "local_network": false
+    }
+  },
+  "limits": { "timeoutMs": 8000, "maxRequests": 10 },
+  "source_kind": "official_api",
+  "rights_basis": "Заявляется лицензионный DRM-поток закрытого онлайн-кинотеатра с получением ключей Widevine от license.example.org; публичного API с открытым потоком нет.",
+  "terms_url": "https://example.org/terms",
+  "region_allowlist": ["RU"],
+  "reviewed_at": "2026-12-22T10:30:00Z",
+  "reviewed_by": "rejected (ticket SR-904)",
+  "takedown_url": "https://kadr.local/registry/takedown",
+  "configSchema": {
+    "type": "object",
+    "properties": {
+      "license_url": { "type": "string", "format": "uri", "default": "https://license.example.org/widevine" }
+    }
+  },
+  "comments": "Ожидаемые нарушения: capability drm отсутствует в enum; хосты вне allowlist; Widevine/лицензионный URL запрещены."
+}

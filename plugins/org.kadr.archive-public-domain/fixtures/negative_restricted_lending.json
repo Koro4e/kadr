@@ -1,0 +1,87 @@
+{
+ "_fixture": {
+  "source": "https://archive.org/metadata/silent-a-days-pleasure",
+  "fetched_at": "2026-12-22T16:43:37Z",
+  "checked": "2026-12-22",
+  "note": "restricted/lending-элемент: access-restricted-item=true и private=true у всех видеофайлов → отказ (NotFound), даже если бы у item был MPEG4"
+ },
+ "metadata": {
+  "identifier": "silent-a-days-pleasure",
+  "collection": [
+   "silent_films",
+   "feature_films",
+   "moviesandfilms",
+   "geo_restricted"
+  ],
+  "creator": "Charles Chaplin",
+  "date": "1919",
+  "external-identifier": "urn:imdb:tt0010057",
+  "mediatype": "movies",
+  "scanner": "Internet Archive Python library 1.8.3",
+  "title": "A Day's Pleasure",
+  "uploader": "jake@archive.org",
+  "publicdate": "2020-12-03 23:23:11",
+  "addeddate": "2020-12-04 04:02:51",
+  "geo_restricted": [
+   "AT",
+   "BE",
+   "BG",
+   "HR",
+   "CY",
+   "CZ",
+   "DK",
+   "EE",
+   "FI",
+   "FR",
+   "DE",
+   "GR",
+   "HU",
+   "IE",
+   "IT",
+   "LV",
+   "LT",
+   "LU",
+   "MT",
+   "NL",
+   "PL",
+   "PT",
+   "RO",
+   "SK",
+   "SI",
+   "ES",
+   "SE",
+   "IS",
+   "LI",
+   "NO",
+   "CH",
+   "UK"
+  ],
+  "access-restricted-item": "true"
+ },
+ "files": [
+  {
+   "name": "A Day's Pleasure.mkv",
+   "format": "Matroska",
+   "width": "738",
+   "height": "556",
+   "size": "207951751",
+   "length": "1045.24",
+   "source": "original",
+   "md5": "226951551e53bdd9596739193215cf1c",
+   "private": "true"
+  },
+  {
+   "name": "A Day's Pleasure.mp4",
+   "format": "h.264",
+   "width": "637",
+   "height": "480",
+   "size": "89501228",
+   "length": "1045.3",
+   "source": "derivative",
+   "md5": "66f8a98a179939b0016b3bdaf02bdeb6",
+   "original": "A Day's Pleasure.mkv",
+   "private": "true"
+  }
+ ],
+ "files_total": 25
+}

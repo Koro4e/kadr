@@ -1,0 +1,78 @@
+
+          {v9SearchOpen && !playing && (
+            <div
+              className="v9-search"
+              role="dialog"
+              aria-modal="true"
+              aria-label={t("Search", "Поиск")}
+              onMouseDown={(e) => { if (e.target === e.currentTarget) { setV9SearchOpen(false); setV9Query(""); } }}
+            >
+              <div className="v9-search__panel">
+                <div className="v9-search__bar">
+                  <Search size={20} aria-hidden="true" />
+                  <input
+                    id="v9SearchInput"
+                    className="v9-search__input"
+                    autoFocus
+                    value={v9Query}
+                    onChange={(e) => setV9Query(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); setV9SearchOpen(false); setV9Query(""); }
+                      if (e.key === "Enter" && v9Search.hits[0]) { e.preventDefault(); v9OpenHit(v9Search.hits[0]); }
+                    }}
+                    placeholder={t("Films, series, original titles…", "Фильмы, сериалы, оригинальные названия…")}
+                    aria-label={t("Search", "Поиск")}
+                    spellCheck={false}
+                  />
+                  {v9Search.remoteBusy && <LoaderCircle className="v9-spin v9-search__spin" size={18} aria-hidden="true" />}
+                  <button type="button" className="v9-iconbtn" onClick={() => { setV9SearchOpen(false); setV9Query(""); }} aria-label={t("Close", "Закрыть")}>
+                    <X size={18} aria-hidden="true" />
+                  </button>
+                </div>
+                {v9Query.trim().length < 1 ? (
+                  <div className="v9-search__hint">
+                    <span>KADR TV</span>
+                    <b>{t("Find anything", "Найдите что угодно")}</b>
+                    <p>{t("Start typing a Russian or original title — the catalogue is checked first, then TMDB online.", "Начните вводить название по-русски или оригинальное — сначала проверяется каталог, затем TMDB онлайн.")}</p>
+                  </div>
+                ) : (
+                  <div className="v9-search__results" role="listbox" aria-label={t("Results", "Результаты")}>
+                    {v9Search.hits.length === 0 && !v9Search.remoteBusy && (
+                      <div className="v9-search__empty">
+                        <b>{t("Nothing found", "Ничего не найдено")}</b>
+                        <span>{t("Check the spelling or try the original title.", "Проверьте написание или попробуйте оригинальное название.")}</span>
+                        {!v9Search.remoteAvailable && <small>{t("Online search is unavailable right now — only the local catalogue is shown.", "Онлайн-поиск сейчас недоступен — показан только локальный каталог.")}</small>}
+                      </div>
+                    )}
+                    {v9Search.hits.map((hit) => (
+                      <button
+                        key={hit.source === "local" ? "l:" + hit.id : "t:" + hit.kind + hit.tmdb_id}
+                        type="button"
+                        role="option"
+                        aria-selected={false}
+                        className="v9-search__hit"
+                        onClick={() => v9OpenHit(hit)}
+                      >
+                        <span className="v9-search__poster">
+                          {hit.poster
+                            ? <img src={displayableImageUrl(hit.poster) || ""} alt="" loading="lazy" />
+                            : <Clapperboard size={22} aria-hidden="true" />}
+                        </span>
+                        <span className="v9-search__copy">
+                          <b>{hit.title}</b>
+                          <small>
+                            {[hit.kind === "series" || hit.kind === "tv" ? t("Series", "Сериал") : t("Film", "Фильм"), hit.year || ""].filter(Boolean).join(" · ")}
+                            {hit.original_title && hit.original_title !== hit.title ? " · " + hit.original_title : ""}
+                          </small>
+                          {(("overview" in hit && hit.overview) || ("synopsis" in hit && hit.synopsis)) && <span className="v9-search__desc">{firstSentence(String(("overview" in hit && hit.overview) || ("synopsis" in hit && hit.synopsis) || ""), 150)}</span>}
+                        </span>
+                        <span className={"v9-search__badge" + (hit.source === "tmdb" ? " is-remote" : "")}>
+                          {hit.source === "tmdb" ? "TMDB" : t("In catalogue", "В каталоге")}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}

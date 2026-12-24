@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "id": "org.kadr.ua-official",
+  "name": "UA онлайн (агрегатор)",
+  "version": "1.0.0",
+  "description": {
+    "ru": "Один плагин на украинские каталоги: eneyida.tv, ashdi.vip (через klonua.com и uafilm.tv), uakino.best и kinoukr.tv. Поиск идёт по всем зеркалам сразу, поток HLS отдаёт плеер соответствующего CDN (hdvbua.pro или ashdi.vip). Агрегатор нужен потому, что движок KADR обрывает параллельный обход провайдеров на первом ответившем; один плагин эту гонку обходит и отдаёт источники со всех каталогов. Сайты за Cloudflare читаются через TLS-отпечаток Chrome. Извлечение ссылки делает локальный сервис ua-resolver.",
+    "en": "One plugin for the Ukrainian catalogs: eneyida.tv, ashdi.vip (through klonua.com and uafilm.tv), uakino.best and kinoukr.tv. Search queries every mirror at once; the HLS stream comes from the matching CDN player (hdvbua.pro or ashdi.vip). The aggregator exists because the KADR engine aborts the provider fan-out on the first answer; a single plugin sidesteps that race and returns sources from every catalog. Cloudflare-fronted sites are read with a Chrome TLS fingerprint. Link extraction is done by the local ua-resolver service."
+  },
+  "capabilities": ["catalog", "search", "stream"],
+  "permissions": {
+    "network": {
+      "hosts": [
+        "eneyida.tv",
+        "hdvbua.pro",
+        "s30.hdvbua.pro",
+        "ashdi.vip",
+        "klonua.com",
+        "uafilm.tv",
+        "uakino.best",
+        "kinoukr.tv",
+        "127.0.0.1"
+      ],
+      "local_network": true
+    }
+  },
+  "config": [
+    {
+      "key": "base_url",
+      "type": "url",
+      "label": {
+        "ru": "Адрес локального резолвера ua-resolver",
+        "en": "Local ua-resolver base URL"
+      },
+      "required": true
+    }
+  ],
+  "rows": [
+    {
+      "id": "search",
+      "title": {
+        "ru": "Поиск по всем украинским каталогам",
+        "en": "Search all Ukrainian catalogs"
+      },
+      "request": {
+        "url": "http://127.0.0.1:8790/search?provider=all&q={query}",
+        "method": "get",
+        "headers": { "accept": "application/json" },
+        "timeout_ms": 60000
+      },
+      "items_pointer": "/items",
+      "map": {
+        "title": "/title",
+        "url": "/page",
+        "subtitle": "/catalog"
+      }
+    }
+  ],
+  "actions": [
+    {
+      "id": "resolve-hls",
+      "title": {
+        "ru": "Воспроизвести HLS (UKR)",
+        "en": "Play HLS (UKR)"
+      },
+      "request": {
+        "url": "http://127.0.0.1:8790/resolve?any=1&page={item_id}",
+        "method": "get",
+        "headers": { "accept": "application/json" },
+        "timeout_ms": 60000
+      },
+      "url_pointer": "/url"
+    }
+  ]
+}

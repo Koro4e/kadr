@@ -1,0 +1,497 @@
+/* KADR · player extras (task-66/67/68): keyboard hints, speed/brightness HUD,
+   «Параметры» sheet (.pp-*), touch gesture HUD. Imported in main.tsx after polish.css.
+   Scoped to .player / .pp-*; never styles page controls outside the player. */
+
+/* ---- HUD (скорость, ±10 с, громкость, яркость, скраб) ---- */
+.player .pe-hud {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 24;
+  transform: translate(-50%, -50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 10px 22px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(12, 12, 15, 0.72);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(140%);
+  color: #f5f5f7;
+  font-family: var(--my-sans, "Manrope", system-ui, sans-serif);
+  font-size: 19px;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.42);
+  pointer-events: none;
+  user-select: none;
+  animation: pe-hud-in 0.16s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.player .pe-hud svg { width: 22px; height: 22px; flex: none; }
+.player .pe-hud b { font-weight: 750; color: #fff; }
+.player .pe-hud-sub { font-size: 14px; font-weight: 500; color: rgba(235, 235, 240, 0.72); }
+.player .pe-hud.pe-hud-corner {
+  top: auto;
+  left: auto;
+  bottom: 118px;
+  right: clamp(24px, 3vw, 44px);
+  transform: none;
+  min-height: 44px;
+  padding: 8px 16px;
+  font-size: 15px;
+}
+@keyframes pe-hud-in {
+  from { opacity: 0; transform: translate(-50%, -46%) scale(0.96); }
+  to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+.player .pe-hud-corner { animation: pe-hud-corner-in 0.16s ease both; }
+@keyframes pe-hud-corner-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .player .pe-hud, .player .pe-hud-corner { animation: none; }
+}
+:root.kadr-reduced-motion .player .pe-hud { animation: none; }
+
+/* ---- Touch gestures: only the video surface is a gesture zone; OSD controls stay clickable ---- */
+.player { position: relative; }
+.player .player-video {
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  transform-origin: center center;
+}
+.player .my-osd-top,
+.player .my-osd-bottom,
+.player .my-osd-center {
+  touch-action: manipulation;
+}
+.player .my-osd button,
+.player .my-osd [role="slider"] {
+  min-height: 44px;
+}
+.player .my-osd-actions { flex-wrap: wrap; row-gap: 4px; }
+
+/* ---- Player extras buttons (PiP / Cast) — same glass row as the OSD ones ---- */
+.player .pe-osd-btn[hidden] { display: none !important; }
+.player .pe-osd-btn.is-active { background: rgba(245, 245, 247, 0.92); color: #0c0c0e; }
+.player .pe-osd-btn.is-active:hover { background: #fff; color: #000; }
+.player .pe-osd-btn kbd {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 5px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(12, 12, 15, 0.82);
+  color: rgba(245, 245, 247, 0.9);
+  font: 700 10px/1 var(--my-sans, "Manrope", system-ui, sans-serif);
+  pointer-events: none;
+}
+.player .pe-gear { position: relative; }
+
+/* ---- «Параметры» sheet (.pp-*) ---- */
+.pp-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  padding: clamp(16px, 3vw, 40px) clamp(16px, 3vw, 44px) clamp(96px, 12vh, 132px);
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.42) 100%);
+  pointer-events: auto;
+  font-family: var(--my-sans, "Manrope", system-ui, sans-serif);
+  color: #f5f5f7;
+  animation: pp-fade 0.18s ease both;
+}
+.pp-panel {
+  width: min(360px, 100%);
+  max-height: min(70vh, 520px);
+  overflow-y: auto;
+  padding: 10px;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(14, 14, 18, 0.88);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  backdrop-filter: blur(22px) saturate(150%);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+  outline: none;
+  animation: pp-in 0.2s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@keyframes pp-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pp-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .pp-scrim, .pp-panel { animation: none; }
+}
+:root.kadr-reduced-motion .pp-scrim, :root.kadr-reduced-motion .pp-panel { animation: none; }
+
+.pp-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px 8px;
+  min-height: 40px;
+}
+.pp-title {
+  margin: 0;
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(235, 235, 240, 0.66);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pp-hint {
+  flex: none;
+  padding: 2px 7px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: rgba(235, 235, 240, 0.6);
+  font-size: 11px;
+  font-weight: 600;
+}
+.pp-back {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  margin-left: -4px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #f5f5f7;
+  cursor: pointer;
+}
+.pp-back:hover { background: rgba(255, 255, 255, 0.1); }
+.pp-list { display: flex; flex-direction: column; gap: 2px; }
+.pp-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  width: 100%;
+  min-height: 46px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 11px;
+  background: transparent;
+  color: #f5f5f7;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 550;
+  letter-spacing: 0.005em;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+.pp-row:hover { background: rgba(255, 255, 255, 0.09); color: #fff; }
+.pp-row:focus-visible, .pp-back:focus-visible {
+  outline: 2px solid #f5f5f7;
+  outline-offset: -2px;
+}
+.pp-row.is-on { background: rgba(255, 255, 255, 0.1); color: #fff; font-weight: 650; }
+.pp-row.is-on svg { flex: none; color: #fff; }
+.pp-row-value {
+  flex: none;
+  color: rgba(235, 235, 240, 0.68);
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 55%;
+}
+.pp-row-label { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pp-choice { min-height: 42px; }
+.pp-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 8px 4px;
+  padding: 8px 6px 4px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: rgba(235, 235, 240, 0.62);
+}
+.pp-note svg { flex: none; }
+.pp-empty { border-top: 0; }
+
+@media (max-width: 760px) {
+  .pp-scrim { align-items: flex-end; justify-content: center; padding-bottom: 14px; }
+  .pp-panel { width: 100%; max-height: min(64vh, 480px); }
+  .player .pe-hud { font-size: 17px; padding: 9px 18px; }
+  .player .pe-hud.pe-hud-corner { bottom: 150px; }
+}
+
+/* ==========================================================================
+   task-70 · timeline: chapters, buffered-ahead bar, trickplay preview bubble,
+   segment skip buttons and next-episode teaser.
+   ========================================================================== */
+.player .player-seek.pe-seek { position: relative; overflow: visible; }
+.player .seek-track.pe-seek-track {
+  position: relative;
+  height: 36px; /* slightly taller hit-area; the rail stays visually thin */
+  overflow: visible;
+  cursor: pointer;
+  background: none;
+  border: 0;
+}
+.player .seek-track.pe-seek-track:focus-visible { outline: none; }
+.player .seek-track.pe-seek-track:focus-visible .seek-rail { box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.75); }
+.pe-seek-track .pe-buffer-layer {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 5px;
+  margin-top: -2.5px;
+  border-radius: 999px;
+  overflow: hidden;
+  pointer-events: none;
+}
+.pe-buffer-seg {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: rgba(255, 255, 255, 0.26);
+}
+.pe-seek-track .seek-rail.my-seek-rail { position: relative; overflow: hidden; }
+.pe-chapters { position: absolute; inset: 0; pointer-events: none; }
+.pe-chapter-mark {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: rgba(255, 255, 255, 0.82);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25);
+}
+
+/* Chapter tick labels under the rail. */
+.pe-seek .pe-chapter-strip {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(50% + 15px);
+  height: 14px;
+  pointer-events: none;
+  overflow: visible;
+  z-index: 2;
+}
+.pe-chapter-tick {
+  position: absolute;
+  top: 0;
+  max-width: 96px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 10.5px;
+  line-height: 14px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: rgba(240, 240, 245, 0.62);
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
+  transform: translateX(-2px);
+  pointer-events: none;
+}
+
+/* Preview bubble: anchored to the track, shifted by --pe-shift / inline transform so it never
+   overflows the player edges (clamped in JS). */
+.pe-seek > .pe-seek-preview {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  height: 0;
+  pointer-events: none;
+  z-index: 6;
+}
+.pe-preview-anchor {
+  position: absolute;
+  bottom: 30px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  transform: translateX(-50%);
+}
+.pe-preview-tile {
+  display: block;
+  overflow: hidden;
+  width: 186px;
+  height: 104.6px;
+  border-radius: 11px;
+  background-color: #14141a;
+  background-repeat: no-repeat;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.16);
+}
+.pe-preview-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: rgba(240, 240, 245, 0.55);
+  font-size: 12px;
+  background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.015));
+}
+.pe-preview-empty em { font-style: normal; letter-spacing: 0.08em; opacity: 0.75; }
+.pe-preview-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: 5px 11px 6px;
+  border-radius: 9px;
+  background: rgba(12, 12, 16, 0.86);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  color: #f5f5f7;
+  font-family: var(--my-sans, "Manrope", system-ui, sans-serif);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  max-width: 240px;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.36);
+}
+.pe-preview-meta b { font-size: 14px; font-weight: 700; letter-spacing: 0.02em; line-height: 1.25; }
+.pe-preview-meta i {
+  font-style: normal;
+  font-size: 11.5px;
+  line-height: 1.3;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: rgba(240, 240, 245, 0.68);
+}
+
+/* Chapter name HUD — top-left, does not compete with the centred speed/gesture HUD. */
+.player .pe-chapter-hud {
+  position: absolute;
+  top: clamp(74px, 11vh, 108px);
+  left: clamp(18px, 3vw, 42px);
+  z-index: 24;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: min(70vw, 520px);
+  padding: 7px 15px 7px 13px;
+  border-radius: 999px;
+  background: rgba(12, 12, 16, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  backdrop-filter: blur(16px) saturate(140%);
+  color: #f5f5f7;
+  font: 600 13.5px/1.3 var(--my-sans, "Manrope", system-ui, sans-serif);
+  letter-spacing: 0.01em;
+  pointer-events: none;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.32);
+  animation: pe-chapter-in 0.18s ease-out both;
+}
+.player .pe-chapter-hud::before {
+  content: "";
+  flex: none;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--accent, #e8b85a);
+}
+.pe-chapter-hud span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@keyframes pe-chapter-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Data-driven segment skip buttons reuse the polish-dev pill base (.polish-skip-intro). */
+.player .pe-skip-segment { border-color: rgba(255, 255, 255, 0.34); }
+.player .pe-skip-segment[data-segment="recap"] { border-color: rgba(232, 184, 90, 0.55); }
+.player .pe-skip-segment kbd { font-variant-numeric: tabular-nums; }
+
+/* Next-episode teaser (extends .kadr-next from player.css). */
+.kadr-next .pe-next-copy { gap: 2px; }
+.kadr-next .pe-next-kicker {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: rgba(240, 240, 245, 0.56);
+  white-space: nowrap;
+}
+.kadr-next .pe-next-title { font-size: 13.5px; letter-spacing: 0.01em; color: rgba(245, 245, 247, 0.9); max-width: 100%; }
+.kadr-next .pe-next-ep { color: rgba(245, 245, 247, 0.86); }
+.kadr-next .pe-next-meta {
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: rgba(235, 235, 240, 0.56);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 760px) {
+  .player .pe-chapter-strip.pe-chapter-strip { display: none; }
+  .player .pe-chapter-hud { top: 64px; left: 12px; font-size: 12.5px; padding: 6px 12px 6px 10px; max-width: 78vw; }
+  .player .pe-preview-tile { width: 186px; height: 104.6px; }
+  .kadr-next { max-width: calc(100% - 24px); right: 12px; gap: 10px; padding: 10px 10px 10px 14px; }
+  .kadr-next .pe-next-title { font-size: 12.5px; }
+}
+
+/* --------------------------------------------------------------------------
+   task-87: баннер «Следующая серия» (.kadr-next) — над треком перемотки, не
+   перехватывает клики по таймлайну. Смещение задаёт App через --pe-next-bottom
+   (player.bottom − seekTrack.top + 10px); fallback ниже — статичная оценка.
+   Root баннера прозрачен для указателя, кликабельны только кнопки действий.
+   -------------------------------------------------------------------------- */
+.player .kadr-next {
+  bottom: var(--pe-next-bottom, calc(112px + 44px + 12px));
+  pointer-events: none;
+  z-index: 23;
+}
+.player .kadr-next .kadr-next-actions {
+  pointer-events: auto;
+}
+.player .kadr-next .kadr-next-btn {
+  pointer-events: auto;
+  cursor: pointer;
+}
+.player .kadr-next .kadr-next-btn:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px rgba(0, 0, 0, 0.6);
+}
+.player .kadr-next .kadr-next-timer {
+  pointer-events: none;
+}
+@media (max-width: 760px) {
+  .player .kadr-next {
+    bottom: var(--pe-next-bottom, calc(108px + 44px + 10px));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .player .pe-chapter-hud { animation: none; }
+  .pe-preview-anchor { transition: none; }
+}
+html.kadr-reduced-motion .player .pe-chapter-hud { animation: none; }

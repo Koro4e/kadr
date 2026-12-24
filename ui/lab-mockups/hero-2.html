@@ -1,0 +1,1251 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KADR — Во все тяжкие</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Golos+Text:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --ink: #101214;
+      --paper: #f3eee7;
+      --text: #f4f1eb;
+      --muted: #c9c6c0;
+      --soft: #9ea3a8;
+      --line: rgba(244, 241, 235, 0.14);
+      --line-strong: rgba(244, 241, 235, 0.28);
+      --accent: #d46a5a;
+      --accent-soft: #e28779;
+      --moss: #7f9a8a;
+      --glass: rgba(16, 18, 20, 0.42);
+      --shadow: 0 24px 70px rgba(0, 0, 0, 0.38);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      font-family: "Golos Text", sans-serif;
+      background: #0d0f11;
+      color: var(--text);
+      overflow-x: hidden;
+    }
+
+    img { display: block; max-width: 100%; }
+    button {
+      font: inherit;
+      color: inherit;
+      background: none;
+      border: none;
+      padding: 0;
+      margin: 0;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+    a { color: inherit; text-decoration: none; }
+
+    .hero {
+      position: relative;
+      min-height: 100vh;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      isolation: isolate;
+      overflow: clip;
+      background: #0d0f11;
+    }
+
+    .scene {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .scene .backdrop {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 24%;
+      filter: saturate(0.42) brightness(0.52) contrast(1.06);
+      transform: scale(1.015);
+    }
+
+    .scene::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(90deg,
+          rgba(10, 12, 14, 0.84) 0%,
+          rgba(10, 12, 14, 0.66) 24%,
+          rgba(10, 12, 14, 0.34) 46%,
+          rgba(10, 12, 14, 0.18) 62%,
+          rgba(10, 12, 14, 0.58) 100%),
+        linear-gradient(180deg,
+          rgba(10, 12, 14, 0.70) 0%,
+          rgba(10, 12, 14, 0.10) 18%,
+          rgba(10, 12, 14, 0.12) 48%,
+          rgba(10, 12, 14, 0.86) 100%);
+      z-index: 1;
+    }
+
+    .scene::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      background:
+        radial-gradient(ellipse 42% 48% at 72% 30%, rgba(212, 106, 90, 0.10), transparent 72%),
+        radial-gradient(ellipse 35% 40% at 20% 70%, rgba(127, 154, 138, 0.10), transparent 72%);
+    }
+
+    .grain {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      opacity: 0.05;
+      mix-blend-mode: overlay;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 220 220' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+      background-size: 180px 180px;
+    }
+
+    .vignette {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      background: radial-gradient(ellipse 85% 85% at 50% 40%, transparent 0%, rgba(0,0,0,0.2) 100%);
+    }
+
+    /* Header */
+    .masthead {
+      position: relative;
+      z-index: 6;
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: 32px;
+      padding: 26px 48px;
+      border-bottom: 1px solid rgba(244, 241, 235, 0.1);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      background: linear-gradient(180deg, rgba(10,12,14,0.38), rgba(10,12,14,0.0));
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 16px;
+      min-width: 0;
+    }
+
+    .brand-mark {
+      font-size: 28px;
+      line-height: 1;
+      font-weight: 700;
+      letter-spacing: 0.34em;
+      color: #f5f2ec;
+      padding-left: 0.34em;
+      white-space: nowrap;
+    }
+
+    .brand-line {
+      width: 1px;
+      height: 26px;
+      background: rgba(244, 241, 235, 0.22);
+      flex-shrink: 0;
+    }
+
+    .brand-sub {
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: #b9bcbf;
+      white-space: nowrap;
+    }
+
+    .nav {
+      justify-self: center;
+      display: flex;
+      align-items: center;
+      gap: 30px;
+    }
+
+    .nav a {
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #c6c8ca;
+      padding: 8px 0;
+      border-bottom: 1px solid transparent;
+      transition: color 0.25s ease, border-color 0.25s ease;
+    }
+
+    .nav a:hover { color: #f4f1eb; }
+    .nav a.active {
+      color: #f4f1eb;
+      border-bottom-color: var(--accent);
+    }
+
+    .masthead-right {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      justify-self: end;
+    }
+
+    .location {
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #b8bbbe;
+      padding-right: 18px;
+      border-right: 1px solid rgba(244, 241, 235, 0.16);
+      white-space: nowrap;
+    }
+
+    .icon-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #d8dadc;
+      border: 1px solid rgba(244, 241, 235, 0.14);
+      background: rgba(16, 18, 20, 0.18);
+      transition: all 0.25s ease;
+    }
+
+    .icon-btn:hover {
+      color: #f4f1eb;
+      border-color: rgba(244, 241, 235, 0.34);
+      background: rgba(244, 241, 235, 0.06);
+      transform: translateY(-1px);
+    }
+
+    .icon-btn svg {
+      width: 18px;
+      height: 18px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* Main */
+    .stage {
+      position: relative;
+      z-index: 5;
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(340px, 520px);
+      align-items: end;
+      gap: 40px;
+      padding: 44px 48px 34px;
+      min-height: 0;
+    }
+
+    .story {
+      max-width: 860px;
+      align-self: center;
+      padding: 20px 0;
+    }
+
+    .kicker {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 26px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: #d8d3cb;
+    }
+
+    .kicker-rule {
+      width: 46px;
+      height: 1px;
+      background: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .kicker .muted {
+      color: #aeb2b6;
+      font-weight: 600;
+    }
+
+    .title {
+      margin: 0;
+      font-family: "Cormorant Garamond", serif;
+      font-size: clamp(68px, 7.6vw, 132px);
+      line-height: 0.86;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: #f6f3ed;
+      text-wrap: balance;
+      max-width: 980px;
+    }
+
+    .title .line {
+      display: block;
+    }
+
+    .title .line-last {
+      color: #efe6da;
+      padding-left: 0.32em;
+    }
+
+    .meta-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px 18px;
+      margin-top: 30px;
+      font-size: 14px;
+      color: #d4d5d6;
+    }
+
+    .meta-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .sep {
+      width: 3px;
+      height: 3px;
+      border-radius: 50%;
+      background: rgba(244, 241, 235, 0.3);
+      flex-shrink: 0;
+    }
+
+    .rating {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      margin-left: 8px;
+      padding-left: 18px;
+      border-left: 1px solid rgba(244, 241, 235, 0.16);
+    }
+
+    .rating-star {
+      color: var(--accent-soft);
+      font-size: 15px;
+      line-height: 1;
+      margin-top: -1px;
+    }
+
+    .rating-value {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      color: #f6f2ec;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .rating-label {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #b9bcbe;
+    }
+
+    .lead {
+      margin: 26px 0 0;
+      max-width: 640px;
+      font-size: 16px;
+      line-height: 1.85;
+      color: #d3d4d5;
+    }
+
+    .actions {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-top: 36px;
+    }
+
+    .btn {
+      min-height: 52px;
+      padding: 14px 28px;
+      border-radius: 3px;
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      border: 1px solid transparent;
+      transition: all 0.25s ease;
+      white-space: nowrap;
+    }
+
+    .btn svg {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+    }
+
+    .btn-play {
+      background: #f0ece5;
+      color: #141618;
+      padding-left: 24px;
+      padding-right: 30px;
+      box-shadow: 0 10px 28px rgba(0,0,0,0.2);
+    }
+
+    .btn-play:hover {
+      background: #ffffff;
+      transform: translateY(-2px);
+      box-shadow: 0 14px 34px rgba(0,0,0,0.24);
+    }
+
+    .btn-play:active { transform: translateY(0); }
+    .btn-play svg { fill: currentColor; stroke: none; }
+
+    .btn-outline {
+      border-color: rgba(244, 241, 235, 0.28);
+      color: #f0eeea;
+      background: rgba(16, 18, 20, 0.16);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
+    .btn-outline:hover {
+      border-color: rgba(244, 241, 235, 0.56);
+      background: rgba(244, 241, 235, 0.07);
+      transform: translateY(-2px);
+    }
+
+    .btn-outline svg {
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.7;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .btn-text {
+      padding-left: 10px;
+      padding-right: 10px;
+      color: #d8d9da;
+      gap: 10px;
+    }
+
+    .btn-text:hover {
+      color: #f4f1eb;
+      background: rgba(244, 241, 235, 0.05);
+    }
+
+    .btn-text svg {
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.7;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      transition: transform 0.25s ease;
+    }
+
+    .btn-text:hover svg { transform: translateX(4px); }
+
+    /* Right panel */
+    .panel {
+      align-self: end;
+      justify-self: end;
+      width: min(100%, 520px);
+      padding: 28px 28px 24px;
+      background: linear-gradient(180deg, rgba(24, 27, 30, 0.58), rgba(14, 16, 18, 0.72));
+      border: 1px solid rgba(244, 241, 235, 0.12);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow: var(--shadow);
+      border-radius: 4px;
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 20px;
+      margin-bottom: 22px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid rgba(244, 241, 235, 0.1);
+    }
+
+    .panel-label {
+      display: block;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: #b7babd;
+      margin-bottom: 10px;
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 24px;
+      line-height: 1.2;
+      font-weight: 500;
+      color: #f2efea;
+      letter-spacing: -0.01em;
+    }
+
+    .panel-title span {
+      color: #bfc2c4;
+    }
+
+    .episode-tag {
+      flex-shrink: 0;
+      padding: 9px 12px;
+      border: 1px solid rgba(212, 106, 90, 0.35);
+      color: #efcfc9;
+      background: rgba(212, 106, 90, 0.08);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      border-radius: 2px;
+    }
+
+    .continue-card {
+      display: grid;
+      grid-template-columns: 132px minmax(0, 1fr);
+      gap: 20px;
+      align-items: stretch;
+    }
+
+    .continue-poster {
+      position: relative;
+      border-radius: 3px;
+      overflow: hidden;
+      aspect-ratio: 2/3;
+      background: #1a1c1e;
+      border: 1px solid rgba(244, 241, 235, 0.1);
+    }
+
+    .continue-poster img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      filter: saturate(0.62) brightness(0.88);
+      transition: transform 0.6s ease;
+    }
+
+    .continue-poster:hover img { transform: scale(1.03); }
+
+    .continue-poster::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, transparent 50%, rgba(10,12,14,0.45) 100%);
+    }
+
+    .continue-body {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 4px 0;
+    }
+
+    .episode-name {
+      font-size: 13px;
+      color: #bfc2c5;
+      margin-bottom: 6px;
+    }
+
+    .episode-title {
+      margin: 0;
+      font-family: "Cormorant Garamond", serif;
+      font-size: 34px;
+      line-height: 1;
+      font-weight: 600;
+      color: #f4f1eb;
+      letter-spacing: -0.01em;
+    }
+
+    .episode-sub {
+      margin-top: 10px;
+      font-size: 13px;
+      line-height: 1.7;
+      color: #c8cacd;
+    }
+
+    .progress-block {
+      margin-top: 22px;
+    }
+
+    .progress-meta {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 10px;
+      font-size: 12px;
+      color: #b9bcbe;
+    }
+
+    .progress-meta strong {
+      color: #f0ede8;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 2px;
+      background: rgba(244, 241, 235, 0.14);
+      border-radius: 999px;
+      overflow: visible;
+      position: relative;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #a95a4f, #e28779);
+      border-radius: 999px;
+      position: relative;
+      transition: width 1.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .progress-fill::after {
+      content: "";
+      position: absolute;
+      right: 0;
+      top: 50%;
+      width: 8px;
+      height: 8px;
+      background: #efcfc9;
+      border-radius: 50%;
+      transform: translate(50%, -50%);
+      box-shadow: 0 0 0 4px rgba(212, 106, 90, 0.1);
+    }
+
+    .progress-foot {
+      margin-top: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .time-left {
+      font-size: 13px;
+      color: #d2d4d6;
+    }
+
+    .time-left strong {
+      color: #f3efea;
+      font-weight: 600;
+    }
+
+    .resume {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #f0ece6;
+      padding: 8px 0;
+      border-bottom: 1px solid rgba(212, 106, 90, 0.45);
+      transition: all 0.25s ease;
+    }
+
+    .resume:hover {
+      color: #f3cfc9;
+      border-bottom-color: rgba(226, 135, 121, 0.8);
+    }
+
+    .resume svg {
+      width: 14px;
+      height: 14px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.7;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* Bottom rail */
+    .rail {
+      position: relative;
+      z-index: 5;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(340px, 520px);
+      gap: 40px;
+      align-items: end;
+      padding: 0 48px 34px;
+    }
+
+    .rail-left {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 24px;
+      min-width: 0;
+      padding-top: 10px;
+      border-top: 1px solid rgba(244, 241, 235, 0.1);
+    }
+
+    .rail-note {
+      display: flex;
+      align-items: flex-start;
+      gap: 18px;
+      padding-top: 18px;
+      max-width: 520px;
+    }
+
+    .rail-index {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      color: #d7d9db;
+      font-variant-numeric: tabular-nums;
+      padding-top: 2px;
+      white-space: nowrap;
+    }
+
+    .rail-index span { color: #7f8488; }
+
+    .rail-copy {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.75;
+      color: #bfc2c4;
+    }
+
+    .rail-copy strong {
+      color: #ece9e3;
+      font-weight: 600;
+    }
+
+    .pager {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding-top: 18px;
+    }
+
+    .pager-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 1px solid rgba(244, 241, 235, 0.18);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #d9dbdd;
+      transition: all 0.25s ease;
+      background: transparent;
+    }
+
+    .pager-btn:hover {
+      background: rgba(244, 241, 235, 0.06);
+      border-color: rgba(244, 241, 235, 0.38);
+      color: #f4f1eb;
+    }
+
+    .pager-btn svg {
+      width: 16px;
+      height: 16px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.6;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* Next card */
+    .next {
+      justify-self: end;
+      width: min(100%, 520px);
+      display: grid;
+      grid-template-columns: 88px minmax(0, 1fr) auto;
+      gap: 18px;
+      align-items: center;
+      padding: 14px 18px 14px 14px;
+      background: rgba(16, 18, 20, 0.28);
+      border: 1px solid rgba(244, 241, 235, 0.1);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-radius: 4px;
+      transition: all 0.3s ease;
+      min-width: 0;
+    }
+
+    .next:hover {
+      background: rgba(22, 24, 27, 0.44);
+      border-color: rgba(244, 241, 235, 0.2);
+      transform: translateY(-2px);
+    }
+
+    .next-poster {
+      width: 88px;
+      aspect-ratio: 2/3;
+      border-radius: 3px;
+      overflow: hidden;
+      background: #191b1d;
+      border: 1px solid rgba(244, 241, 235, 0.08);
+      flex-shrink: 0;
+    }
+
+    .next-poster img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      filter: saturate(0.5) brightness(0.9);
+    }
+
+    .next-body { min-width: 0; }
+
+    .next-label {
+      display: block;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: #aeb2b5;
+      margin-bottom: 8px;
+    }
+
+    .next-title {
+      margin: 0;
+      font-family: "Cormorant Garamond", serif;
+      font-size: 32px;
+      line-height: 0.95;
+      font-weight: 600;
+      color: #f2efea;
+    }
+
+    .next-meta {
+      margin-top: 8px;
+      font-size: 12px;
+      color: #c2c5c7;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .next-action {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      border: 1px solid rgba(244, 241, 235, 0.16);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #e4e2dd;
+      flex-shrink: 0;
+    }
+
+    .next-action svg {
+      width: 16px;
+      height: 16px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.7;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 28px;
+      transform: translateX(-50%) translateY(16px);
+      padding: 14px 20px;
+      background: rgba(22, 24, 27, 0.94);
+      border: 1px solid rgba(244, 241, 235, 0.12);
+      color: #f2efea;
+      font-size: 13px;
+      line-height: 1.5;
+      border-radius: 4px;
+      box-shadow: 0 14px 36px rgba(0,0,0,0.34);
+      z-index: 40;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.28s ease;
+      max-width: min(560px, calc(100vw - 48px));
+      text-align: center;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Responsive */
+    @media (max-width: 1360px) {
+      .stage {
+        grid-template-columns: minmax(0, 1fr) minmax(320px, 460px);
+      }
+      .rail {
+        grid-template-columns: minmax(0, 1fr) minmax(320px, 460px);
+      }
+      .title { font-size: clamp(64px, 7vw, 112px); }
+    }
+
+    @media (max-width: 1120px) {
+      .masthead {
+        grid-template-columns: auto auto;
+        justify-content: space-between;
+        gap: 18px 24px;
+        padding: 22px 28px;
+      }
+      .nav {
+        grid-column: 1 / -1;
+        justify-self: start;
+        order: 3;
+        width: 100%;
+        overflow-x: auto;
+        gap: 22px;
+        padding-bottom: 2px;
+      }
+      .stage {
+        grid-template-columns: minmax(0, 1fr);
+        padding: 28px 28px 24px;
+        gap: 24px;
+      }
+      .story { align-self: end; padding: 10px 0 0; }
+      .panel { justify-self: start; width: min(100%, 680px); }
+      .rail {
+        grid-template-columns: minmax(0, 1fr);
+        padding: 0 28px 28px;
+        gap: 20px;
+      }
+      .rail-left { order: 2; }
+      .next { justify-self: start; width: min(100%, 680px); }
+    }
+
+    @media (max-width: 720px) {
+      .masthead { padding: 18px 20px; }
+      .brand-sub, .brand-line { display: none; }
+      .location { display: none; }
+      .stage { padding: 22px 20px 20px; }
+      .kicker { gap: 12px; margin-bottom: 20px; font-size: 10px; }
+      .kicker .muted { display: none; }
+      .title { font-size: clamp(62px, 15.5vw, 96px); }
+      .title .line-last { padding-left: 0.12em; }
+      .meta-row { gap: 8px 14px; font-size: 13px; margin-top: 24px; }
+      .rating {
+        margin-left: 0;
+        padding-left: 0;
+        border-left: 0;
+        width: 100%;
+      }
+      .lead { font-size: 15px; line-height: 1.75; }
+      .actions { gap: 10px; }
+      .btn { width: 100%; justify-content: center; }
+      .btn-text { width: auto; justify-content: flex-start; padding-left: 2px; }
+      .panel { padding: 22px 20px 20px; }
+      .panel-head { flex-direction: column; align-items: flex-start; }
+      .continue-card {
+        grid-template-columns: 104px minmax(0, 1fr);
+        gap: 16px;
+      }
+      .episode-title { font-size: 30px; }
+      .progress-foot { flex-direction: column; align-items: flex-start; }
+      .rail { padding: 0 20px 24px; }
+      .rail-left { flex-direction: column; align-items: flex-start; }
+      .pager { padding-top: 0; }
+      .next {
+        grid-template-columns: 76px minmax(0, 1fr);
+        gap: 14px;
+        padding: 12px;
+      }
+      .next-poster { width: 76px; }
+      .next-action { grid-column: 1 / -1; width: 100%; border-radius: 3px; height: 40px; }
+    }
+
+    @media (max-width: 420px) {
+      .continue-card { grid-template-columns: 1fr; }
+      .continue-poster { max-width: 160px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation: none !important;
+        transition: none !important;
+        scroll-behavior: auto !important;
+      }
+      .progress-fill { width: 55%; }
+    }
+  </style>
+</head>
+<body>
+  <main class="hero">
+    <div class="scene" aria-hidden="true">
+      <img class="backdrop" src="https://image.tmdb.org/t/p/w1280/tsRy63Mu5cu8etL1X7ZLyf7UP1M.jpg" alt="">
+      <div class="grain"></div>
+      <div class="vignette"></div>
+    </div>
+
+    <header class="masthead">
+      <a class="brand" href="#" aria-label="KADR — на главную">
+        <div class="brand-mark">KADR</div>
+        <span class="brand-line" aria-hidden="true"></span>
+        <span class="brand-sub">Персональная кинотека</span>
+      </a>
+
+      <nav class="nav" aria-label="Разделы">
+        <a class="active" href="#">Смотреть сейчас</a>
+        <a href="#">Фильмы</a>
+        <a href="#">Сериалы</a>
+        <a href="#">Коллекции</a>
+      </nav>
+
+      <div class="masthead-right">
+        <span class="location">Ваша библиотека</span>
+        <button class="icon-btn" type="button" aria-label="Поиск" data-action="Поиск по коллекции откроется в полной версии KADR">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="11" cy="11" r="6.5"></circle>
+            <path d="M16.2 16.2 21 21"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <section class="stage">
+      <div class="story">
+        <div class="kicker">
+          <span class="kicker-rule" aria-hidden="true"></span>
+          <span>Сериал</span>
+          <span class="muted">Выбор редакции KADR</span>
+        </div>
+
+        <h1 class="title">
+          <span class="line">Во все</span>
+          <span class="line line-last">тяжкие</span>
+        </h1>
+
+        <div class="meta-row" aria-label="Сведения о сериале">
+          <span class="meta-item">2008</span>
+          <span class="sep" aria-hidden="true"></span>
+          <span class="meta-item">5 сезонов</span>
+          <span class="sep" aria-hidden="true"></span>
+          <span class="meta-item">Драма</span>
+          <span class="sep" aria-hidden="true"></span>
+          <span class="meta-item">Криминал</span>
+          <span class="rating">
+            <span class="rating-star" aria-hidden="true">&#9733;</span>
+            <span class="rating-value">9.5</span>
+            <span class="rating-label">Рейтинг Кинопоиска</span>
+          </span>
+        </div>
+
+        <p class="lead">
+          Учитель химии Уолтер Уайт узнаёт о смертельном диагнозе и выбирает путь, который
+          навсегда меняет его семью и его самого. Один из самых точных и напряжённых сериалов
+          о цене решений, достоинстве и власти.
+        </p>
+
+        <div class="actions">
+          <button class="btn btn-play" type="button" id="playBtn">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M8 5.5v13l11-6.5L8 5.5Z"></path>
+            </svg>
+            <span>Смотреть</span>
+          </button>
+
+          <button class="btn btn-outline" type="button" id="listBtn" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true" class="list-icon">
+              <path d="M12 5v14"></path>
+              <path d="M5 12h14"></path>
+            </svg>
+            <span class="list-label">В список</span>
+          </button>
+
+          <button class="btn btn-text" type="button" data-action="Страница с описанием, актёрами и сезонами откроется в полной версии KADR">
+            <span>Подробнее</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M5 12h14"></path>
+              <path d="m13 6 6 6-6 6"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <aside class="panel" aria-label="Продолжить просмотр">
+        <div class="panel-head">
+          <div>
+            <span class="panel-label">Продолжить просмотр</span>
+            <h2 class="panel-title">Следующая серия <span>ждёт вас</span></h2>
+          </div>
+          <div class="episode-tag">S1 E3</div>
+        </div>
+
+        <div class="continue-card">
+          <a class="continue-poster" href="#" id="posterLink" aria-label="Продолжить серию S1 E3">
+            <img src="https://image.tmdb.org/t/p/w500/ztkUQFLlC19CCMYHW9o1zWhJRNq.jpg" alt="Постер сериала Во все тяжкие">
+          </a>
+          <div class="continue-body">
+            <div class="episode-name">Сезон 1, эпизод 3</div>
+            <h3 class="episode-title">And the Bag's in the River</h3>
+            <p class="episode-sub">Вы остановились на середине серии. Можно вернуться к просмотру ровно с того места, где всё остановилось.</p>
+          </div>
+        </div>
+
+        <div class="progress-block">
+          <div class="progress-meta">
+            <span>Прогресс серии</span>
+            <strong id="progressValue">55%</strong>
+          </div>
+          <div class="progress-track" aria-hidden="true">
+            <div class="progress-fill" id="progressFill"></div>
+          </div>
+          <div class="progress-foot">
+            <div class="time-left">Осталось <strong>27 мин</strong></div>
+            <button class="resume" type="button" id="resumeBtn">
+              <span>Продолжить</span>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M5 12h14"></path>
+                <path d="m13 6 6 6-6 6"></path>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </aside>
+    </section>
+
+    <div class="rail">
+      <div class="rail-left">
+        <div class="rail-note">
+          <div class="rail-index">01 <span>/ 02</span></div>
+          <p class="rail-copy"><strong>Сегодня в фокусе.</strong> Точная драма с холодным напряжением, где каждый эпизод работает как самостоятельная история.</p>
+        </div>
+        <div class="pager" aria-label="Навигация по подборке">
+          <button class="pager-btn" type="button" data-action="Это первый экран подборки" aria-label="Предыдущий">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5"></path><path d="m11 6-6 6 6 6"></path></svg>
+          </button>
+          <button class="pager-btn" type="button" data-action="Следующий экран подборки: «Дюна»" aria-label="Следующий">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path><path d="m13 6 6 6-6 6"></path></svg>
+          </button>
+        </div>
+      </div>
+
+      <a class="next" href="#" id="nextCard" aria-label="Открыть фильм Дюна">
+        <div class="next-poster">
+          <img src="https://image.tmdb.org/t/p/w500/8b8R8l88Qje9dn9OE8PY05Nxl1X.jpg" alt="Постер фильма Дюна">
+        </div>
+        <div class="next-body">
+          <span class="next-label">Далее в библиотеке</span>
+          <h3 class="next-title">Дюна</h3>
+          <div class="next-meta">
+            <span>2021</span>
+            <span class="sep" aria-hidden="true"></span>
+            <span>Фантастика</span>
+            <span class="sep" aria-hidden="true"></span>
+            <span>Дени Вильнёв</span>
+          </div>
+        </div>
+        <div class="next-action" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M7 17 17 7"></path><path d="M7 7h10v10"></path></svg>
+        </div>
+      </a>
+    </div>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      var toast = document.getElementById('toast');
+      var toastTimer;
+      var progressFill = document.getElementById('progressFill');
+      var playBtn = document.getElementById('playBtn');
+      var resumeBtn = document.getElementById('resumeBtn');
+      var posterLink = document.getElementById('posterLink');
+      var listBtn = document.getElementById('listBtn');
+      var nextCard = document.getElementById('nextCard');
+
+      function showToast(message) {
+        toast.textContent = message;
+        toast.classList.add('show');
+        window.clearTimeout(toastTimer);
+        toastTimer = window.setTimeout(function () {
+          toast.classList.remove('show');
+        }, 2400);
+      }
+
+      function animateProgress() {
+        var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (reduce) {
+          progressFill.style.width = '55%';
+          return;
+        }
+        progressFill.style.width = '0%';
+        requestAnimationFrame(function () {
+          requestAnimationFrame(function () {
+            progressFill.style.width = '55%';
+          });
+        });
+      }
+
+      function playEpisode() {
+        showToast('Воспроизведение: «Во все тяжкие», сезон 1, эпизод 3. Осталось 27 минут.');
+      }
+
+      animateProgress();
+
+      playBtn.addEventListener('click', playEpisode);
+      resumeBtn.addEventListener('click', playEpisode);
+      posterLink.addEventListener('click', function (e) {
+        e.preventDefault();
+        playEpisode();
+      });
+
+      listBtn.addEventListener('click', function () {
+        var pressed = listBtn.getAttribute('aria-pressed') === 'true';
+        var next = !pressed;
+        listBtn.setAttribute('aria-pressed', String(next));
+
+        var label = listBtn.querySelector('.list-label');
+        var icon = listBtn.querySelector('.list-icon');
+        if (next) {
+          label.textContent = 'В списке';
+          icon.innerHTML = '<path d="m4.5 12.5 4.5 4.5 10.5-10"></path>';
+          listBtn.style.borderColor = 'rgba(212, 106, 90, 0.5)';
+          listBtn.style.background = 'rgba(212, 106, 90, 0.08)';
+          showToast('Сериал добавлен в список «Смотреть позже».');
+        } else {
+          label.textContent = 'В список';
+          icon.innerHTML = '<path d="M12 5v14"></path><path d="M5 12h14"></path>';
+          listBtn.style.borderColor = '';
+          listBtn.style.background = '';
+          showToast('Сериал удалён из списка.');
+        }
+      });
+
+      nextCard.addEventListener('click', function (e) {
+        e.preventDefault();
+        showToast('«Дюна» — следующий экран в подборке. Карточка фильма откроется в полной версии KADR.');
+      });
+
+      document.querySelectorAll('[data-action]').forEach(function (el) {
+        el.addEventListener('click', function () {
+          var message = el.getAttribute('data-action');
+          if (message) showToast(message);
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

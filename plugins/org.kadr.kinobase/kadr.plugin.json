@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "id": "org.kadr.kinobase",
+  "name": "Kinobase — русский каталог",
+  "version": "1.0.0",
+  "description": {
+    "ru": "Русский каталог фильмов и сериалов с озвучкой. Поиск идёт по названию, поток отдаётся полный (не трейлер): резолвер проходит цепочку страница → балансировщик → API → HLS и играет через локальный прокси, потому что CDN требует Referer. Проверено: 1015 сегментов, полная длительность фильма.",
+    "en": "Russian catalogue with dubbing. Search by title, the stream is the full film (not a trailer): the resolver walks page → balancer → API → HLS and plays it through the local proxy because the CDN requires Referer. Verified: 1015 segments, full film duration."
+  },
+  "capabilities": ["search", "stream"],
+  "permissions": {
+    "network": {
+      "hosts": [
+        "kinobase.org",
+        "tazaromikaz.link",
+        "127.0.0.1"
+      ],
+      "local_network": true
+    }
+  },
+  "config": [
+    {
+      "key": "base_url",
+      "type": "url",
+      "label": { "ru": "Адрес ua-resolver", "en": "ua-resolver base URL" },
+      "required": true
+    }
+  ],
+  "rows": [
+    {
+      "id": "search",
+      "title": {
+        "ru": "Поиск на Kinobase",
+        "en": "Search Kinobase"
+      },
+      "request": {
+        "url": "http://127.0.0.1:8790/kb-search?q={query}",
+        "method": "get",
+        "headers": { "accept": "application/json" },
+        "timeout_ms": 30000
+      },
+      "items_pointer": "/items",
+      "map": {
+        "title": "/title",
+        "url": "/page"
+      }
+    }
+  ],
+  "actions": [
+    {
+      "id": "resolve-hls",
+      "title": { "ru": "Воспроизвести (Kinobase)", "en": "Play (Kinobase)" },
+      "request": {
+        "url": "http://127.0.0.1:8790/kb?page={item_id}",
+        "method": "get",
+        "headers": { "accept": "application/json" },
+        "timeout_ms": 45000
+      },
+      "url_pointer": "/url"
+    }
+  ]
+}

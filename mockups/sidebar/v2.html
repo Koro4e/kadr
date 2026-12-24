@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KADR — Sidebar v2</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&family=Newsreader:opsz,wght@6..72,500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f4f1eb;
+      --paper: #fbf8f3;
+      --sidebar: #f0ece5;
+      --ink: #1f1e1b;
+      --muted: #6f6a63;
+      --soft: #4f4b45;
+      --line: #d9d3c9;
+      --line-light: #e6e1d8;
+      --accent: #8a6a4a;
+      --active: #e7e1d7;
+      --active-line: #b89a7a;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Golos Text", system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app {
+      min-height: 100vh;
+      display: flex;
+    }
+
+    .sidebar {
+      width: 268px;
+      min-height: 100vh;
+      background: var(--sidebar);
+      border-right: 1px solid var(--line);
+      padding: 34px 22px 26px;
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+    }
+
+    .brand {
+      padding: 0 10px 26px;
+      margin-bottom: 26px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .brand-name {
+      font-family: "Newsreader", Georgia, serif;
+      font-size: 34px;
+      line-height: 1;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      margin: 0;
+      color: #1e1d1a;
+    }
+
+    .brand-tag {
+      margin-top: 10px;
+      font-size: 12px;
+      color: var(--muted);
+      letter-spacing: 0.01em;
+    }
+
+    .group {
+      margin-bottom: 24px;
+    }
+
+    .group-label {
+      padding: 0 12px;
+      margin: 0 0 10px;
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #7b766f;
+    }
+
+    .nav {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .nav a {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      padding: 11px 12px;
+      border-radius: 8px;
+      text-decoration: none;
+      color: #3f3c37;
+      font-size: 14px;
+      font-weight: 500;
+      transition: background-color 160ms ease, color 160ms ease, box-shadow 160ms ease;
+      position: relative;
+    }
+
+    .nav a:hover {
+      background: #eae5dc;
+      color: var(--ink);
+    }
+
+    .nav li.active a {
+      background: var(--active);
+      color: #1f1d1a;
+      box-shadow: inset 2px 0 0 var(--active-line);
+    }
+
+    .icon {
+      width: 18px;
+      height: 18px;
+      color: #716c65;
+      flex-shrink: 0;
+    }
+
+    .nav a:hover .icon,
+    .nav li.active .icon {
+      color: #5f4f3e;
+    }
+
+    .label { flex: 1; min-width: 0; }
+
+    .count {
+      font-size: 11px;
+      color: #7a756e;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.01em;
+      padding-left: 8px;
+    }
+
+    .nav li.active .count {
+      color: #7a6652;
+    }
+
+    .grow { flex: 1; min-height: 28px; }
+
+    .current {
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+      padding: 18px 0;
+      margin-bottom: 18px;
+    }
+
+    .current-label {
+      padding: 0 10px;
+      margin-bottom: 14px;
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #7b766f;
+    }
+
+    .current-card {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      text-decoration: none;
+      color: inherit;
+    }
+
+    .current-card:hover {
+      background: #eae5dc;
+    }
+
+    .poster {
+      width: 46px;
+      height: 64px;
+      border-radius: 3px;
+      background: linear-gradient(165deg, #c9b59d 0%, #9a816a 35%, #6f6258 70%, #4e4742 100%);
+      flex-shrink: 0;
+      border: 1px solid rgba(60,45,30,0.12);
+      box-shadow: 0 4px 10px rgba(50, 40, 30, 0.10);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .poster::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(255,255,255,0.18), transparent 40%);
+    }
+
+    .current-info { min-width: 0; padding-top: 2px; }
+
+    .current-title {
+      margin: 0 0 6px;
+      font-size: 13px;
+      line-height: 1.45;
+      font-weight: 500;
+      color: #2a2825;
+    }
+
+    .current-meta {
+      font-size: 11px;
+      color: #7a756e;
+      margin-bottom: 10px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .progress {
+      height: 2px;
+      background: #d8d2c8;
+      border-radius: 2px;
+      overflow: hidden;
+      width: 100%;
+      max-width: 150px;
+    }
+
+    .progress-bar {
+      width: 51%;
+      height: 100%;
+      background: #9a7a5d;
+      border-radius: 2px;
+    }
+
+    .utility {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .utility a {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      text-decoration: none;
+      color: #66615a;
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .utility a:hover {
+      background: #eae5dc;
+      color: #2f2d29;
+    }
+
+    .utility .icon { color: #7a756e; }
+    .utility a:hover .icon { color: #5f554b; }
+
+    /* Content */
+    .content {
+      flex: 1;
+      min-width: 0;
+      background: var(--paper);
+      padding: 44px 56px;
+    }
+
+    .page-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 24px;
+      padding-bottom: 26px;
+      border-bottom: 1px solid var(--line);
+      margin-bottom: 34px;
+    }
+
+    .eyebrow {
+      margin: 0 0 12px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: #857d72;
+    }
+
+    .title {
+      margin: 0;
+      font-family: "Newsreader", Georgia, serif;
+      font-size: 52px;
+      line-height: 0.95;
+      font-weight: 500;
+      letter-spacing: -0.02em;
+      color: #201f1c;
+    }
+
+    .subtitle {
+      margin: 18px 0 0;
+      font-size: 14px;
+      line-height: 1.75;
+      color: #6e6962;
+      max-width: 500px;
+    }
+
+    .summary {
+      text-align: right;
+      padding-bottom: 6px;
+      flex-shrink: 0;
+    }
+
+    .summary-num {
+      display: block;
+      font-family: "Newsreader", Georgia, serif;
+      font-size: 40px;
+      line-height: 1;
+      color: #2a2825;
+      margin-bottom: 6px;
+    }
+
+    .summary-label {
+      font-size: 12px;
+      color: #7a756e;
+      letter-spacing: 0.02em;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 30px 24px;
+      max-width: 1120px;
+    }
+
+    .movie { min-width: 0; }
+
+    .thumb {
+      aspect-ratio: 2/3;
+      border-radius: 4px;
+      background: #ddd6cb;
+      border: 1px solid rgba(60,45,30,0.08);
+      box-shadow: 0 8px 18px rgba(50, 40, 30, 0.06);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .thumb::after {
+      content: "";
+      position: absolute;
+      inset: auto 0 0 0;
+      height: 45%;
+      background: linear-gradient(180deg, transparent, rgba(35, 30, 25, 0.18));
+    }
+
+    .movie:nth-child(1) .thumb { background: linear-gradient(165deg, #c8a989 0%, #9a7658 35%, #6d5a4b 68%, #4a403a 100%); }
+    .movie:nth-child(2) .thumb { background: linear-gradient(165deg, #aab2b6 0%, #7a858a 35%, #586165 68%, #3f4548 100%); }
+    .movie:nth-child(3) .thumb { background: linear-gradient(165deg, #bdaea0 0%, #8f7f72 35%, #665a52 68%, #45403c 100%); }
+    .movie:nth-child(4) .thumb { background: linear-gradient(165deg, #9aaab6 0%, #6d7e8a 35%, #4f5d67 68%, #3a434a 100%); }
+
+    .movie-name {
+      margin: 14px 0 4px;
+      font-size: 14px;
+      font-weight: 500;
+      color: #2a2825;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .movie-meta {
+      font-size: 12px;
+      color: #7c7770;
+    }
+
+    @media (max-width: 1100px) {
+      .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 560px; }
+      .content { padding: 34px 28px; }
+      .page-head { flex-direction: column; align-items: flex-start; }
+      .summary { text-align: left; }
+    }
+
+    @media (max-width: 720px) {
+      .app { flex-direction: column; }
+      .sidebar { width: 100%; min-height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+      .title { font-size: 42px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <h1 class="brand-name">KADR</h1>
+        <div class="brand-tag">Коллекция домашнего кино</div>
+      </div>
+
+      <div class="group">
+        <p class="group-label">Разделы</p>
+        <ul class="nav">
+          <li>
+            <a href="#">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.8V21h13V9.8"/>
+              </svg>
+              <span class="label">Главная</span>
+            </a>
+          </li>
+          <li class="active">
+            <a href="#" aria-current="page">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="2.5" y="4" width="19" height="14" rx="2"/><path d="M8 4v14M16 4v14M2.5 9h5.5M16 9h5.5M2.5 15h5.5M16 15h5.5"/>
+              </svg>
+              <span class="label">Фильмы</span>
+              <span class="count">54</span>
+            </a>
+          </li>
+          <li>
+            <a href="#">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="2.5" y="5" width="19" height="13" rx="2"/><path d="M8 21h8M9 9l6 3-6 3z"/>
+              </svg>
+              <span class="label">Сериалы</span>
+              <span class="count">12</span>
+            </a>
+          </li>
+          <li>
+            <a href="#">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3.5 6.5A2 2 0 0 1 5.5 4.5h4l2 2h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>
+              </svg>
+              <span class="label">Коллекции</span>
+              <span class="count">6</span>
+            </a>
+          </li>
+        </ul>
+      </div>
+
+      <div class="grow"></div>
+
+      <div class="current">
+        <p class="current-label">Продолжить просмотр</p>
+        <a class="current-card" href="#">
+          <div class="poster" aria-hidden="true"></div>
+          <div class="current-info">
+            <p class="current-title">Дюна: Часть вторая</p>
+            <div class="current-meta">Остановились на 1:24</div>
+            <div class="progress" aria-hidden="true"><div class="progress-bar"></div></div>
+          </div>
+        </a>
+      </div>
+
+      <ul class="utility" aria-label="Сервис">
+        <li>
+          <a href="#">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="6.5"/><path d="m16.2 16.2 4.3 4.3"/>
+            </svg>
+            <span class="label">Поиск</span>
+          </a>
+        </li>
+        <li>
+          <a href="#">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3"/>
+              <path d="M19 12a7 7 0 0 0-.1-1l2.1-1.6-1.8-3.1-2.4 1a7 7 0 0 0-1.7-1l-.3-2.6h-3.6l-.3 2.6a7 7 0 0 0-1.7 1l-2.4-1-1.8 3.1L5.1 11a7 7 0 0 0 0 2l-2.1 1.6 1.8 3.1 2.4-1a7 7 0 0 0 1.7 1l.3 2.6h3.6l.3-2.6a7 7 0 0 0 1.7-1l2.4 1 1.8-3.1L18.9 13a7 7 0 0 0 .1-1Z"/>
+            </svg>
+            <span class="label">Настройки</span>
+          </a>
+        </li>
+      </ul>
+    </aside>
+
+    <main class="content">
+      <header class="page-head">
+        <div>
+          <p class="eyebrow">Личная медиатека</p>
+          <h2 class="title">Фильмы</h2>
+          <p class="subtitle">Тихая полка для хорошего кино. Никаких лент и рекомендаций — только то, что вы сами выбрали.</p>
+        </div>
+        <div class="summary">
+          <span class="summary-num">54</span>
+          <span class="summary-label">фильма в библиотеке</span>
+        </div>
+      </header>
+
+      <div class="grid" aria-hidden="true">
+        <article class="movie">
+          <div class="thumb"></div>
+          <p class="movie-name">Дюна: Часть вторая</p>
+          <div class="movie-meta">2024 · Фантастика</div>
+        </article>
+        <article class="movie">
+          <div class="thumb"></div>
+          <p class="movie-name">Оппенгеймер</p>
+          <div class="movie-meta">2023 · Драма</div>
+        </article>
+        <article class="movie">
+          <div class="thumb"></div>
+          <p class="movie-name">Убийцы цветочной луны</p>
+          <div class="movie-meta">2023 · Криминал</div>
+        </article>
+        <article class="movie">
+          <div class="thumb"></div>
+          <p class="movie-name">Бегущий по лезвию 2049</p>
+          <div class="movie-meta">2017 · Фантастика</div>
+        </article>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

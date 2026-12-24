@@ -1,0 +1,426 @@
+/* KADR wave 2026-12-23 — detail layer (owner: w23-detail).
+   «Досье частной синематеки»: атмосферный hero с многослойным затемнением, латунные
+   акценты, Prata-титул, ровные секции фактов/актёров/эпизодов/похожих. Только CSS
+   поверх разметки DetailView.tsx (последний слой в main.tsx; точечно перекрываем
+   index/gallery/redesign/responsive/watchlist по специфичности .detail-layer …). */
+
+.detail-layer {
+  --dv-ink: #070708;
+  --dv-ink-2: #0d0d0f;
+  --dv-paper: #f3efe7;
+  --dv-paper-2: #cfc9bd;
+  --dv-paper-3: #9d988d;
+  --dv-brass: #c7a468;
+  --dv-brass-2: #e0c48f;
+  --dv-line: rgba(243, 239, 231, 0.10);
+  --dv-line-2: rgba(243, 239, 231, 0.18);
+  --dv-ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --dv-gutter: clamp(20px, 4.4vw, 72px);
+  background: var(--dv-ink);
+  color: var(--dv-paper);
+  scrollbar-color: rgba(199, 164, 104, 0.32) transparent;
+}
+.detail-layer .dv { background: var(--dv-ink); }
+
+/* ── Hero-досье ─────────────────────────────────────────────────────────── */
+.detail-layer .dv-hero {
+  height: clamp(600px, 74dvh, 760px);
+  min-height: 600px;
+  background: #0a0a0c;
+  overflow: hidden;
+  isolation: isolate;
+}
+.detail-layer .dv-hero .scene-backdrop { position: absolute; inset: 0; }
+.detail-layer .dv-hero .scene-img { width: 100%; height: 100%; object-fit: cover; object-position: center 24%; }
+.detail-layer .dv-hero .scene-img-poster { object-position: center 28%; filter: none; }
+/* многослойное затемнение: верхняя вуаль → нижнее растворение в уголь → левая тень под текстом */
+.detail-layer .dv-hero-scrim {
+  position: absolute; inset: 0; z-index: 2; pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(7, 7, 8, 0.66) 0%, rgba(7, 7, 8, 0.10) 16%, rgba(7, 7, 8, 0) 36%),
+    linear-gradient(0deg, #070708 1%, rgba(7, 7, 8, 0.90) 16%, rgba(7, 7, 8, 0.56) 38%, rgba(7, 7, 8, 0.08) 68%, rgba(7, 7, 8, 0.12) 100%),
+    linear-gradient(90deg, rgba(7, 7, 8, 0.86) 0%, rgba(7, 7, 8, 0.56) 34%, rgba(7, 7, 8, 0.10) 62%, rgba(7, 7, 8, 0.02) 100%);
+}
+.detail-layer .dv-hero-top {
+  position: absolute; z-index: 5; top: 0; left: 0; right: 0;
+  height: auto; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 22px var(--dv-gutter);
+}
+.detail-layer .dv-back {
+  height: 44px; padding: 0 18px 0 12px; gap: 8px;
+  border: 1px solid var(--dv-line-2); border-radius: 999px;
+  background: rgba(10, 10, 12, 0.55); color: var(--dv-paper);
+  font-family: "Manrope Variable", "Manrope", system-ui, sans-serif; font-size: 12px; font-weight: 650; letter-spacing: 0.1em; text-transform: uppercase;
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  transition: background-color 180ms var(--dv-ease), border-color 180ms var(--dv-ease), color 180ms var(--dv-ease), transform 180ms var(--dv-ease);
+}
+.detail-layer .dv-back:hover { background: rgba(243, 239, 231, 0.10); border-color: var(--dv-brass); color: #fff; }
+.detail-layer .dv-back:active { transform: scale(0.97); }
+.detail-layer .dv-back svg { width: 16px; height: 16px; }
+.detail-layer .dv-top-right { display: inline-flex; align-items: center; gap: 10px; }
+.detail-layer .dv-match {
+  height: 44px; padding: 0 15px; border-radius: 999px;
+  border: 1px solid var(--dv-line-2); background: rgba(10, 10, 12, 0.55); color: var(--dv-paper-2);
+  font-size: 12px; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  transition: border-color 180ms var(--dv-ease), color 180ms var(--dv-ease), background-color 180ms var(--dv-ease);
+}
+.detail-layer .dv-match:hover { border-color: var(--dv-brass); color: var(--dv-paper); background: rgba(243, 239, 231, 0.08); }
+.detail-layer .dv-match:focus-visible { outline-offset: 2px; }
+.detail-layer .dv-hero-top .dv-kind { display: inline-flex !important; align-items: center; gap: 8px; height: 30px; padding: 0 12px; border: 1px solid rgba(199, 164, 104, 0.45); border-radius: 999px; color: var(--dv-brass-2); background: rgba(7, 7, 8, 0.5); font-family: "Manrope Variable", "Manrope", system-ui, sans-serif; font-size: 10.5px; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase; }
+.detail-layer .dv-hero-top .dv-kind::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: var(--dv-brass); }
+.detail-layer .dv-hero-body {
+  position: absolute; z-index: 4; left: var(--dv-gutter); right: var(--dv-gutter);
+  top: auto; bottom: clamp(40px, 6dvh, 68px); width: auto; max-width: 1230px;
+  padding: 0 0 0 30px; border-left: 1px solid rgba(199, 164, 104, 0.55);
+  display: flex; flex-direction: column; align-items: flex-start;
+}
+.detail-layer .dv-hero-body h1 {
+  margin: 0; padding: 2px 0; font-family: "Prata", Georgia, serif; font-weight: 400;
+  font-size: clamp(40px, 4.8vw, 72px); line-height: 1.12; letter-spacing: -0.02em; color: var(--dv-paper);
+  text-shadow: 0 2px 30px rgba(0, 0, 0, 0.55); text-wrap: balance; overflow: visible;
+}
+.detail-layer .dv-original {
+  margin: 8px 0 0; font-family: "Manrope Variable", "Manrope", system-ui, sans-serif;
+  font-size: 12px; font-weight: 650; letter-spacing: 0.24em; text-transform: uppercase; color: var(--dv-brass-2);
+}
+.detail-layer .dv-meta {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 0; margin: 14px 0 0; padding: 0; list-style: none;
+  font-family: "Manrope Variable", "Manrope", system-ui, sans-serif; font-size: 12.5px; font-weight: 600; letter-spacing: 0.02em; text-transform: none; color: var(--dv-paper-2);
+}
+.detail-layer .dv-meta li { display: inline-flex; align-items: center; white-space: nowrap; }
+.detail-layer .dv-meta li + li::before { content: ""; display: inline-block; width: 3px; height: 3px; margin: 0 11px; border-radius: 50%; background: rgba(243, 239, 231, 0.38); }
+.detail-layer .dv-meta .dv-rating {
+  color: var(--dv-brass-2) !important; font-family: "Prata", Georgia, serif; font-size: 18px !important; font-weight: 400; letter-spacing: 0.01em; font-variant-numeric: tabular-nums; line-height: 1;
+}
+.detail-layer .dv-meta .dv-rating::before { display: none !important; }
+.detail-layer .dv-meta .dv-rating::after { content: "★"; margin-left: 7px; font-family: "Segoe UI Symbol", "Segoe UI", sans-serif; font-size: 13px; color: var(--dv-brass); transform: translateY(-1px); }
+.detail-layer .dv-synopsis {
+  margin: 14px 0 0; max-width: 60ch; font-family: "Manrope Variable", "Manrope", system-ui, sans-serif;
+  font-size: 15px; line-height: 1.62; color: rgba(243, 239, 231, 0.84);
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+}
+.detail-layer .dv-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 22px 0 0; }
+/* gallery.css (≤1100px) растягивает .btn-primary его стилем ширины: прижимаем кнопки к их контенту */
+.detail-layer .dv-actions .btn,
+.detail-layer .dv-actions .btn-primary,
+.detail-layer .dv-actions .btn-ghost {
+  flex: 0 0 auto !important; width: auto !important;
+  min-height: 46px; height: 46px; padding: 0 20px !important; border-radius: 5px !important; gap: 9px !important;
+  font-family: "Manrope Variable", "Manrope", system-ui, sans-serif; font-size: 12px !important; font-weight: 700 !important; letter-spacing: 0.09em !important;
+  transition: background-color 180ms var(--dv-ease), border-color 180ms var(--dv-ease), color 180ms var(--dv-ease), transform 180ms var(--dv-ease);
+}
+.detail-layer .dv-actions .btn:active { transform: translateY(1px); }
+.detail-layer .dv-actions .btn-primary { background: var(--dv-brass-2) !important; border-color: var(--dv-brass-2) !important; color: #17130c !important; box-shadow: 0 14px 34px -16px rgba(199, 164, 104, 0.7); }
+.detail-layer .dv-actions .btn-primary:hover { background: #ecd2a2 !important; border-color: #ecd2a2 !important; color: #17130c !important; }
+.detail-layer .dv-actions .btn-ghost,
+.detail-layer .dv-actions .btn-ghost.wl-toggle {
+  background: rgba(10, 10, 12, 0.46) !important; border: 1px solid var(--dv-line-2) !important; color: var(--dv-paper) !important;
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+}
+.detail-layer .dv-actions .btn-ghost:hover,
+.detail-layer .dv-actions .btn-ghost.wl-toggle:hover { border-color: var(--dv-brass) !important; background: rgba(243, 239, 231, 0.10) !important; color: #fff !important; }
+.detail-layer .dv-actions .btn-ghost[aria-pressed="true"],
+.detail-layer .dv-actions .wl-toggle[aria-pressed="true"] { background: rgba(199, 164, 104, 0.20) !important; border-color: rgba(199, 164, 104, 0.72) !important; color: var(--dv-brass-2) !important; }
+.detail-layer .dv-actions .dv-trailer-unofficial { font-size: 10px; letter-spacing: 0.06em; color: var(--dv-brass-2); }
+.detail-layer .dv-primary-left { color: rgba(23, 19, 12, 0.72); font-weight: 700; }
+.detail-layer .dv-progress-track { height: 3px; border-radius: 999px; background: rgba(243, 239, 231, 0.16); overflow: hidden; }
+.detail-layer .dv-progress-track > * { background: var(--dv-brass-2); }
+
+/* ── Личная оценка: компактная латунная «шкатулка» в hero ──────────────── */
+.detail-layer .wl-block {
+  width: min(100%, 610px); margin-top: 14px; padding: 9px 14px 8px 16px; gap: 6px;
+  border: 1px solid rgba(199, 164, 104, 0.24); border-radius: 6px;
+  background: linear-gradient(180deg, rgba(15, 15, 17, 0.72), rgba(9, 9, 10, 0.58));
+  color: var(--dv-paper); font-family: "Manrope Variable", "Manrope", system-ui, sans-serif;
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+}
+.detail-layer .wl-block-head { align-items: center; flex-wrap: nowrap; gap: 8px 16px; }
+.detail-layer .wl-block-head > div { display: flex; align-items: baseline; gap: 10px; flex: none; }
+.detail-layer .wl-kicker { display: none; }
+.detail-layer .wl-block-title { margin: 0; font-family: "Manrope Variable", "Manrope", system-ui, sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: var(--dv-brass-2); line-height: 1.4; white-space: nowrap; }
+.detail-layer .wl-private { font-size: 11.5px; color: var(--dv-paper-3); white-space: nowrap; margin-left: auto; }
+.detail-layer .wl-private::before { background: var(--dv-brass); opacity: 0.9; }
+.detail-layer .wl-block-row { flex-wrap: nowrap; gap: 8px 12px; align-items: center; }
+.detail-layer .wl-watched-toggle {
+  min-height: 44px; height: 44px; flex: none; padding: 0 13px 0 10px; gap: 8px; border-radius: 5px;
+  border: 1px solid var(--dv-line-2); background: rgba(243, 239, 231, 0.04); color: var(--dv-paper-2);
+  font-family: inherit; font-size: 12px; font-weight: 650; letter-spacing: 0.01em;
+  transition: background-color 180ms var(--dv-ease), border-color 180ms var(--dv-ease), color 180ms var(--dv-ease);
+}
+.detail-layer .wl-watched-toggle:hover:not(:disabled) { background: rgba(243, 239, 231, 0.09); border-color: rgba(199, 164, 104, 0.6); color: var(--dv-paper); }
+.detail-layer .wl-watched-check { width: 16px; height: 16px; border: 1.5px solid rgba(199, 164, 104, 0.7); border-radius: 3px; color: #17130c; }
+.detail-layer .wl-watched-toggle.is-on,
+.detail-layer .wl-watched-toggle[aria-pressed="true"] { background: rgba(199, 164, 104, 0.18); border-color: rgba(199, 164, 104, 0.72); color: var(--dv-brass-2); }
+.detail-layer .wl-watched-toggle.is-on .wl-watched-check,
+.detail-layer .wl-watched-toggle[aria-pressed="true"] .wl-watched-check { background: var(--dv-brass-2); border-color: var(--dv-brass-2); }
+.detail-layer .wl-rating-control { gap: 0; min-width: 0; }
+.detail-layer .wl-stars { display: flex; align-items: center; gap: 0; margin-left: 0; }
+.detail-layer .wl-star {
+  width: 40px; height: 44px; min-width: 40px; min-height: 44px; padding: 0; border: 0; border-radius: 4px;
+  background: transparent; color: rgba(224, 196, 143, 0.34);
+  transition: color 160ms var(--dv-ease), background-color 160ms var(--dv-ease), transform 160ms var(--dv-ease);
+}
+.detail-layer .wl-star svg { width: 21px; height: 21px; }
+.detail-layer .wl-star:hover:not(:disabled) { color: var(--dv-brass-2); background: rgba(199, 164, 104, 0.10); }
+.detail-layer .wl-star.is-on { color: var(--dv-brass-2); filter: drop-shadow(0 0 6px rgba(199, 164, 104, 0.32)); }
+.detail-layer .wl-star.is-chosen { transform: none; background: rgba(199, 164, 104, 0.14); }
+.detail-layer .wl-star:active:not(:disabled) { transform: scale(0.94); }
+.detail-layer .wl-rating-readout { min-height: 0; padding-left: 2px; gap: 2px 10px; font-size: 12px; line-height: 1.4; color: var(--dv-paper-3); }
+.detail-layer .wl-rating-value { font-size: 12.5px; font-weight: 700; color: var(--dv-brass-2); }
+.detail-layer .wl-rating-hint { font-size: 12px; color: var(--dv-paper-3); }
+.detail-layer .wl-tmdb-note { margin-left: auto; font-size: 11.5px; color: var(--dv-paper-3); }
+.detail-layer .wl-tmdb-note b { color: var(--dv-paper-2); }
+.detail-layer .wl-status:not(:empty) { margin-top: 0; padding-left: 2px; font-size: 12px; }
+.detail-layer .wl-link { min-height: 32px; color: var(--dv-paper-2); }
+
+/* ── Шит: табы + тело ───────────────────────────────────────────────────── */
+.detail-layer .dv-sheet { padding: 0 var(--dv-gutter) 56px; background: var(--dv-ink); }
+.detail-layer .dv-tabs {
+  display: flex; flex-wrap: nowrap; align-items: center; gap: clamp(16px, 2.4vw, 34px);
+  height: 64px; margin: 0; padding: 0; border-bottom: 1px solid var(--dv-line); overflow-x: auto; overflow-y: hidden; scrollbar-width: none;
+  background: transparent;
+}
+.detail-layer .dv-tab {
+  position: relative; flex: 0 0 auto; height: 64px; min-height: 44px; padding: 0 4px; margin: 0; border: 0; border-radius: 0; background: transparent !important;
+  font-family: "Manrope Variable", "Manrope", system-ui, sans-serif; font-size: 12.5px; font-weight: 650; letter-spacing: 0.12em; text-transform: uppercase;
+  color: rgba(243, 239, 231, 0.72); transition: color 180ms var(--dv-ease); cursor: pointer;
+}
+.detail-layer .dv-tab:first-child { padding-left: 0; }
+.detail-layer .dv-tab:hover { color: var(--dv-paper); }
+.detail-layer .dv-tab.is-active, .detail-layer .dv-tab[aria-selected="true"] { color: var(--dv-paper); }
+.detail-layer .dv-tab.is-active::after, .detail-layer .dv-tab[aria-selected="true"]::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--dv-brass-2); border-radius: 2px;
+}
+.detail-layer .dv-tab:focus-visible { outline-offset: -4px; }
+.detail-layer .dv-body { padding-top: clamp(26px, 3vw, 40px); }
+/* Типографская иерархия листа: заголовки разделов — Prata, надзаголовки — латунь Manrope */
+.detail-layer .dv-body .dv-h2 {
+  display: block; margin: 0 0 16px; font-family: "Prata", Georgia, serif; font-weight: 400; font-size: clamp(26px, 2.4vw, 36px); line-height: 1.2; letter-spacing: -0.01em; text-transform: none; color: var(--dv-paper);
+}
+.detail-layer .dv-label { display: inline-block; margin: 0 0 8px; font-family: "Manrope Variable", "Manrope", system-ui, sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: var(--dv-brass); line-height: 1.6; }
+.detail-layer .dv-label::before { content: ""; display: inline-block; width: 16px; height: 1px; margin-right: 8px; background: var(--dv-brass); vertical-align: middle; }
+
+/* Теги (общий блок над вкладками) */
+.detail-layer .kcol-tags-block { margin: 18px 0 0; padding: 0 0 4px; gap: 8px; border-top: 0; }
+.detail-layer .kcol-tags-block .kcol-tags-label { font-size: 11px; letter-spacing: 0.18em; color: var(--dv-paper-3); font-weight: 700; }
+.detail-layer .kcol-tags-row { gap: 8px; }
+.detail-layer .kcol-chip { min-height: 32px; border-radius: 999px; border-color: var(--dv-line-2); background: rgba(243, 239, 231, 0.035); color: var(--dv-paper-2); font-size: 12.5px; }
+.detail-layer .kcol-chip.is-muted { border-style: dashed; color: var(--dv-paper-3); }
+.detail-layer .kcol-tags-block .kcol-new { gap: 8px; margin-top: 2px; }
+.detail-layer .kcol-tags-block .kcol-input { min-height: 44px; height: 44px; border-radius: 5px; border-color: var(--dv-line-2); background: var(--dv-ink-2); color: var(--dv-paper); font-size: 13px; }
+.detail-layer .kcol-tags-block .kcol-input::placeholder { color: var(--dv-paper-3); }
+.detail-layer .kcol-tags-block .kcol-input:focus { outline: none; border-color: var(--dv-brass); }
+.detail-layer .kcol-btn { min-height: 44px; height: 44px; padding: 0 16px; border-radius: 5px; border-color: var(--dv-line-2); background: rgba(243, 239, 231, 0.05); color: var(--dv-paper); font-size: 12px; font-weight: 650; }
+.detail-layer .kcol-btn:hover { background: rgba(199, 164, 104, 0.14); border-color: rgba(199, 164, 104, 0.6); }
+.detail-layer .kcol-tag-x { width: 28px; height: 28px; margin-right: -8px; border-radius: 999px; color: var(--dv-paper-3); }
+
+/* About: синопсис полностью (без clamp), факты — ровная колонка с латунными разделителями */
+.detail-layer .dv-about { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; }
+.detail-layer .dv-about .dv-poster { display: none; }
+.detail-layer .dv-about-text { max-width: 760px; margin-top: 10px; min-width: 0; }
+.detail-layer .dv-about-synopsis {
+  max-width: 66ch; margin: 0 0 28px; font-family: "Manrope Variable", "Manrope", system-ui, sans-serif; font-size: 15.5px; line-height: 1.76; color: var(--dv-paper); text-wrap: pretty;
+  display: block; overflow: visible; -webkit-line-clamp: unset; -webkit-box-orient: initial;
+}
+.detail-layer .dv-about-synopsis::first-letter { font-family: "Prata", Georgia, serif; font-size: 1.5em; line-height: 0.9; float: left; padding: 3px 8px 0 0; color: var(--dv-brass-2); }
+.detail-layer .dv-facts {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0; margin: 0 0 8px; padding: 0;
+  border-top: 1px solid var(--dv-line); border-bottom: 1px solid var(--dv-line);
+}
+.detail-layer .dv-fact { display: flex; flex-direction: column; gap: 0; min-width: 0; margin: 0; padding: 16px 20px 17px 0; border: 0; }
+.detail-layer .dv-fact + .dv-fact { padding-left: 22px; border-left: 1px solid var(--dv-line); }
+.detail-layer .dv-fact dt { margin: 0 0 7px; font-family: "Manrope Variable", "Manrope", system-ui, sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: var(--dv-paper-3); line-height: 1.55; }
+.detail-layer .dv-fact dd { margin: 0; font-family: "Manrope Variable", "Manrope", system-ui, sans-serif; font-weight: 500; font-size: 14.5px; line-height: 1.55; color: var(--dv-paper); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.detail-layer .dv-episodes-cta {
+  display: inline-flex; align-items: center; gap: 10px; min-height: 44px; margin-top: 18px; padding: 0 4px; border: 0; border-bottom: 1px solid rgba(199, 164, 104, 0.45); border-radius: 0; background: transparent;
+  color: var(--dv-brass-2); font-family: "Manrope Variable", "Manrope", system-ui, sans-serif; font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer;
+  transition: color 180ms var(--dv-ease), border-color 180ms var(--dv-ease);
+}
+.detail-layer .dv-episodes-cta:hover { color: var(--dv-paper); border-bottom-color: var(--dv-brass-2); }
+.detail-layer .dv-episodes-cta span { transition: transform 180ms var(--dv-ease); }
+.detail-layer .dv-episodes-cta:hover span { transform: translateX(3px); }
+.detail-layer .watch-block { max-width: 720px; margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--dv-line); }
+.detail-layer .watch-block .dv-label { margin: 0; }
+.detail-layer .watch-more { min-height: 44px; color: var(--dv-paper-2); }
+.detail-layer .watch-group-label { color: var(--dv-paper-2); }
+.detail-layer .watch-offer { border-color: var(--dv-line-2); border-radius: 5px; background: rgba(243, 239, 231, 0.04); color: var(--dv-paper); }
+.detail-layer .watch-quiet { color: var(--dv-paper-3); }
+.detail-layer .dv-empty { margin: 0; padding: 24px 0 24px 18px; border-left: 1px solid rgba(199, 164, 104, 0.6); border-radius: 0; max-width: 62ch; font-family: "Manrope Variable", "Manrope", system-ui, sans-serif; font-size: 14.5px; line-height: 1.68; color: var(--dv-paper-2); text-align: left; }
+.detail-layer .dv-empty::before { content: "—"; display: block; margin-bottom: 8px; color: var(--dv-brass); font-family: "Prata", Georgia, serif; font-size: 24px; }
+.detail-layer .dv-empty-sparse { color: var(--dv-paper); }
+
+/* Актёры и команда */
+.detail-layer .dv-cast { max-width: 1120px; margin-top: 8px; }
+.detail-layer .dv-crew { display: grid; grid-template-columns: 160px minmax(0, 1fr); gap: 12px 28px; align-items: start; margin: 0; padding: 20px 0; border-top: 1px solid var(--dv-line); }
+.detail-layer .dv-crew:first-of-type { margin-top: 6px; }
+.detail-layer .dv-crew .dv-label { margin: 4px 0 0; }
+.detail-layer .dv-crew .dv-label::before { display: none; }
+.detail-layer .dv-crew-name { margin: 0; font-family: "Prata", Georgia, serif; font-weight: 400; font-size: 22px; line-height: 1.4; color: var(--dv-paper); }
+.detail-layer .dv-crew p { font-size: 14px; line-height: 1.6; color: var(--dv-paper); margin: 0; overflow-wrap: anywhere; }
+.detail-layer .cast-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 0 36px; margin: 0; padding: 0; list-style: none; }
+.detail-layer .cast-list li { position: relative; padding: 0; border-top: 1px solid var(--dv-line); font-family: "Manrope Variable", "Manrope", system-ui, sans-serif; font-size: 14.5px; font-weight: 500; color: var(--dv-paper); overflow-wrap: anywhere; }
+.detail-layer .cast-list li::before { display: none; content: none; }
+.detail-layer .cast-link { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 48px; padding: 8px 0; border: 0; background: transparent; color: var(--dv-paper); font: inherit; text-align: left; cursor: pointer; transition: color 180ms var(--dv-ease); }
+.detail-layer .cast-link-icon { color: var(--dv-brass); font-size: 15px; transition: transform 180ms var(--dv-ease), color 180ms var(--dv-ease); }
+.detail-layer .cast-link:hover { color: var(--dv-brass-2); }
+.detail-layer .cast-link:hover .cast-link-icon { transform: translateX(3px); color: var(--dv-brass-2); }
+
+/* Серии: карточки-строки с кадром 16:9 в тонкой рамке, полный синопсис */
+.detail-layer .dv-episodes { max-width: 1120px; margin-top: 4px; }
+.detail-layer .dv-episodes-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin: 0 0 4px; padding-bottom: 16px; border-bottom: 1px solid var(--dv-line); }
+.detail-layer .dv-episodes-head .dv-h2 { margin: 0; }
+.detail-layer .dv-episodes-head .dv-label { margin: 0; color: var(--dv-paper-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.detail-layer .dv-episodes-head .dv-label::before { display: none; }
+.detail-layer .ep-season { margin-top: 30px; padding: 0; border: 0; }
+.detail-layer .ep-season-title { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; margin: 0 0 12px; padding: 0 0 12px; border-bottom: 1px solid var(--dv-line); font-family: "Manrope Variable", "Manrope", system-ui, sans-serif; font-size: 12px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: var(--dv-brass-2); line-height: 1.6; }
+.detail-layer .ep-season-title span { color: var(--dv-paper-3); font-weight: 600; font-size: 11.5px; letter-spacing: 0.08em; }
+.detail-layer .episode-list { display: flex; flex-direction: column; gap: 10px; }
+.detail-layer .dv-episodes .episode-row {
+  display: grid; grid-template-columns: clamp(172px, 16vw, 228px) minmax(0, 1fr) 44px; align-items: center; gap: 0 clamp(16px, 1.6vw, 24px);
+  width: 100%; padding: 12px 14px 12px 12px; border-radius: 6px; border: 1px solid var(--dv-line); background: rgba(243, 239, 231, 0.022); color: inherit; text-align: left; font: inherit;
+  transition: background-color 180ms var(--dv-ease), border-color 180ms var(--dv-ease);
+}
+.detail-layer .dv-episodes .episode-row-action { cursor: pointer; }
+.detail-layer .dv-episodes .episode-row:hover { background: rgba(243, 239, 231, 0.05); border-color: rgba(199, 164, 104, 0.42); }
+.detail-layer .dv-episodes .episode-row:focus-visible { outline: 2px solid var(--dv-paper); outline-offset: 2px; box-shadow: none; }
+.detail-layer .episode-row .ep-still { grid-column: 1; grid-row: 1; width: 100%; max-width: none; aspect-ratio: 16 / 9; margin: 0; border-radius: 4px; overflow: hidden; border: 1px solid var(--dv-line); background: var(--dv-ink-2); align-self: center; }
+.detail-layer .ep-still-img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 220ms var(--dv-ease); }
+.detail-layer .episode-row:hover .ep-still-img { transform: scale(1.03); }
+.detail-layer .episode-row .ep-main { grid-column: 2; grid-row: 1; align-self: center; min-width: 0; }
+.detail-layer .ep-top { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
+.detail-layer .episode-code { font-family: var(--at-mono, ui-monospace, monospace); font-size: 11.5px; font-weight: 600; letter-spacing: 0.06em; color: var(--dv-brass-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.detail-layer .episode-facts { font-family: "Manrope Variable", "Manrope", system-ui, sans-serif; font-size: 12px; font-weight: 500; letter-spacing: 0.02em; text-transform: none; color: var(--dv-paper-3); white-space: normal; }
+.detail-layer .ep-main h4 { margin: 4px 0 0; font-family: "Manrope Variable", "Manrope", system-ui, sans-serif; font-size: 15.5px; font-weight: 650; line-height: 1.4; color: var(--dv-paper); }
+.detail-layer .ep-synopsis {
+  margin: 6px 0 0; max-width: 70ch; font-family: "Manrope Variable", "Manrope", system-ui, sans-serif; font-size: 13.5px; line-height: 1.62; color: var(--dv-paper-2);
+  display: block; overflow: visible; -webkit-line-clamp: unset; -webkit-box-orient: initial; text-wrap: pretty;
+}
+.detail-layer .episode-row .ep-go { grid-column: 3; grid-row: 1; justify-self: end; align-self: center; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--dv-line-2); color: var(--dv-paper); background: transparent; flex: none; transition: background-color 180ms var(--dv-ease), border-color 180ms var(--dv-ease), color 180ms var(--dv-ease); }
+.detail-layer .episode-row .ep-go svg { width: 14px; height: 14px; margin-left: 2px; }
+.detail-layer .episode-row-action:hover .ep-go, .detail-layer .episode-row-action:focus-visible .ep-go { background: var(--dv-brass-2); border-color: var(--dv-brass-2); color: #17130c; }
+
+/* Похожие: ровная сетка, мета-строки не обрезаны, заголовки карточек читаются целиком */
+.detail-layer .dv-similar { margin-top: 4px; }
+.detail-layer .dv-similar-group { margin: 0 0 44px; }
+.detail-layer .dv-similar-group .dv-group-head { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 8px 24px; margin: 0 0 22px; padding-bottom: 18px; border-bottom: 1px solid var(--dv-line); }
+.detail-layer .dv-group-head .dv-h2 { margin: 0; }
+.detail-layer .dv-group-head .dv-label { margin: 0 0 8px; }
+.detail-layer .dv-subnote { margin: 0; max-width: 460px; text-align: left; font-family: "Manrope Variable", "Manrope", system-ui, sans-serif; font-size: 12.5px; line-height: 1.6; color: var(--dv-paper-3); }
+.detail-layer .dv-similar .dv-similar-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 30px 20px; margin: 0; }
+.detail-layer .dv-similar .pcard { width: 100% !important; gap: 10px; border-radius: 0; display: flex; flex-direction: column; text-align: left; }
+.detail-layer .dv-similar .pcard-art { border-radius: 4px; overflow: hidden; border: 1px solid var(--dv-line-2); box-shadow: 0 18px 34px -22px rgba(0, 0, 0, 0.9); transition: border-color 200ms var(--dv-ease), transform 200ms var(--dv-ease); background: var(--dv-ink-2); }
+.detail-layer .dv-similar .pcard:hover .pcard-art, .detail-layer .dv-similar .pcard:focus-visible .pcard-art { border-color: rgba(199, 164, 104, 0.62); transform: translateY(-2px); }
+.detail-layer .dv-similar .pcard-info { gap: 4px; }
+.detail-layer .dv-similar .pcard-title { margin: 0; font-family: "Manrope Variable", "Manrope", system-ui, sans-serif; font-size: 14px; font-weight: 650; line-height: 1.4; color: var(--dv-paper); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; white-space: normal; overflow: hidden; }
+.detail-layer .dv-similar .pcard-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 7px; margin: 0; font-family: "Manrope Variable", "Manrope", system-ui, sans-serif; font-size: 12px; line-height: 1.5; letter-spacing: 0.01em; text-transform: none; color: var(--dv-paper-3); white-space: normal; overflow: visible; text-overflow: clip; }
+.detail-layer .dv-similar .pcard-rate { color: var(--dv-brass-2); font-weight: 700; font-variant-numeric: tabular-nums; }
+.detail-layer .dv-similar .pcard-rate::after { content: " ★"; font-size: 10px; color: var(--dv-brass); }
+.detail-layer .pcard-meta-text { flex: 0 0 auto; max-width: 100%; white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
+.detail-layer .dv-similar .pcard-src { font-size: 10.5px; color: var(--dv-paper-3); border-color: var(--dv-line-2); }
+.detail-layer .dv-credit { margin-top: 36px; padding-top: 20px; border-top: 1px solid var(--dv-line); }
+.detail-layer .dv-credit .tmdb-credit { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin: 0; padding: 0; border: 0; font-family: "Manrope Variable", "Manrope", system-ui, sans-serif; font-size: 12px; line-height: 1.6; color: var(--dv-paper-3); }
+.detail-layer .dv-credit .tmdb-credit span { color: var(--dv-paper-3); }
+.detail-layer .dv-credit .tmdb-credit-mark { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding: 0 10px; border: 1px solid var(--dv-line-2); border-radius: 4px; color: var(--dv-paper-2); font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-decoration: none; transition: border-color 180ms var(--dv-ease), color 180ms var(--dv-ease); }
+.detail-layer .dv-credit .tmdb-credit-mark:hover { border-color: var(--dv-brass); color: var(--dv-paper); }
+
+/* Доступность: видимый фокус и reduced motion / reduced transparency */
+.detail-layer button:focus-visible, .detail-layer a:focus-visible { outline: 2px solid var(--dv-paper); outline-offset: 3px; }
+.detail-layer .dv-back:focus-visible, .detail-layer .dv-match:focus-visible { border-radius: 999px; outline-offset: 2px; }
+@media (prefers-reduced-transparency: reduce) {
+  .detail-layer .wl-block { background: #111113; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .detail-layer .dv-actions .btn-ghost { background: #131315 !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+
+/* ── Планшет ≤1024 ─────────────────────────────────────────────────────── */
+@media (max-width: 1024px) {
+  /* gallery.css at ≤1100 pinches .btn-primary to its content width; keep it on one line with the icon */
+  .detail-layer .dv-actions .btn-primary { white-space: nowrap !important; }
+  .detail-layer .dv-hero { height: clamp(580px, 72dvh, 700px); min-height: 580px; }
+  .detail-layer .dv-hero-body { max-width: 100%; }
+  .detail-layer .dv-synopsis { max-width: 58ch; }
+  .detail-layer .wl-block { width: min(100%, 590px); }
+  .detail-layer .dv-similar .dv-similar-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 26px 16px; }
+  .detail-layer .dv-crew { grid-template-columns: 132px minmax(0, 1fr); gap: 12px 20px; }
+}
+/* ── Мобильный ≤760 ─────────────────────────────────────────────────────── */
+@media (max-width: 760px) {
+  .detail-layer .dv-hero { height: auto; min-height: 0; overflow: visible; display: flex; flex-direction: column; background: #0a0a0c; }
+  .detail-layer .dv-hero .scene { position: absolute; top: 0; left: 0; right: 0; height: 400px; bottom: auto; }
+  .detail-layer .dv-hero-scrim {
+    position: absolute; left: 0; right: 0; top: 0; bottom: auto; height: 430px;
+    background:
+      linear-gradient(180deg, rgba(7, 7, 8, 0.62) 0%, rgba(7, 7, 8, 0.06) 26%, rgba(7, 7, 8, 0) 44%),
+      linear-gradient(0deg, #070708 0%, rgba(7, 7, 8, 0.94) 14%, rgba(7, 7, 8, 0.62) 34%, rgba(7, 7, 8, 0.12) 62%, rgba(7, 7, 8, 0) 80%);
+  }
+  .detail-layer .dv-hero-top { position: relative; top: auto; left: auto; right: auto; flex: none; padding: 14px var(--dv-gutter) 0; }
+  .detail-layer .dv-hero-body { position: relative; left: auto; right: auto; bottom: auto; top: auto; flex: none; width: auto; max-width: none; margin: 262px var(--dv-gutter) 0; padding: 0 0 24px 18px; border-left: 1px solid rgba(199, 164, 104, 0.6); }
+  .detail-layer .dv-actions #detailWatchlist { width: 46px !important; min-width: 46px !important; padding: 0 !important; justify-content: center; }
+  .detail-layer .dv-hero-body h1 { font-size: clamp(34px, 8.8vw, 46px); line-height: 1.12; padding: 2px 0; max-width: 100%; overflow-wrap: anywhere; }
+  .detail-layer .dv-original { font-size: 11px; letter-spacing: 0.2em; margin-top: 6px; }
+  .detail-layer .dv-meta { margin-top: 12px; font-size: 12px; gap: 6px 0; }
+  .detail-layer .dv-meta li + li::before { margin: 0 8px; }
+  .detail-layer .dv-meta .dv-rating { font-size: 17px !important; }
+  .detail-layer .dv-synopsis { margin-top: 12px; max-width: 100%; font-size: 14px; line-height: 1.62; -webkit-line-clamp: 3; }
+  .detail-layer .dv-actions { margin-top: 18px; gap: 8px; width: 100%; }
+  .detail-layer .dv-actions .btn { height: 44px !important; min-height: 44px !important; padding: 0 13px !important; flex: 0 1 auto !important; min-width: 0 !important; font-size: 11px !important; letter-spacing: 0.06em !important; gap: 7px !important; white-space: nowrap !important; }
+  .detail-layer .dv-actions .btn-primary { padding: 0 18px !important; }
+  .detail-layer .dv-actions .btn svg { width: 15px !important; height: 15px !important; }
+  .detail-layer .dv-progress { margin-top: 14px; }
+  .detail-layer .wl-block { width: 100%; margin-top: 14px; padding: 10px 10px 6px 12px; }
+  .detail-layer .wl-block-head { flex-wrap: wrap; gap: 0 8px; }
+  .detail-layer .wl-block-head > div { flex-basis: auto; }
+  .detail-layer .wl-private { font-size: 11px; }
+  .detail-layer .wl-block-row { flex-wrap: wrap; gap: 6px 10px; }
+  /* 10 звёзд по 40×44 не влезают в 307px: на телефоне шкала 1–5 / 6–10 в два ряда,
+     все десять целей видны и не требуют горизонтальной прокрутки */
+  .detail-layer .wl-rating-control { flex: 1 1 100%; width: 100%; }
+  .detail-layer .wl-stars { display: grid; grid-template-columns: repeat(5, 44px); width: max-content; gap: 0; }
+  .detail-layer .wl-star { width: 44px; height: 44px; min-width: 44px; min-height: 44px; }
+  .detail-layer .wl-rating-readout { width: 100%; padding-left: 1px; }
+  .detail-layer .dv-sheet { padding: 0 var(--dv-gutter) 44px; }
+  .detail-layer .dv-tabs { gap: 22px; height: 56px; }
+  .detail-layer .dv-tab { height: 56px; font-size: 12px; padding: 0 3px; letter-spacing: 0.1em; }
+  .detail-layer .dv-body { padding-top: 24px; }
+  .detail-layer .dv-about-synopsis { font-size: 15px; line-height: 1.72; margin-bottom: 22px; }
+  .detail-layer .dv-facts { grid-template-columns: minmax(0, 1fr); }
+  .detail-layer .dv-fact { flex-direction: row; align-items: baseline; gap: 14px; padding: 12px 0; border-top: 1px solid var(--dv-line); }
+  .detail-layer .dv-fact:first-child { border-top: 0; }
+  .detail-layer .dv-fact + .dv-fact { padding-left: 0; border-left: 0; }
+  .detail-layer .dv-fact dt { flex: 0 0 96px; margin: 0; }
+  .detail-layer .dv-fact dd { flex: 1 1 auto; min-width: 0; font-size: 14.5px; }
+  .detail-layer .dv-crew { grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 16px 0; }
+  .detail-layer .dv-crew .dv-label { margin: 0; }
+  .detail-layer .dv-crew-name { font-size: 20px; }
+  .detail-layer .cast-list { grid-template-columns: minmax(0, 1fr); }
+  .detail-layer .cast-link { min-height: 48px; }
+  .detail-layer .dv-episodes .episode-row {
+    grid-template-columns: minmax(0, 1fr) 44px; gap: 10px 12px; padding: 10px 10px 12px; align-items: start;
+  }
+  .detail-layer .episode-row .ep-still { grid-column: 1 / -1; grid-row: 1; max-width: none; aspect-ratio: 16 / 9; }
+  .detail-layer .episode-row .ep-main { grid-column: 1; grid-row: 2; }
+  .detail-layer .episode-row .ep-go { grid-column: 2; grid-row: 2; align-self: center; }
+  .detail-layer .dv-episodes .ep-synopsis { display: block; overflow: visible; font-size: 13.5px; line-height: 1.6; margin-top: 6px; }
+  .detail-layer .ep-main h4 { font-size: 15px; }
+  .detail-layer .dv-similar .dv-similar-grid { gap: 24px 12px; }
+  .detail-layer .dv-similar .pcard-title { font-size: 13.5px; }
+  .detail-layer .dv-similar .pcard-meta { font-size: 12px; gap: 0 6px; }
+  .detail-layer .dv-group-head { flex-direction: column; align-items: flex-start; }
+  .detail-layer .dv-credit { margin-top: 26px; }
+  .detail-layer .kcol-tags-block { margin-top: 14px; }
+  .detail-layer .kcol-tags-block .kcol-input { min-width: 0; flex: 1 1 160px; font-size: 16px; }
+}
+@media (max-width: 520px) {
+  .detail-layer .dv-hero-top { padding-top: 12px; }
+  .detail-layer .dv-match { width: 44px; min-width: 44px; height: 44px; padding: 0; justify-content: center; }
+  .detail-layer .dv-match span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .detail-layer .dv-hero-top .dv-kind { display: none !important; }
+  .detail-layer .dv-hero-body { margin-top: 236px; }
+  .detail-layer .dv-similar .dv-similar-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 12px; }
+  .detail-layer .dv-label { font-size: 11px; }
+}
+@media (max-width: 380px) {
+  .detail-layer .dv-star, .detail-layer .wl-star { width: 38px; min-width: 38px; margin: 0 -1px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .detail-layer *, .detail-layer *::before, .detail-layer *::after { transition: none !important; animation: none !important; }
+}

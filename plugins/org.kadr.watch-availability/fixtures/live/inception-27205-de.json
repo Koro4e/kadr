@@ -1,0 +1,125 @@
+{
+  "attribution": "JustWatch",
+  "attribution_text": "Watch provider data provided by JustWatch (via TMDB). Not endorsed or certified by TMDB or JustWatch.",
+  "available": true,
+  "groups": {
+    "ads": [],
+    "buy": [],
+    "flatrate": [
+      {
+        "display_priority": 4,
+        "link": "https://www.themoviedb.org/movie/27205-inception/watch?locale=DE",
+        "logo": "https://image.tmdb.org/t/p/w92/gMZdpavHmxFNnLpMHwVxfqeux2g.png",
+        "name": "Amazon Prime Video",
+        "provider_id": 9
+      },
+      {
+        "display_priority": 21,
+        "link": "https://www.themoviedb.org/movie/27205-inception/watch?locale=DE",
+        "logo": "https://image.tmdb.org/t/p/w92/tpwTT1FpWqLLhxUfAuDavIXDDfI.png",
+        "name": "Amazon Prime Video with Ads",
+        "provider_id": 2100
+      },
+      {
+        "display_priority": 23,
+        "link": "https://www.themoviedb.org/movie/27205-inception/watch?locale=DE",
+        "logo": "https://image.tmdb.org/t/p/w92/er0P3HwuVruKgnOqF8CoNdAAPPD.png",
+        "name": "RTL+",
+        "provider_id": 2750
+      },
+      {
+        "display_priority": 25,
+        "link": "https://www.themoviedb.org/movie/27205-inception/watch?locale=DE",
+        "logo": "https://image.tmdb.org/t/p/w92/4a1AfcgwF3QeEmRkgbpFj3QZdJn.png",
+        "name": "RTL+ Max Amazon Channel",
+        "provider_id": 2578
+      },
+      {
+        "display_priority": 216,
+        "link": "https://www.themoviedb.org/movie/27205-inception/watch?locale=DE",
+        "logo": "https://image.tmdb.org/t/p/w92/skypuy7SXuugIQeYg0IglmzoKaS.png",
+        "name": "HBO Max",
+        "provider_id": 1899
+      },
+      {
+        "display_priority": 217,
+        "link": "https://www.themoviedb.org/movie/27205-inception/watch?locale=DE",
+        "logo": "https://image.tmdb.org/t/p/w92/64fLWeSyZ1KQZhIdvTdy4QHeWty.png",
+        "name": "HBO Max Amazon Channel",
+        "provider_id": 1825
+      }
+    ],
+    "free": [],
+    "rent": [
+      {
+        "display_priority": 8,
+        "link": "https://www.themoviedb.org/movie/27205-inception/watch?locale=DE",
+        "logo": "https://image.tmdb.org/t/p/w92/qdEGArH3lKfFnAtYXMkSYk5wxuG.png",
+        "name": "Apple TV Store",
+        "provider_id": 2
+      },
+      {
+        "display_priority": 10,
+        "link": "https://www.themoviedb.org/movie/27205-inception/watch?locale=DE",
+        "logo": "https://image.tmdb.org/t/p/w92/jn6TLbtaTZntTRX9UYucHJvpQx1.png",
+        "name": "Amazon Video",
+        "provider_id": 10
+      },
+      {
+        "display_priority": 14,
+        "link": "https://www.themoviedb.org/movie/27205-inception/watch?locale=DE",
+        "logo": "https://image.tmdb.org/t/p/w92/5Maob4o5w8oZnNeYpCDyVFD3M7X.png",
+        "name": "YouTube",
+        "provider_id": 192
+      },
+      {
+        "display_priority": 19,
+        "link": "https://www.themoviedb.org/movie/27205-inception/watch?locale=DE",
+        "logo": "https://image.tmdb.org/t/p/w92/f1uWfExJA6DSAvuTL0YJ9Kyftfg.png",
+        "name": "MagentaTV",
+        "provider_id": 178
+      },
+      {
+        "display_priority": 22,
+        "link": "https://www.themoviedb.org/movie/27205-inception/watch?locale=DE",
+        "logo": "https://image.tmdb.org/t/p/w92/mjB4eyswPoC0XeJPUd1W1oitOlh.png",
+        "name": "maxdome Store",
+        "provider_id": 20
+      },
+      {
+        "display_priority": 24,
+        "link": "https://www.themoviedb.org/movie/27205-inception/watch?locale=DE",
+        "logo": "https://image.tmdb.org/t/p/w92/nNkZ1JKe6vNhzti14KiKEUWHE6H.png",
+        "name": "Sky Store",
+        "provider_id": 130
+      },
+      {
+        "display_priority": 26,
+        "link": "https://www.themoviedb.org/movie/27205-inception/watch?locale=DE",
+        "logo": "https://image.tmdb.org/t/p/w92/872dfVu1biZISJ8rO143CZZutPR.png",
+        "name": "Rakuten TV",
+        "provider_id": 35
+      },
+      {
+        "display_priority": 105,
+        "link": "https://www.themoviedb.org/movie/27205-inception/watch?locale=DE",
+        "logo": "https://image.tmdb.org/t/p/w92/kWgg0b4wHDr4pwSyOXVK8nAsNKB.png",
+        "name": "Videoload",
+        "provider_id": 1993
+      },
+      {
+        "display_priority": 127,
+        "link": "https://www.themoviedb.org/movie/27205-inception/watch?locale=DE",
+        "logo": "https://image.tmdb.org/t/p/w92/iUGee0WhY5ZSBZZuCunNt0K7au2.png",
+        "name": "Freenet meinVOD",
+        "provider_id": 2209
+      }
+    ]
+  },
+  "link": "https://www.themoviedb.org/movie/27205-inception/watch?locale=DE",
+  "provider": "tmdb",
+  "reason": null,
+  "region": "DE",
+  "terms": "https://www.themoviedb.org/documentation/api/terms-of-use",
+  "total": 15
+}

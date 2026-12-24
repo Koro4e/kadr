@@ -1,0 +1,231 @@
+{
+  "method": "YouTube IFrame Player API getDuration()",
+  "measuredAt": "2026-12-22T16:12:31Z",
+  "results": {
+    "zhohsNDCi1o": {
+      "ok": true,
+      "seconds": 5211,
+      "measuredAt": "2026-12-22T16:11:12Z"
+    },
+    "Q2Bo1QH3aF8": {
+      "ok": true,
+      "seconds": 6012,
+      "measuredAt": "2026-12-22T16:11:14Z"
+    },
+    "6u8g8MEYER4": {
+      "ok": true,
+      "seconds": 5782,
+      "measuredAt": "2026-12-22T16:11:16Z"
+    },
+    "8ESQVJyBgbw": {
+      "ok": true,
+      "seconds": 0,
+      "measuredAt": "2026-12-22T16:11:17Z"
+    },
+    "XC5BA9gL7So": {
+      "ok": true,
+      "seconds": 9076,
+      "measuredAt": "2026-12-22T16:11:19Z"
+    },
+    "_sS5ZWL8CZQ": {
+      "ok": true,
+      "seconds": 0,
+      "measuredAt": "2026-12-22T16:11:21Z"
+    },
+    "6mfiaNtG7bY": {
+      "ok": true,
+      "seconds": 9418,
+      "measuredAt": "2026-12-22T16:11:23Z"
+    },
+    "J7ugIgqrYBs": {
+      "ok": true,
+      "seconds": 0,
+      "measuredAt": "2026-12-22T16:11:24Z"
+    },
+    "hm1gjlHUgBE": {
+      "ok": true,
+      "seconds": 4791,
+      "measuredAt": "2026-12-22T16:11:26Z"
+    },
+    "XEExpnF_qfQ": {
+      "ok": true,
+      "seconds": 0,
+      "measuredAt": "2026-12-22T16:11:28Z"
+    },
+    "mPEpMflSsoM": {
+      "ok": true,
+      "seconds": 5027,
+      "measuredAt": "2026-12-22T16:11:30Z"
+    },
+    "JwooOqHBlWw": {
+      "ok": true,
+      "seconds": 5408,
+      "measuredAt": "2026-12-22T16:11:31Z"
+    },
+    "GkXUeJLhg_Q": {
+      "ok": true,
+      "seconds": 200,
+      "measuredAt": "2026-12-22T16:11:33Z"
+    },
+    "DCZJFydBMV4": {
+      "ok": true,
+      "seconds": 5643,
+      "measuredAt": "2026-12-22T16:11:35Z"
+    },
+    "hvBK614DzVs": {
+      "ok": true,
+      "seconds": 0,
+      "measuredAt": "2026-12-22T16:11:37Z"
+    },
+    "6g39X1iLq2U": {
+      "ok": true,
+      "seconds": 350,
+      "measuredAt": "2026-12-22T16:11:38Z"
+    },
+    "IvexcgLPbqs": {
+      "ok": true,
+      "seconds": 420,
+      "measuredAt": "2026-12-22T16:11:40Z"
+    },
+    "BdCT-x2uePI": {
+      "ok": true,
+      "seconds": 3022,
+      "measuredAt": "2026-12-22T16:11:42Z"
+    },
+    "kImmQ3eCt7I": {
+      "ok": true,
+      "seconds": 931,
+      "measuredAt": "2026-12-22T16:11:44Z"
+    },
+    "UdaIHc-Of8g": {
+      "ok": true,
+      "seconds": 485,
+      "measuredAt": "2026-12-22T16:11:45Z"
+    },
+    "PvJ_kkrjFUA": {
+      "ok": true,
+      "seconds": 368,
+      "measuredAt": "2026-12-22T16:11:47Z"
+    },
+    "P1LhelQUfKs": {
+      "ok": true,
+      "seconds": 216,
+      "measuredAt": "2026-12-22T16:11:49Z"
+    },
+    "WM5dG5khwkM": {
+      "ok": true,
+      "seconds": 53,
+      "measuredAt": "2026-12-22T16:11:51Z"
+    },
+    "C4PC7oIOXvg": {
+      "ok": true,
+      "seconds": 3661,
+      "measuredAt": "2026-12-22T16:11:52Z"
+    },
+    "KvgUCgixSyg": {
+      "ok": true,
+      "seconds": 331,
+      "measuredAt": "2026-12-22T16:11:54Z"
+    },
+    "_fwCucfdM-0": {
+      "ok": true,
+      "seconds": 0,
+      "measuredAt": "2026-12-22T16:11:56Z"
+    },
+    "11bnQGblVVI": {
+      "ok": true,
+      "seconds": 53,
+      "measuredAt": "2026-12-22T16:11:58Z"
+    },
+    "-D2dfuPVqls": {
+      "ok": true,
+      "seconds": 3980,
+      "measuredAt": "2026-12-22T16:12:00Z"
+    },
+    "U4ypVDNODTk": {
+      "ok": true,
+      "seconds": 130,
+      "measuredAt": "2026-12-22T16:12:02Z"
+    },
+    "3kKH9eMlrP8": {
+      "ok": true,
+      "seconds": 2436,
+      "measuredAt": "2026-12-22T16:12:04Z"
+    },
+    "pqtML3RAfro": {
+      "ok": true,
+      "seconds": 659,
+      "measuredAt": "2026-12-22T16:12:06Z"
+    },
+    "bHGtaLAJiuA": {
+      "ok": true,
+      "seconds": 533,
+      "measuredAt": "2026-12-22T16:12:08Z"
+    },
+    "TAurm0qjC4k": {
+      "ok": true,
+      "seconds": 416,
+      "measuredAt": "2026-12-22T16:12:10Z"
+    },
+    "E6uX20ilnbM": {
+      "ok": true,
+      "seconds": 403,
+      "measuredAt": "2026-12-22T16:12:12Z"
+    },
+    "W9mHao-ch4w": {
+      "ok": true,
+      "seconds": 638,
+      "measuredAt": "2026-12-22T16:12:13Z"
+    },
+    "-ulzjoSpwPA": {
+      "ok": true,
+      "seconds": 270,
+      "measuredAt": "2026-12-22T16:12:15Z"
+    },
+    "RjgistGj2lw": {
+      "ok": true,
+      "seconds": 775,
+      "measuredAt": "2026-12-22T16:12:17Z"
+    },
+    "SGSYgqePMPw": {
+      "ok": true,
+      "seconds": 312,
+      "measuredAt": "2026-12-22T16:12:19Z"
+    },
+    "lx9JiR9xn6Y": {
+      "ok": true,
+      "seconds": 270,
+      "measuredAt": "2026-12-22T16:12:21Z"
+    },
+    "QZBb9zRoiDQ": {
+      "ok": true,
+      "seconds": 369,
+      "measuredAt": "2026-12-22T16:12:22Z"
+    },
+    "VJSNbzGnv50": {
+      "ok": true,
+      "seconds": 452,
+      "measuredAt": "2026-12-22T16:12:24Z"
+    },
+    "Q5CbGCYMLcs": {
+      "ok": true,
+      "seconds": 535,
+      "measuredAt": "2026-12-22T16:12:26Z"
+    },
+    "DKcIAj73gi4": {
+      "ok": true,
+      "seconds": 469,
+      "measuredAt": "2026-12-22T16:12:28Z"
+    },
+    "R2lGlnnfCNY": {
+      "ok": true,
+      "seconds": 237,
+      "measuredAt": "2026-12-22T16:12:29Z"
+    },
+    "m0PMISBhN8c": {
+      "ok": true,
+      "seconds": 620,
+      "measuredAt": "2026-12-22T16:12:31Z"
+    }
+  }
+}

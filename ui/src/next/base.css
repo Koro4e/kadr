@@ -1,0 +1,155 @@
+/* ==========================================================================
+   KADR · «Афиша и Зал» — база: документ, типографика, утилиты, motion.
+   Грузится ПОСЛЕДНИМ. Всё новое — под префиксом .nx- / атрибутом data-nx,
+   чтобы не воевать со старыми слоями; старые экраны получают новые токены.
+   ========================================================================== */
+
+html {
+  color-scheme: light;
+  background: var(--n-paper);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+html[data-surface="hall"] { color-scheme: dark; background: var(--n-hall); }
+
+body {
+  margin: 0;
+  background: var(--n-bg);
+  color: var(--n-fg);
+  font-family: var(--n-sans);
+  font-size: var(--n-fs-body);
+  line-height: 1.55;
+  font-optical-sizing: auto;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-variant-numeric: tabular-nums lining-nums;
+  transition: background-color var(--n-dur-move) var(--n-ease-standard), color var(--n-dur-move) var(--n-ease-standard);
+}
+
+::selection { background: var(--n-signal); color: #fff; }
+
+/* Одно фокус-кольцо на всё приложение */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: var(--n-ring) solid var(--n-focus);
+  outline-offset: var(--n-ring-offset);
+  border-radius: var(--n-r-1);
+}
+html[data-surface="hall"] :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline-color: var(--n-focus-on-dark);
+}
+
+/* Заголовки новой системы */
+.nx-display, .nx-h1, .nx-h2, .nx-h3 {
+  margin: 0;
+  color: inherit;
+  font-family: var(--n-display);
+  font-weight: 600;
+  text-wrap: balance;
+  letter-spacing: -0.02em;
+}
+.nx-display { font-size: var(--n-fs-display); line-height: 0.98; font-weight: 700; }
+.nx-h1 { font-size: var(--n-fs-h1); line-height: 1.04; }
+.nx-h2 { font-size: var(--n-fs-h2); line-height: 1.1; font-weight: 600; }
+.nx-h3 { font-size: var(--n-fs-h3); line-height: 1.22; font-weight: 500; letter-spacing: -0.01em; }
+
+.nx-lead { font-size: var(--n-fs-lead); line-height: 1.5; color: var(--n-fg-soft); text-wrap: pretty; }
+.nx-body { font-size: var(--n-fs-body); line-height: 1.6; text-wrap: pretty; }
+.nx-small { font-size: var(--n-fs-small); line-height: 1.45; }
+.nx-caption { font-size: var(--n-fs-caption); line-height: 1.4; color: var(--n-fg-soft); }
+.nx-label {
+  font-family: var(--n-mono);
+  font-size: var(--n-fs-label);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--n-fg-soft);
+}
+.nx-mono {
+  font-family: var(--n-mono);
+  font-size: var(--n-fs-mono);
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  font-variant-numeric: tabular-nums;
+}
+.nx-num { font-family: var(--n-mono); font-variant-numeric: tabular-nums; }
+
+/* Пол: осмысленные подписи не опускаются ниже 12.5px */
+.nx-root :where(small, .nx-caption, .nx-label, .nx-mono, .nx-small) { font-size: max(var(--n-fs-caption), 12.5px); }
+.nx-root .nx-mono { font-size: max(var(--n-fs-mono), 12.5px); }
+
+/* Утилитарные примитивы */
+.nx-row { display: flex; align-items: center; gap: var(--n-gap-3); }
+.nx-between { display: flex; align-items: center; justify-content: space-between; gap: var(--n-gap-4); }
+.nx-stack { display: flex; flex-direction: column; }
+.nx-wrap { width: 100%; max-width: 1480px; margin-inline: auto; padding-inline: var(--n-gutter); }
+.nx-hr { height: 1px; border: 0; background: var(--n-line); margin: 0; }
+.nx-sr { position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* --- Кнопки: одна пара на всё приложение --- */
+.nx-btn {
+  --nx-btn-h: 48px;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: var(--nx-btn-h);
+  padding: 0 22px;
+  border: 1px solid transparent;
+  border-radius: var(--n-r-1);
+  background: transparent;
+  color: inherit;
+  font-family: var(--n-sans);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.005em;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--n-dur-fast) var(--n-ease-standard), color var(--n-dur-fast) var(--n-ease-standard),
+    border-color var(--n-dur-fast) var(--n-ease-standard), transform var(--n-dur-tick) var(--n-ease-standard),
+    box-shadow var(--n-dur-fast) var(--n-ease-standard);
+}
+.nx-btn:active { transform: translateY(1px); }
+.nx-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.nx-btn--sm { --nx-btn-h: 44px; padding: 0 16px; font-size: 14px; }
+.nx-btn--icon { width: var(--nx-btn-h); padding: 0; }
+
+/* На бумаге */
+.nx-btn--solid { background: var(--n-ink); color: var(--n-paper-hi); }
+.nx-btn--solid:hover { background: var(--n-signal); color: #fff; }
+.nx-btn--ghost { border-color: var(--n-ink); color: var(--n-ink); }
+.nx-btn--ghost:hover { background: var(--n-ink); color: var(--n-paper-hi); }
+.nx-btn--quiet { color: var(--n-ink-soft); }
+.nx-btn--quiet:hover { color: var(--n-ink); background: rgba(23, 20, 15, 0.06); }
+
+/* В зале */
+[data-surface="hall"] .nx-btn--solid { background: var(--n-on-hall); color: #17140f; }
+[data-surface="hall"] .nx-btn--solid:hover { background: var(--n-signal-hall); color: #fff; }
+[data-surface="hall"] .nx-btn--ghost { border-color: rgba(244, 238, 227, 0.55); color: var(--n-on-hall); }
+[data-surface="hall"] .nx-btn--ghost:hover { background: var(--n-on-hall); color: #17140f; }
+[data-surface="hall"] .nx-btn--quiet { color: var(--n-on-hall-soft); }
+[data-surface="hall"] .nx-btn--quiet:hover { color: var(--n-on-hall); background: rgba(244, 238, 227, 0.08); }
+
+/* --- Motion: вход «кинопробы» --- */
+@keyframes nx-rise {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes nx-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes nx-curtain {
+  from { clip-path: inset(0 0 100% 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+.nx-rise { animation: nx-rise var(--n-dur-reveal) var(--n-ease-out) both; animation-delay: calc(var(--i, 0) * var(--n-stagger)); }
+
+/* Уважение к reduced-motion: единый контракт */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .nx-rise, [class*="nx-"] { animation: none !important; }
+  .nx-btn, .nx-btn * { transition: none !important; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}
+html.kadr-reduced-motion .nx-rise { animation: none !important; }

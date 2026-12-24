@@ -1,0 +1,251 @@
+{
+ "_fixture": {
+  "source": "ffprobe over HTTPS Range on the selected IA file (ffprobe -v error -select_streams v:0 -show_entries stream=codec_name,profile,width,height -of csv=p=0 <url>; audio stream codec_name)",
+  "checked": "2026-12-22",
+  "note": "Независимая от IA-метаданных проверка кодека: metadata format 'MPEG4'/'h.264'/'h.264 MPEG4'/'h.264 IA' может означать H.264 или MPEG-4 Part 2; все 22 выбранных файла — валидные MP4 (ftyp) с AAC-аудио. ffprobe прочитал заголовки удалённо (ffprobe сам делает Range-запросы), полный файл не скачивался."
+ },
+ "titles": [
+  {
+   "identifier": "DuckandC1951",
+   "file": "DuckandC1951.ia.mp4",
+   "format_ia": "h.264 IA",
+   "video_codec": "mpeg4",
+   "profile": "Simple Profile",
+   "width": "368",
+   "height": "480",
+   "audio_codec": "aac",
+   "matches_metadata": true
+  },
+  {
+   "identifier": "AboutBan1935",
+   "file": "AboutBan1935.mp4",
+   "format_ia": "h.264",
+   "video_codec": "h264",
+   "profile": "Constrained Baseline",
+   "width": "640",
+   "height": "480",
+   "audio_codec": "aac",
+   "matches_metadata": true
+  },
+  {
+   "identifier": "HealthYo1953",
+   "file": "HealthYo1953.mp4",
+   "format_ia": "h.264",
+   "video_codec": "h264",
+   "profile": "Constrained Baseline",
+   "width": "640",
+   "height": "480",
+   "audio_codec": "aac",
+   "matches_metadata": true
+  },
+  {
+   "identifier": "Doctorin1946",
+   "file": "Doctorin1946.mp4",
+   "format_ia": "h.264",
+   "video_codec": "h264",
+   "profile": "Constrained Baseline",
+   "width": "640",
+   "height": "480",
+   "audio_codec": "aac",
+   "matches_metadata": true
+  },
+  {
+   "identifier": "CaseofSp1940",
+   "file": "CaseofSp1940.mp4",
+   "format_ia": "h.264",
+   "video_codec": "h264",
+   "profile": "Constrained Baseline",
+   "width": "640",
+   "height": "480",
+   "audio_codec": "aac",
+   "matches_metadata": true
+  },
+  {
+   "identifier": "Sniffles1955",
+   "file": "Sniffles1955.mp4",
+   "format_ia": "h.264",
+   "video_codec": "h264",
+   "profile": "Constrained Baseline",
+   "width": "640",
+   "height": "480",
+   "audio_codec": "aac",
+   "matches_metadata": true
+  },
+  {
+   "identifier": "Usingthe1947",
+   "file": "Usingthe1947.mp4",
+   "format_ia": "h.264",
+   "video_codec": "h264",
+   "profile": "Constrained Baseline",
+   "width": "640",
+   "height": "480",
+   "audio_codec": "aac",
+   "matches_metadata": true
+  },
+  {
+   "identifier": "Sleepfor1950",
+   "file": "Sleepfor1950.mp4",
+   "format_ia": "h.264",
+   "video_codec": "h264",
+   "profile": "Constrained Baseline",
+   "width": "640",
+   "height": "480",
+   "audio_codec": "aac",
+   "matches_metadata": true
+  },
+  {
+   "identifier": "EatforHe1954",
+   "file": "EatforHe1954.mp4",
+   "format_ia": "h.264",
+   "video_codec": "h264",
+   "profile": "Constrained Baseline",
+   "width": "640",
+   "height": "480",
+   "audio_codec": "aac",
+   "matches_metadata": true
+  },
+  {
+   "identifier": "ParkCons1938",
+   "file": "ParkCons1938.mp4",
+   "format_ia": "h.264",
+   "video_codec": "h264",
+   "profile": "Constrained Baseline",
+   "width": "640",
+   "height": "480",
+   "audio_codec": "aac",
+   "matches_metadata": false
+  },
+  {
+   "identifier": "HowtoGoP1954",
+   "file": "HowtoGoP1954.mp4",
+   "format_ia": "h.264",
+   "video_codec": "h264",
+   "profile": "Constrained Baseline",
+   "width": "640",
+   "height": "480",
+   "audio_codec": "aac",
+   "matches_metadata": true
+  },
+  {
+   "identifier": "Night_Of_The_Living_Dead_raw_HD_WS",
+   "file": "NightOfTheLivingDeadRemasteredHD.mp4",
+   "format_ia": "h.264 MPEG4",
+   "video_codec": "h264",
+   "profile": "Main (RemasteredHD.mp4)",
+   "width": "1024",
+   "height": "768",
+   "audio_codec": "aac",
+   "matches_metadata": true
+  },
+  {
+   "identifier": "the-cuckoo-bird-1939",
+   "file": "The Cuckoo Bird (1939).mp4",
+   "format_ia": "MPEG4",
+   "video_codec": "h264",
+   "profile": "Main",
+   "width": "640",
+   "height": "480",
+   "audio_codec": "aac",
+   "matches_metadata": true
+  },
+  {
+   "identifier": "his_girl_friday",
+   "file": "his_girl_friday.mp4",
+   "format_ia": "h.264",
+   "video_codec": "h264",
+   "profile": "Constrained Baseline",
+   "width": "640",
+   "height": "480",
+   "audio_codec": "aac",
+   "matches_metadata": true
+  },
+  {
+   "identifier": "CarnivalofSouls",
+   "file": "CarnivalOfSouls.mp4",
+   "format_ia": "h.264",
+   "video_codec": "h264",
+   "profile": "Constrained Baseline",
+   "width": "640",
+   "height": "480",
+   "audio_codec": "aac",
+   "matches_metadata": true
+  },
+  {
+   "identifier": "Detour",
+   "file": "Detour.mp4",
+   "format_ia": "h.264",
+   "video_codec": "h264",
+   "profile": "Constrained Baseline",
+   "width": "640",
+   "height": "480",
+   "audio_codec": "aac",
+   "matches_metadata": true
+  },
+  {
+   "identifier": "The_General_Buster_Keaton",
+   "file": "The_General.mp4",
+   "format_ia": "h.264",
+   "video_codec": "h264",
+   "profile": "Constrained Baseline",
+   "width": "640",
+   "height": "480",
+   "audio_codec": "aac",
+   "matches_metadata": true
+  },
+  {
+   "identifier": "D.o.a.VideoQualityUpgrade",
+   "file": "D.o.a.VideoQualityUpgrade.mp4",
+   "format_ia": "MPEG4",
+   "video_codec": "h264",
+   "profile": "Constrained Baseline",
+   "width": "640",
+   "height": "480",
+   "audio_codec": "aac",
+   "matches_metadata": true
+  },
+  {
+   "identifier": "mclintok_widescreen",
+   "file": "McLintock.mp4",
+   "format_ia": "MPEG4",
+   "video_codec": "h264",
+   "profile": "Constrained Baseline",
+   "width": "640",
+   "height": "276",
+   "audio_codec": "aac",
+   "matches_metadata": true
+  },
+  {
+   "identifier": "TheStranger_0",
+   "file": "The_Stranger.mp4",
+   "format_ia": "h.264",
+   "video_codec": "h264",
+   "profile": "Constrained Baseline",
+   "width": "640",
+   "height": "480",
+   "audio_codec": "aac",
+   "matches_metadata": true
+  },
+  {
+   "identifier": "BeatTheDevil1953",
+   "file": "BeatTheDevil1954.mp4",
+   "format_ia": "h.264",
+   "video_codec": "h264",
+   "profile": "Constrained Baseline",
+   "width": "540",
+   "height": "360",
+   "audio_codec": "aac",
+   "matches_metadata": true
+  },
+  {
+   "identifier": "humanbondage",
+   "file": "HUMANBONDAGE.mp4",
+   "format_ia": "h.264",
+   "video_codec": "h264",
+   "profile": "Constrained Baseline",
+   "width": "640",
+   "height": "480",
+   "audio_codec": "aac",
+   "matches_metadata": true
+  }
+ ]
+}

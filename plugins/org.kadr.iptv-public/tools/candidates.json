@@ -1,0 +1,28 @@
+{
+  "note": "Кандидаты task-58 для живой пробы HLS. URL — из официальных страниц/официальных доменов вещателей и (как подсказка) из iptv-org/api/streams.json; iptv-org не является источником разрешения. Полный список НЕ используется.",
+  "candidates": [
+    {"id": "dw-en", "label": "DW English (Deutsche Welle)", "url": "https://dwamdstream102.akamaized.net/hls/live/2015525/dwstream102/master.m3u8", "foundOn": "https://www.dw.com/en/live-tv/channel-english"},
+    {"id": "dw-ru", "label": "DW Russian", "url": "https://dwamdstream110.akamaized.net/hls/live/2017971/dwstream110/master.m3u8", "foundOn": "index/iptv-org (dw.de)"},
+    {"id": "dw-de", "label": "DW Deutsch", "url": "https://dwamdstream101.akamaized.net/hls/live/2015524/dwstream101/master.m3u8", "foundOn": "index/iptv-org (dw.de) [проверить наличие]"},
+    {"id": "dw-es", "label": "DW Español", "url": "https://dwamdstream104.akamaized.net/hls/live/2015530/dwstream104/master.m3u8", "foundOn": "index/iptv-org (dw.de)"},
+    {"id": "dw-ar", "label": "DW Arabic", "url": "https://dwamdstream103.akamaized.net/hls/live/2015526/dwstream103/master.m3u8", "foundOn": "index/iptv-org (dw.de)"},
+    {"id": "france24-en", "label": "France 24 English", "url": "https://live.france24.com/hls/live/2037218/F24_EN_HI_HLS/master_5000.m3u8", "foundOn": "index/iptv-org (France24.fr)"},
+    {"id": "france24-fr", "label": "France 24 Français", "url": "https://live.france24.com/hls/live/2037179/F24_FR_HI_HLS/master_5000.m3u8", "foundOn": "index/iptv-org (France24.fr)"},
+    {"id": "france24-ar", "label": "France 24 Arabic", "url": "https://live.france24.com/hls/live/2037222/F24_AR_HI_HLS/master_5000.m3u8", "foundOn": "index/iptv-org (France24.fr)"},
+    {"id": "euronews-en", "label": "Euronews English", "url": "https://cdn-euronews.akamaized.net/live/eds/euronews-en/25002/index.m3u8", "foundOn": "index/iptv-org (EuronewsEnglish.fr)"},
+    {"id": "nhk-world", "label": "NHK World-Japan", "url": "https://masterpl.hls.nhkworld.jp/hls/w/live/smarttv.m3u8", "foundOn": "index/iptv-org (NHKWorldJapan.jp)"},
+    {"id": "nhk-world-tyo", "label": "NHK World-Japan (Tokyo edge)", "url": "https://media-tyo.hls.nhkworld.jp/hls/w/live/master.m3u8", "foundOn": "index/iptv-org (NHKWorldJapan.jp)"},
+    {"id": "nhk-world-osa", "label": "NHK World-Japan (Osaka edge)", "url": "https://media-osa.hls.nhkworld.jp/hls/w/live/master.m3u8", "foundOn": "index/iptv-org (NHKWorldJapan.jp)"},
+    {"id": "aljazeera-en", "label": "Al Jazeera English", "url": "https://live-hls-web-aje.getaj.net/AJE/index.m3u8", "foundOn": "index/iptv-org (AlJazeera.qa)"},
+    {"id": "aljazeera-en-apps", "label": "Al Jazeera English (apps edge)", "url": "https://live-hls-apps-aje-fa.getaj.net/AJE/index.m3u8", "foundOn": "index/iptv-org (AlJazeera.qa)"},
+    {"id": "alarabiya-en", "label": "Al Arabiya English", "url": "https://live.alarabiya.net/alarabiapublish/english/playlist_dvr.m3u8", "foundOn": "index/iptv-org (AlArabiyaEnglish.sa)"},
+    {"id": "bloomberg-eu", "label": "Bloomberg TV Europe", "url": "https://bloomberg.com/media-manifest/streams/eu.m3u8", "foundOn": "index/iptv-org (BloombergTV.us)"},
+    {"id": "bloomberg-us", "label": "Bloomberg TV US", "url": "https://bloomberg.com/media-manifest/streams/us.m3u8", "foundOn": "index/iptv-org (BloombergTV.us)"},
+    {"id": "cgtn-en", "label": "CGTN English", "url": "https://english-livebkali.cgtn.com/live/encgtn.m3u8", "foundOn": "index/iptv-org (CGTN.cn)"},
+    {"id": "arirang-1", "label": "Arirang TV", "url": "https://amdlive-ch01-ctnd-com.akamaized.net/arirang_1ch/smil:arirang_1ch.smil/playlist.m3u8", "foundOn": "index/iptv-org (ArirangTV.kr)"},
+    {"id": "skynews-fast", "label": "Sky News (fast feed from news.sky.com/watch-live)", "url": "https://linear901-oo-hls0-prd-gtm.delivery.skycdp.com/17501/sde-fast-skynews/master.m3u8", "foundOn": "https://news.sky.com/watch-live"},
+    {"id": "abc-au", "label": "ABC News (Australia) — official page HLS", "url": "https://abc-news-dmd-streams-1.akamaized.net/out/v1/abc83881886746b0802dc3e7ca2bc792/index.m3u8", "foundOn": "https://www.abc.net.au/news/newschannel/"},
+    {"id": "trtworld", "label": "TRT World", "url": "https://tv-trtworld.medya.trt.com.tr/master.m3u8", "foundOn": "https://www.trtworld.com/live"},
+    {"id": "cbs247", "label": "CBS News 24/7 (first HLS found on cbsnews.com/live; SSAI)", "url": "https://news20e7hhcb.airspace-cdn.cbsivideo.com/index.m3u8", "foundOn": "https://www.cbsnews.com/live/"}
+  ]
+}

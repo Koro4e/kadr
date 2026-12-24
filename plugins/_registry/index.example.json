@@ -1,0 +1,158 @@
+{
+  "$schema": "https://kadr.local/schemas/plugins/registry-index.schema.json",
+  "schema_version": 1,
+  "sequence": 42,
+  "generated_at": "2026-12-22T16:00:00Z",
+  "valid_until": "2026-12-29T16:00:00Z",
+  "revocations": {
+    "url": "https://registry.kadr.example/revocation.json",
+    "sha256": "736d47529f61221662c7630b9d494f81cc6d05ab60ffb28e0b2c4ca17bfd7697",
+    "sequence": 7
+  },
+  "takedown_url": "https://kadr.local/registry/takedown",
+  "plugins": [
+    {
+      "id": "org.archive.publicdomain.films",
+      "name": "Internet Archive — общественное достояние",
+      "trust": "verified",
+      "summary": "Курируемый каталог фильмов общественного достояния и CC из Internet Archive.",
+      "homepage": "https://archive.org/details/feature_films",
+      "license": "Public Domain / CC per item",
+      "pinned_version": "1.1.0",
+      "provenance": {
+        "source_kind": "public_domain",
+        "rights_basis": "Курируемые коллекции Internet Archive с признаками общественного достояния/CC (licenseurl, collection=feature_films); по каждому элементу фиксируется identifier, лицензия и ревьюер. Допустимые хосты — только archive.org и его поддомены.",
+        "terms_url": "https://archive.org/about/terms.php",
+        "region_allowlist": [
+          "US",
+          "DE",
+          "FR",
+          "GB"
+        ],
+        "reviewed_at": "2026-12-22T10:30:00Z",
+        "reviewed_by": "KADR reviewing team (sources-review, ticket SR-0001)",
+        "takedown_url": "https://kadr.local/registry/takedown"
+      },
+      "versions": [
+        {
+          "version": "1.0.0",
+          "api_version": "1.0",
+          "kinds": [
+            "source-provider"
+          ],
+          "published_at": "2026-12-20T09:00:00Z",
+          "download_url": "https://registry.kadr.example/packages/org.archive.publicdomain.films-1.0.0.zip",
+          "sha256": "79af0b10e1c93ce8474a1d8b6b06fb10eb770dacaaffc836a74612eda6e12a27",
+          "manifest_sha256": "8be83d56371a0e13562e0a501a3bc1adb5a0b2e3ff91a3bea04b7eb3f1f03267",
+          "api_compatible": true,
+          "size_bytes": 2048,
+          "changelog": "Первый публичный выпуск."
+        },
+        {
+          "version": "1.1.0",
+          "api_version": "1.0",
+          "kinds": [
+            "source-provider"
+          ],
+          "published_at": "2026-12-22T10:00:00Z",
+          "download_url": "https://registry.kadr.example/packages/org.archive.publicdomain.films-1.1.0.zip",
+          "sha256": "8d46b47f933e05ee0e36e52fcac21c0f9863b8192a4257647d2a64131f3fe5f9",
+          "manifest_sha256": "d01a2809b59f41242e0cc77d0f49d13569f86b2e4a1f9b10170fb5dc4cee7a53",
+          "api_compatible": true,
+          "size_bytes": 2048,
+          "changelog": "Добавлен фильтр коллекций; без расширения хостов."
+        },
+        {
+          "version": "1.2.0-rc.1",
+          "api_version": "1.0",
+          "kinds": [
+            "source-provider"
+          ],
+          "published_at": "2026-12-22T11:00:00Z",
+          "download_url": "https://registry.kadr.example/packages/org.archive.publicdomain.films-1.2.0-rc.1.zip",
+          "sha256": "207fa125bf84de1f4e539f5c6a79483941a07a810410feb097246f0f034ad6db",
+          "manifest_sha256": "37945e28a699feac92126a7db28a5e1abd218d4f0368384b109098b38d219b88",
+          "api_compatible": true,
+          "size_bytes": 2048,
+          "changelog": "Предрелиз: не выбирается по умолчанию (pre-release не ставится автоматически)."
+        }
+      ]
+    },
+    {
+      "id": "org.kadr.official-embed.youtube",
+      "name": "Официальный YouTube-эмбед",
+      "trust": "verified",
+      "summary": "Каталог/поиск по официальным каналам правообладателей; воспроизведение только в official iframe.",
+      "homepage": "https://developers.google.com/youtube/iframe_api_reference",
+      "license": "KADR glue; YouTube API Services Terms apply",
+      "pinned_version": "0.1.0",
+      "provenance": {
+        "source_kind": "official_embed",
+        "rights_basis": "Официальные каналы правообладателей (channelId сверяется с официальным сайтом/пресс-релизом). Воспроизведение — только встроенный IFrame-плеер YouTube по условиям YouTube API Services Terms / Developer Policies; реклама, токены и гео-ограничения остаются внутри плеера YouTube и не обходятся.",
+        "terms_url": "https://developers.google.com/youtube/terms/developer-policies",
+        "region_allowlist": [
+          "RU",
+          "DE"
+        ],
+        "reviewed_at": "2026-12-22T10:30:00Z",
+        "reviewed_by": "KADR reviewing team (sources-review, ticket SR-0002)",
+        "takedown_url": "https://kadr.local/registry/takedown"
+      },
+      "versions": [
+        {
+          "version": "0.1.0",
+          "api_version": "1.0",
+          "kinds": [
+            "embed"
+          ],
+          "published_at": "2026-12-22T10:00:00Z",
+          "download_url": "https://registry.kadr.example/packages/org.kadr.official-embed.youtube-0.1.0.zip",
+          "sha256": "c5c3acfdb03ebbd58f7d20fd38d66fea7af4da5ad5b1ca76bca868aafccb50ec",
+          "manifest_sha256": "fc58f34431b128862eb2992a5ae3b8e413db0189b8c3073b2e00d25657daf182",
+          "api_compatible": true,
+          "size_bytes": 2048,
+          "changelog": "Пилот: список каналов пуст до подтверждения channelId; только embed.official."
+        }
+      ]
+    },
+    {
+      "id": "org.kadr.watch-availability.tmdb",
+      "name": "Где официально смотреть (TMDB / JustWatch)",
+      "trust": "verified",
+      "summary": "Доступность тайтла по региону из настроек (данные JustWatch через TMDB) + внешняя ссылка на TMDB.",
+      "homepage": "https://www.themoviedb.org/documentation/api",
+      "license": "MIT (glue); TMDB API Terms of Use apply",
+      "pinned_version": "0.1.0",
+      "provenance": {
+        "source_kind": "availability_only",
+        "rights_basis": "TMDB Watch Providers API (данные партнёрства TMDB с JustWatch) с обязательной атрибуцией JustWatch. Возвращает только сведения о доступности и ссылку на страницу TMDB watch; медиапотоки, m3u8/mpd, iframe и HTML-страницы провайдеров плагин не получает и не отдаёт.",
+        "terms_url": "https://www.themoviedb.org/documentation/api/terms-of-use",
+        "region_allowlist": [],
+        "reviewed_at": "2026-12-22T10:30:00Z",
+        "reviewed_by": "KADR reviewing team (sources-review, ticket SR-0004)",
+        "takedown_url": "https://kadr.local/registry/takedown"
+      },
+      "versions": [
+        {
+          "version": "0.1.0",
+          "api_version": "1.0",
+          "kinds": [
+            "availability"
+          ],
+          "published_at": "2026-12-22T10:00:00Z",
+          "download_url": "https://registry.kadr.example/packages/org.kadr.watch-availability.tmdb-0.1.0.zip",
+          "sha256": "ab486054504b6cb6736b1b6ed9ceebfecaf9fcf555d078d6e8057b51d323a3bc",
+          "manifest_sha256": "9283afda646fb5e876fb904636bf0e9fcd4aaaa5a5532f593a7c34c487aec93d",
+          "api_compatible": true,
+          "size_bytes": 2048,
+          "changelog": "Декларативный availability-плагин: availability.query, только ссылки TMDB watch."
+        }
+      ]
+    }
+  ],
+  "signature": {
+    "algo": "ed25519",
+    "key_id": "kadr-registry-2026",
+    "value": "4qaDRT38A3A9DB/rhzfoloZMMZ2R9JQORgT2G0uDXbEzQy29d4NlKtdmZqLss81IFH37EJMgQo2Vc+m8xM5KBQ=="
+  }
+}

@@ -1,0 +1,88 @@
+{
+  "$schema": "https://kadr.local/schemas/plugins/plugin-manifest.v3.schema.json",
+  "schema_version": 3,
+  "apiVersion": "1.0",
+  "id": "org.kadr.iptv-public",
+  "name": "KADR · ТВ-эфир: открытые официальные трансляции (пилот, выключен)",
+  "version": "1.0.0-community.1",
+  "kinds": ["source-provider"],
+  "capabilities": ["catalog", "search", "resolve", "stream"],
+  "description": {
+    "ru": "Экспериментальный opt-in пилот для отдельной полки «ТВ-эфир». 8 бесплатных линейных новостных потоков от 5 вещателей (DW, France 24, NHK World-Japan, Sky News, ABC News Australia), которые вещатели сами публикуют для свободного просмотра. Только открытый HLS без DRM, без прокси и записей. По умолчанию ВЫКЛЮЧЕН; не является verified-плагином и не смешивается с VOD-каталогом и поиском по кинотеке.",
+    "en": "Experimental opt-in pilot for a separate Live TV shelf: 8 free linear news streams from 5 broadcasters (DW, France 24, NHK World-Japan, Sky News, ABC News Australia) that the broadcasters publish for free viewing themselves. Open HLS only, no DRM, no proxying or recording. DISABLED by default; not a verified plugin; never mixed into VOD catalog or library search."
+  },
+  "author": "KADR media integrations (plugins-media-dev, task-58)",
+  "homepage": "https://www.dw.com/en/live-tv/channel-english",
+  "license": "KADR-owned plugin resources (community draft); эфиры принадлежат вещателям и регулируются их условиями — не лицензируются лицензией KADR или iptv-org",
+  "permissions": {
+    "network": {
+      "hosts": [
+        "dwamdstream102.akamaized.net",
+        "dwamdstream110.akamaized.net",
+        "dwamdstream104.akamaized.net",
+        "dwamdstream103.akamaized.net",
+        "live.france24.com",
+        "masterpl.hls.nhkworld.jp",
+        "media-tyo.hls.nhkworld.jp",
+        "linear901-oo-hls0-prd-gtm.delivery.skycdp.com",
+        "abc-news-dmd-streams-1.akamaized.net"
+      ],
+      "local_network": false
+    },
+    "storage": {
+      "kv": true,
+      "quotaKb": 32768
+    }
+  },
+  "configSchema": {
+    "type": "object",
+    "properties": {
+      "channel": {
+        "type": "string",
+        "enum": ["live"],
+        "default": "live",
+        "description": "Отдельная полка «ТВ-эфир»: записи плагина не попадают в VOD-каталог, поиск по библиотеке и рекомендации. Значение фиксировано."
+      },
+      "epg_enabled": {
+        "type": "boolean",
+        "default": false,
+        "description": "Запрашивать XMLTV-программу для каналов. По умолчанию false: ни для одного канала пилота проверенного официального XMLTV-фида нет; без фида UI показывает «Программа передач недоступна»."
+      },
+      "preferred_quality": {
+        "type": "string",
+        "enum": ["auto", "1080p", "720p", "480p", "360p"],
+        "default": "auto",
+        "description": "Предпочтительная максимальная высота варианта HLS (auto = отдать выбор hls.js). Выше вариантов, опубликованных вещателем, не поднимаем."
+      }
+    },
+    "required": ["channel"]
+  },
+  "limits": {
+    "timeoutMs": 8000,
+    "maxRequests": 20,
+    "maxMemoryMb": 64,
+    "maxResponseBytes": 2097152,
+    "maxOutputBytes": 4194304
+  },
+  "source_kind": "official_api",
+  "rights_basis": "Только бесплатные линейные эфиры, опубликованные самими вещателями: DW (EN/RU/ES/AR), France 24 English, NHK World-Japan, Sky News (UK), ABC News (AU). Каждый мастер-плейлист 22.12.2026 отдал HTTP 200 и открытые сегменты 206 (MPEG-TS или fMP4) без шифрования; разрешения на пиратскую ретрансляцию, DRM или обход гео-ограничений нет. Письменного разрешения на воспроизведение HLS в стороннем плеере вещатели не давали: у DW и ABC личный некоммерческий просмотр прямо допускается их условиями, у France 24 и Sky News условия полностью не прочитаны, у NHK — частично. Плагин является community-черновиком, выключен по умолчанию и до юридического ревью НЕ является verified.",
+  "terms_url": "https://corporate.dw.com/en/general-terms-and-conditions/a-878547",
+  "region_allowlist": ["DE"],
+  "reviewed_at": "2026-12-22T17:46:00Z",
+  "reviewed_by": "KADR media integrations (plugins-media-dev), task-58 — community draft, не проходил ревью реестра",
+  "takedown_url": "https://kadr.local/registry/takedown",
+  "evidence_urls": [
+    "https://www.dw.com/en/live-tv/channel-english",
+    "https://corporate.dw.com/en/general-terms-and-conditions/a-878547",
+    "https://corporate.dw.com/en/free-use-of-dw-content/a-77069962",
+    "https://www.france24.com/en/live",
+    "https://www.france24.com/en/terms-of-use",
+    "https://www3.nhk.or.jp/nhkworld/en/live_tv/",
+    "https://www3.nhk.or.jp/nhkworld/en/terms/",
+    "https://news.sky.com/watch-live",
+    "https://www.sky.com/help/articles/terms-and-conditions",
+    "https://www.abc.net.au/news/newschannel/",
+    "https://about.abc.net.au/terms-of-use/"
+  ],
+  "comments": "task-58, узкий opt-in пилот по решению лида: kinds=[source-provider], source_kind=official_api, новый kind 'live' в схему не добавляется. 8 потоков / 5 вещателей / 4 языка. hosts в permissions.network — ровно 9 проверенных хостов (мастер-плейлисты, редирект, медиа-плейлисты и сегменты из tools/build_channels.py; все — из фикстур live_probe*.json). Для ревьюера список кандидатных verified_hosts зафиксирован в fixtures/channels.json → verifiedHosts.all (те же 9 хостов); policy_check.py для official_api требует verified_hosts из подписанной записи индекса. Контракт с ядром (plugin-host-dev, 22.12.2026): ядро читает манифест как community-пакет (trust='community', runtime='declarative', executionMode='none') — только регистрация и настройки; live-HLS этим плагином в MVP не исполняется, поток отдаст будущий движок live-полки. Allowlist каналов (8 id) и verified_hosts ядро из пакета не читает — это ответственность плагина/движка; для official_api локальный пакет ядро принимает с хостами из манифеста после generic-валидации (без wildcard/IP/local), verified-запись с verified_hosts из подписанного реестра — вне MVP. Выключен по умолчанию: новый пакет стартует disabled (state.json); полей enabled/disabled в манифесте нет. Реальный EPG-фид не заявлен (0 проверенных), epg_enabled=false. RIGHTS: ни один вещатель не дал письменного разрешения на сторонний плеер; личный некоммерческий просмотр допускают DW и ABC. France 24/Sky News — статус условный (ToS не прочитаны полностью). Не verified, только community."
+}

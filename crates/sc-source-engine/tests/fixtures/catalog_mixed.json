@@ -1,0 +1,30 @@
+{
+  "response": {
+    "numFound": 4,
+    "start": 0,
+    "docs": [
+      {
+        "identifier": "the-cuckoo-bird-1939",
+        "title": "The Cuckoo Bird (1939)",
+        "year": 1939,
+        "creator": "Mannie Davis, Connie Rasinski",
+        "licenseurl": "https://creativecommons.org/publicdomain/mark/1.0/"
+      },
+      {
+        "identifier": "no_year_item",
+        "title": "A Film Without A Year",
+        "creator": ["First Creator", "Second Creator"],
+        "licenseurl": "https://creativecommons.org/publicdomain/mark/1.0/"
+      },
+      {
+        "identifier": "numeric_creator",
+        "title": "Creator As Number",
+        "year": "1927",
+        "creator": 1927
+      },
+      {
+        "title": "Doc without identifier is skipped"
+      }
+    ]
+  }
+}

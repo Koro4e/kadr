@@ -1,0 +1,2423 @@
+{
+  "schema": "kadr.archive-curation/v1",
+  "plugin_id": "org.kadr.archive-public-domain",
+  "generated_at": "2026-12-22",
+  "reviewed_by": "plugins-ia-dev (KADR, task-54)",
+  "scope": "Internet Archive — только курируемое общественное достояние США. Allowlist коллекций/правообладателей и отдельных identifier.",
+  "source_of_truth_note": "Этот файл — реестр правовых оснований KADR. Манифест лишь дублирует список identifier в Lucene-фильтре. Движок не читает curation.json (см. README «Ограничения интеграции»): enforcement allowlist на resolve — на стороне движка/API.",
+  "policy": {
+    "only_public_domain": true,
+    "restricted_or_lending": "reject",
+    "unknown_upload": "reject",
+    "magnet_torrent_drm": "reject",
+    "licenseurl_is_signal_not_guarantee": true,
+    "check_collection_and_owner": true,
+    "allowed_formats": [
+      "MPEG4",
+      "h.264",
+      "h.264 MPEG4",
+      "h.264 IA"
+    ],
+    "rejected_formats_reason": {
+      "512Kb MPEG4": "низкобитное MPEG-4 Part 2 320–360 px; не лучший открытый поток",
+      "HiRes MPEG4": "в исследованных элементах — оригинал .mpg/.avi (Cinepack / MPEG-2), часто 320x240; не MP4",
+      "h.264 1080p MPEG4 / h.264 720p MPEG4": "в исследованных элементах — .mkv-оригиналы (Night.Of.The.Living.Dead_1080p), не MP4-поток",
+      "Matroska/Ogg Video/WebM/MPEG2/QuickTime/Archive BitTorrent": "не MP4 или не видео-дериватив"
+    }
+  },
+  "collections_allowlist": [
+    {
+      "collection": "prelinger",
+      "why": "Prelinger Archives: отобранные элементы с явным licenseurl PDM/PD dedication; коллекция целиком НЕ PD (см. FAQ Pegasus/Panix).",
+      "titles": 11
+    },
+    {
+      "collection": "feature_films (+feature_films_unsorted, subcollections like TheVideoCellarCollection, feature_films_picfixer, silent_films, Film_Noir, SciFi_Horror, Comedy_Films)",
+      "why": "классика, статус которой независимо подтверждён (Wikipedia PD-list / судебное решение / явное отсутствие уведомления или невозобновление). Коллекция целиком НЕ PD: в feature_films есть и защищённые элементы.",
+      "titles": 11
+    }
+  ],
+  "title_count": 22,
+  "titles": [
+    {
+      "identifier": "DuckandC1951",
+      "title": "Duck and Cover",
+      "title_ru": "Учебный фильм гражданской обороны США (Archer Productions для Federal Civil Defense Administration, 1951).",
+      "year": "1951",
+      "creator": "Archer Productions, Inc.",
+      "collections": [
+        "prelinger"
+      ],
+      "licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+      "rights_declared_in_metadata": null,
+      "access_restricted": false,
+      "legal_basis": "US federal government production; rights dedicated to the public domain by the Prelinger rights-holder",
+      "legal_basis_tag": "prelinger-faq+pd-dedication",
+      "legal_note_ru": "Prelinger Archives FAQ (ред. 27.05.2026) прямо называет фильмы под Creative Commons Public Domain Dedication; карточка IA: collection=prelinger, licenseurl=.../publicdomain/, продюсер — федеральное агентство США.",
+      "territory": "US public domain (основание проверено для США; в других юрисдикциях статус может отличаться)",
+      "evidence": [
+        {
+          "type": "ia_metadata_api",
+          "url": "https://archive.org/metadata/DuckandC1951",
+          "checked": "2026-12-22",
+          "reviewer": "plugins-ia-dev (KADR, task-54)",
+          "observed": {
+            "licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+            "collections": [
+              "prelinger"
+            ],
+            "access-restricted-item": null
+          }
+        },
+        {
+          "type": "ia_advancedsearch",
+          "url": "https://archive.org/advancedsearch.php?q=identifier%3A%22DuckandC1951%22&output=json",
+          "checked": "2026-12-22",
+          "reviewer": "plugins-ia-dev (KADR, task-54)"
+        },
+        {
+          "type": "prelinger_faq",
+          "url": "https://www.panix.com/~footage/prelarch.html",
+          "checked": "2026-12-22",
+          "note": "ред. 27.05.2026: «Many people believe that all Prelinger Archives films are in the public domain… Not true»; PD только при явном Creative Commons Public Domain Dedication на элементе."
+        },
+        {
+          "type": "reference",
+          "url": "https://en.wikipedia.org/wiki/Duck_and_Cover_(film)",
+          "checked": "2026-12-22"
+        }
+      ],
+      "legal_review": {
+        "reviewer": "plugins-ia-dev (KADR, task-54)",
+        "checked": "2026-12-22",
+        "status": "curated",
+        "next_review_due": "2027-06-22"
+      },
+      "metadata_checked": "2026-12-22",
+      "ia_metadata_observed": {
+        "title": "Duck and Cover",
+        "date": "1951",
+        "year": null,
+        "collection": [
+          "prelinger"
+        ],
+        "licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+        "creator": "Archer Productions, Inc.",
+        "sponsor": "U.S. Federal Civil Defense Administration",
+        "access-restricted-item": null
+      },
+      "mp4": {
+        "name": "DuckandC1951.ia.mp4",
+        "format": "h.264 IA",
+        "width": "368",
+        "height": "480",
+        "size_bytes": "53299301",
+        "length_sec": "554.99",
+        "source": "derivative",
+        "md5": "6ce0cf8d4fd1a03c66395540bcfbba60",
+        "sha1": "d185426fe2b526237b8b7dbd61e3bfff04bb55d1",
+        "download_url": "https://archive.org/download/DuckandC1951/DuckandC1951.ia.mp4",
+        "poster_url": "https://archive.org/services/img/DuckandC1951",
+        "observed_codec": {
+          "video": "mpeg4",
+          "profile": "Simple Profile",
+          "width": "368",
+          "height": "480",
+          "audio": "aac",
+          "method": "ffprobe over HTTPS, 2026-12-22"
+        }
+      },
+      "derivative_candidates": [
+        {
+          "name": "DuckandC1951.ia.mp4",
+          "format": "h.264 IA",
+          "width": "368",
+          "height": "480",
+          "size": "53299301",
+          "length": "554.99",
+          "source": "derivative",
+          "private": null,
+          "md5": "6ce0cf8d4fd1a03c66395540bcfbba60",
+          "sha1": "d185426fe2b526237b8b7dbd61e3bfff04bb55d1"
+        },
+        {
+          "name": "DuckandC1951.mp4",
+          "format": "MPEG4",
+          "width": "640",
+          "height": "480",
+          "size": "57591076",
+          "length": "554.95",
+          "source": "derivative",
+          "private": null,
+          "md5": "a5f2942d292783f366f23edd1e2a600d",
+          "sha1": "74102fd3fc91c25f3f50710b42d0e11d86abd226"
+        }
+      ]
+    },
+    {
+      "identifier": "AboutBan1935",
+      "title": "About Bananas",
+      "title_ru": "«About Bananas» — образовательный фильм Castle Films (1935), спонсирован United Fruit Company.",
+      "year": "1935",
+      "creator": "Castle Films",
+      "collections": [
+        "prelinger"
+      ],
+      "licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+      "rights_declared_in_metadata": null,
+      "access_restricted": false,
+      "legal_basis": "US work published 1935 without renewed copyright (PD in the US); Prelinger PD dedication",
+      "legal_basis_tag": "prelinger-faq+pd-dedication",
+      "legal_note_ru": "Реестр Prelinger (collection=prelinger) + licenseurl=.../publicdomain/. Для произведений 1930–1963 правовое основание — истечение срока из-за невозобновления; отдельной записи Copyright Office по этому ролику не искали.",
+      "territory": "US public domain (основание проверено для США; в других юрисдикциях статус может отличаться)",
+      "evidence": [
+        {
+          "type": "ia_metadata_api",
+          "url": "https://archive.org/metadata/AboutBan1935",
+          "checked": "2026-12-22",
+          "reviewer": "plugins-ia-dev (KADR, task-54)",
+          "observed": {
+            "licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+            "collections": [
+              "prelinger"
+            ],
+            "access-restricted-item": null
+          }
+        },
+        {
+          "type": "ia_advancedsearch",
+          "url": "https://archive.org/advancedsearch.php?q=identifier%3A%22AboutBan1935%22&output=json",
+          "checked": "2026-12-22",
+          "reviewer": "plugins-ia-dev (KADR, task-54)"
+        },
+        {
+          "type": "prelinger_faq",
+          "url": "https://www.panix.com/~footage/prelarch.html",
+          "checked": "2026-12-22",
+          "note": "ред. 27.05.2026: «Many people believe that all Prelinger Archives films are in the public domain… Not true»; PD только при явном Creative Commons Public Domain Dedication на элементе."
+        }
+      ],
+      "legal_review": {
+        "reviewer": "plugins-ia-dev (KADR, task-54)",
+        "checked": "2026-12-22",
+        "status": "curated",
+        "next_review_due": "2027-06-22"
+      },
+      "metadata_checked": "2026-12-22",
+      "ia_metadata_observed": {
+        "title": "About Bananas",
+        "date": "1935",
+        "year": null,
+        "collection": [
+          "prelinger"
+        ],
+        "licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+        "creator": "Castle Films",
+        "sponsor": "United Fruit Company",
+        "access-restricted-item": null
+      },
+      "mp4": {
+        "name": "AboutBan1935.mp4",
+        "format": "h.264",
+        "width": "640",
+        "height": "480",
+        "size_bytes": "68512128",
+        "length_sec": "664.03",
+        "source": "derivative",
+        "md5": "de484b1b573d28be4860f00a593f4416",
+        "sha1": "87439337f35171d0cd6182083d3979a879251c66",
+        "download_url": "https://archive.org/download/AboutBan1935/AboutBan1935.mp4",
+        "poster_url": "https://archive.org/services/img/AboutBan1935",
+        "observed_codec": {
+          "video": "h264",
+          "profile": "Constrained Baseline",
+          "width": "640",
+          "height": "480",
+          "audio": "aac",
+          "method": "ffprobe over HTTPS, 2026-12-22"
+        }
+      },
+      "derivative_candidates": [
+        {
+          "name": "AboutBan1935.mp4",
+          "format": "h.264",
+          "width": "640",
+          "height": "480",
+          "size": "68512128",
+          "length": "664.03",
+          "source": "derivative",
+          "private": null,
+          "md5": "de484b1b573d28be4860f00a593f4416",
+          "sha1": "87439337f35171d0cd6182083d3979a879251c66"
+        }
+      ]
+    },
+    {
+      "identifier": "HealthYo1953",
+      "title": "Health: Your Posture",
+      "title_ru": "«Health: Your Posture» — учебный фильм Centron Corporation (1953).",
+      "year": "1953",
+      "creator": "Centron Corporation",
+      "collections": [
+        "prelinger"
+      ],
+      "licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+      "rights_declared_in_metadata": null,
+      "access_restricted": false,
+      "legal_basis": "US work published 1953 without renewed copyright (PD in the US); Prelinger PD dedication",
+      "legal_basis_tag": "prelinger-faq+pd-dedication",
+      "legal_note_ru": "collection=prelinger, licenseurl=.../publicdomain/; учебные фильмы 1950-х большинства дистрибьюторов не возобновлялись. Отдельной записи Copyright Office не искали — сигнал IA + дата издания.",
+      "territory": "US public domain (основание проверено для США; в других юрисдикциях статус может отличаться)",
+      "evidence": [
+        {
+          "type": "ia_metadata_api",
+          "url": "https://archive.org/metadata/HealthYo1953",
+          "checked": "2026-12-22",
+          "reviewer": "plugins-ia-dev (KADR, task-54)",
+          "observed": {
+            "licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+            "collections": [
+              "prelinger"
+            ],
+            "access-restricted-item": null
+          }
+        },
+        {
+          "type": "ia_advancedsearch",
+          "url": "https://archive.org/advancedsearch.php?q=identifier%3A%22HealthYo1953%22&output=json",
+          "checked": "2026-12-22",
+          "reviewer": "plugins-ia-dev (KADR, task-54)"
+        },
+        {
+          "type": "prelinger_faq",
+          "url": "https://www.panix.com/~footage/prelarch.html",
+          "checked": "2026-12-22",
+          "note": "ред. 27.05.2026: «Many people believe that all Prelinger Archives films are in the public domain… Not true»; PD только при явном Creative Commons Public Domain Dedication на элементе."
+        }
+      ],
+      "legal_review": {
+        "reviewer": "plugins-ia-dev (KADR, task-54)",
+        "checked": "2026-12-22",
+        "status": "curated",
+        "next_review_due": "2027-06-22"
+      },
+      "metadata_checked": "2026-12-22",
+      "ia_metadata_observed": {
+        "title": "Health: Your Posture",
+        "date": "1953",
+        "year": null,
+        "collection": [
+          "prelinger"
+        ],
+        "licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+        "creator": "Centron Corporation",
+        "sponsor": "N/A",
+        "access-restricted-item": null
+      },
+      "mp4": {
+        "name": "HealthYo1953.mp4",
+        "format": "h.264",
+        "width": "640",
+        "height": "480",
+        "size_bytes": "66520877",
+        "length_sec": "640.44",
+        "source": "derivative",
+        "md5": "5e46bee92769403d7fb767db73e0fa66",
+        "sha1": "8caf1dbd55536021d0dadf3991171d69095c91e4",
+        "download_url": "https://archive.org/download/HealthYo1953/HealthYo1953.mp4",
+        "poster_url": "https://archive.org/services/img/HealthYo1953",
+        "observed_codec": {
+          "video": "h264",
+          "profile": "Constrained Baseline",
+          "width": "640",
+          "height": "480",
+          "audio": "aac",
+          "method": "ffprobe over HTTPS, 2026-12-22"
+        }
+      },
+      "derivative_candidates": [
+        {
+          "name": "HealthYo1953.mp4",
+          "format": "h.264",
+          "width": "640",
+          "height": "480",
+          "size": "66520877",
+          "length": "640.44",
+          "source": "derivative",
+          "private": null,
+          "md5": "5e46bee92769403d7fb767db73e0fa66",
+          "sha1": "8caf1dbd55536021d0dadf3991171d69095c91e4"
+        }
+      ]
+    },
+    {
+      "identifier": "Doctorin1946",
+      "title": "Doctor in Industry (Part I)",
+      "title_ru": "«Doctor in Industry (Part I)» — фильм Handy (Jam) Organization для General Motors (1946).",
+      "year": "1946",
+      "creator": "Handy (Jam) Organization",
+      "collections": [
+        "prelinger"
+      ],
+      "licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+      "rights_declared_in_metadata": null,
+      "access_restricted": false,
+      "legal_basis": "US corporate film published 1946 without renewed copyright (PD in the US); Prelinger PD dedication",
+      "legal_basis_tag": "prelinger-faq+pd-dedication",
+      "legal_note_ru": "collection=prelinger, licenseurl=.../publicdomain/, creator=Handy (Jam) Organization, sponsor=General Motors. Отдельной записи Copyright Office не искали.",
+      "territory": "US public domain (основание проверено для США; в других юрисдикциях статус может отличаться)",
+      "evidence": [
+        {
+          "type": "ia_metadata_api",
+          "url": "https://archive.org/metadata/Doctorin1946",
+          "checked": "2026-12-22",
+          "reviewer": "plugins-ia-dev (KADR, task-54)",
+          "observed": {
+            "licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+            "collections": [
+              "prelinger"
+            ],
+            "access-restricted-item": null
+          }
+        },
+        {
+          "type": "ia_advancedsearch",
+          "url": "https://archive.org/advancedsearch.php?q=identifier%3A%22Doctorin1946%22&output=json",
+          "checked": "2026-12-22",
+          "reviewer": "plugins-ia-dev (KADR, task-54)"
+        },
+        {
+          "type": "prelinger_faq",
+          "url": "https://www.panix.com/~footage/prelarch.html",
+          "checked": "2026-12-22",
+          "note": "ред. 27.05.2026: «Many people believe that all Prelinger Archives films are in the public domain… Not true»; PD только при явном Creative Commons Public Domain Dedication на элементе."
+        }
+      ],
+      "legal_review": {
+        "reviewer": "plugins-ia-dev (KADR, task-54)",
+        "checked": "2026-12-22",
+        "status": "curated",
+        "next_review_due": "2027-06-22"
+      },
+      "metadata_checked": "2026-12-22",
+      "ia_metadata_observed": {
+        "title": "Doctor in Industry (Part I)",
+        "date": "1946",
+        "year": "1946",
+        "collection": [
+          "prelinger"
+        ],
+        "licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+        "creator": "Handy (Jam) Organization",
+        "sponsor": "General Motors Corporation",
+        "access-restricted-item": null
+      },
+      "mp4": {
+        "name": "Doctorin1946.mp4",
+        "format": "h.264",
+        "width": "640",
+        "height": "480",
+        "size_bytes": "117249712",
+        "length_sec": "1127.86",
+        "source": "derivative",
+        "md5": "54d11b850e05150b95a603900416e933",
+        "sha1": "9141acb8a9ffe65922db1c788d9b639e7c5b7235",
+        "download_url": "https://archive.org/download/Doctorin1946/Doctorin1946.mp4",
+        "poster_url": "https://archive.org/services/img/Doctorin1946",
+        "observed_codec": {
+          "video": "h264",
+          "profile": "Constrained Baseline",
+          "width": "640",
+          "height": "480",
+          "audio": "aac",
+          "method": "ffprobe over HTTPS, 2026-12-22"
+        }
+      },
+      "derivative_candidates": [
+        {
+          "name": "Doctorin1946.mp4",
+          "format": "h.264",
+          "width": "640",
+          "height": "480",
+          "size": "117249712",
+          "length": "1127.86",
+          "source": "derivative",
+          "private": null,
+          "md5": "54d11b850e05150b95a603900416e933",
+          "sha1": "9141acb8a9ffe65922db1c788d9b639e7c5b7235"
+        }
+      ]
+    },
+    {
+      "identifier": "CaseofSp1940",
+      "title": "Case of Spring Fever, A",
+      "title_ru": "«A Case of Spring Fever» — фильм Handy (Jam) Organization для Chevrolet (1940).",
+      "year": "1940",
+      "creator": "Handy (Jam) Organization",
+      "collections": [
+        "prelinger"
+      ],
+      "licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+      "rights_declared_in_metadata": null,
+      "access_restricted": false,
+      "legal_basis": "US work published 1940 without renewed copyright (PD in the US); Prelinger PD dedication",
+      "legal_basis_tag": "prelinger-faq+pd-dedication",
+      "legal_note_ru": "collection=prelinger, licenseurl=.../publicdomain/. Отдельной записи Copyright Office не искали.",
+      "territory": "US public domain (основание проверено для США; в других юрисдикциях статус может отличаться)",
+      "evidence": [
+        {
+          "type": "ia_metadata_api",
+          "url": "https://archive.org/metadata/CaseofSp1940",
+          "checked": "2026-12-22",
+          "reviewer": "plugins-ia-dev (KADR, task-54)",
+          "observed": {
+            "licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+            "collections": [
+              "prelinger"
+            ],
+            "access-restricted-item": null
+          }
+        },
+        {
+          "type": "ia_advancedsearch",
+          "url": "https://archive.org/advancedsearch.php?q=identifier%3A%22CaseofSp1940%22&output=json",
+          "checked": "2026-12-22",
+          "reviewer": "plugins-ia-dev (KADR, task-54)"
+        },
+        {
+          "type": "prelinger_faq",
+          "url": "https://www.panix.com/~footage/prelarch.html",
+          "checked": "2026-12-22",
+          "note": "ред. 27.05.2026: «Many people believe that all Prelinger Archives films are in the public domain… Not true»; PD только при явном Creative Commons Public Domain Dedication на элементе."
+        }
+      ],
+      "legal_review": {
+        "reviewer": "plugins-ia-dev (KADR, task-54)",
+        "checked": "2026-12-22",
+        "status": "curated",
+        "next_review_due": "2027-06-22"
+      },
+      "metadata_checked": "2026-12-22",
+      "ia_metadata_observed": {
+        "title": "Case of Spring Fever, A",
+        "date": "1940",
+        "year": null,
+        "collection": [
+          "prelinger"
+        ],
+        "licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+        "creator": "Handy (Jam) Organization",
+        "sponsor": "Chevrolet Motor Company",
+        "access-restricted-item": null
+      },
+      "mp4": {
+        "name": "CaseofSp1940.mp4",
+        "format": "h.264",
+        "width": "640",
+        "height": "480",
+        "size_bytes": "51525807",
+        "length_sec": "496.66",
+        "source": "derivative",
+        "md5": "ad7336d94106309301bd8a329ff204ae",
+        "sha1": "c55674081b51f7b46b6721db590d2cb6efdc2d80",
+        "download_url": "https://archive.org/download/CaseofSp1940/CaseofSp1940.mp4",
+        "poster_url": "https://archive.org/services/img/CaseofSp1940",
+        "observed_codec": {
+          "video": "h264",
+          "profile": "Constrained Baseline",
+          "width": "640",
+          "height": "480",
+          "audio": "aac",
+          "method": "ffprobe over HTTPS, 2026-12-22"
+        }
+      },
+      "derivative_candidates": [
+        {
+          "name": "CaseofSp1940.mp4",
+          "format": "h.264",
+          "width": "640",
+          "height": "480",
+          "size": "51525807",
+          "length": "496.66",
+          "source": "derivative",
+          "private": null,
+          "md5": "ad7336d94106309301bd8a329ff204ae",
+          "sha1": "c55674081b51f7b46b6721db590d2cb6efdc2d80"
+        }
+      ]
+    },
+    {
+      "identifier": "Sniffles1955",
+      "title": "Sniffles and Sneezes",
+      "title_ru": "«Sniffles and Sneezes» — санитарно-просветительский фильм Audio Productions (1955).",
+      "year": "1955",
+      "creator": "Audio Productions, Inc.",
+      "collections": [
+        "prelinger"
+      ],
+      "licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+      "rights_declared_in_metadata": null,
+      "access_restricted": false,
+      "legal_basis": "US work published 1955 without renewed copyright (PD in the US); Prelinger PD dedication",
+      "legal_basis_tag": "prelinger-faq+pd-dedication",
+      "legal_note_ru": "collection=prelinger, licenseurl=.../publicdomain/. Отдельной записи Copyright Office не искали.",
+      "territory": "US public domain (основание проверено для США; в других юрисдикциях статус может отличаться)",
+      "evidence": [
+        {
+          "type": "ia_metadata_api",
+          "url": "https://archive.org/metadata/Sniffles1955",
+          "checked": "2026-12-22",
+          "reviewer": "plugins-ia-dev (KADR, task-54)",
+          "observed": {
+            "licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+            "collections": [
+              "prelinger"
+            ],
+            "access-restricted-item": null
+          }
+        },
+        {
+          "type": "ia_advancedsearch",
+          "url": "https://archive.org/advancedsearch.php?q=identifier%3A%22Sniffles1955%22&output=json",
+          "checked": "2026-12-22",
+          "reviewer": "plugins-ia-dev (KADR, task-54)"
+        },
+        {
+          "type": "prelinger_faq",
+          "url": "https://www.panix.com/~footage/prelarch.html",
+          "checked": "2026-12-22",
+          "note": "ред. 27.05.2026: «Many people believe that all Prelinger Archives films are in the public domain… Not true»; PD только при явном Creative Commons Public Domain Dedication на элементе."
+        }
+      ],
+      "legal_review": {
+        "reviewer": "plugins-ia-dev (KADR, task-54)",
+        "checked": "2026-12-22",
+        "status": "curated",
+        "next_review_due": "2027-06-22"
+      },
+      "metadata_checked": "2026-12-22",
+      "ia_metadata_observed": {
+        "title": "Sniffles and Sneezes",
+        "date": "1955",
+        "year": null,
+        "collection": [
+          "prelinger"
+        ],
+        "licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+        "creator": "Audio Productions, Inc.",
+        "sponsor": "N/A",
+        "access-restricted-item": null
+      },
+      "mp4": {
+        "name": "Sniffles1955.mp4",
+        "format": "h.264",
+        "width": "640",
+        "height": "480",
+        "size_bytes": "60763377",
+        "length_sec": "583.15",
+        "source": "derivative",
+        "md5": "0dc99299d84f2ab68651f3c035b5d162",
+        "sha1": "ca1748490124d9755c0d42380388eaa8aea5ebac",
+        "download_url": "https://archive.org/download/Sniffles1955/Sniffles1955.mp4",
+        "poster_url": "https://archive.org/services/img/Sniffles1955",
+        "observed_codec": {
+          "video": "h264",
+          "profile": "Constrained Baseline",
+          "width": "640",
+          "height": "480",
+          "audio": "aac",
+          "method": "ffprobe over HTTPS, 2026-12-22"
+        }
+      },
+      "derivative_candidates": [
+        {
+          "name": "Sniffles1955.mp4",
+          "format": "h.264",
+          "width": "640",
+          "height": "480",
+          "size": "60763377",
+          "length": "583.15",
+          "source": "derivative",
+          "private": null,
+          "md5": "0dc99299d84f2ab68651f3c035b5d162",
+          "sha1": "ca1748490124d9755c0d42380388eaa8aea5ebac"
+        }
+      ]
+    },
+    {
+      "identifier": "Usingthe1947",
+      "title": "Using the Bank",
+      "title_ru": "«Using the Bank» — учебный фильм Encyclopaedia Britannica Films (1947).",
+      "year": "1947",
+      "creator": "Encyclopaedia Britannica Films",
+      "collections": [
+        "prelinger"
+      ],
+      "licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+      "rights_declared_in_metadata": null,
+      "access_restricted": false,
+      "legal_basis": "US work published 1947 without renewed copyright (PD in the US); Prelinger PD dedication",
+      "legal_basis_tag": "prelinger-faq+pd-dedication",
+      "legal_note_ru": "collection=prelinger, licenseurl=.../publicdomain/. Отдельной записи Copyright Office не искали.",
+      "territory": "US public domain (основание проверено для США; в других юрисдикциях статус может отличаться)",
+      "evidence": [
+        {
+          "type": "ia_metadata_api",
+          "url": "https://archive.org/metadata/Usingthe1947",
+          "checked": "2026-12-22",
+          "reviewer": "plugins-ia-dev (KADR, task-54)",
+          "observed": {
+            "licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+            "collections": [
+              "prelinger"
+            ],
+            "access-restricted-item": null
+          }
+        },
+        {
+          "type": "ia_advancedsearch",
+          "url": "https://archive.org/advancedsearch.php?q=identifier%3A%22Usingthe1947%22&output=json",
+          "checked": "2026-12-22",
+          "reviewer": "plugins-ia-dev (KADR, task-54)"
+        },
+        {
+          "type": "prelinger_faq",
+          "url": "https://www.panix.com/~footage/prelarch.html",
+          "checked": "2026-12-22",
+          "note": "ред. 27.05.2026: «Many people believe that all Prelinger Archives films are in the public domain… Not true»; PD только при явном Creative Commons Public Domain Dedication на элементе."
+        }
+      ],
+      "legal_review": {
+        "reviewer": "plugins-ia-dev (KADR, task-54)",
+        "checked": "2026-12-22",
+        "status": "curated",
+        "next_review_due": "2027-06-22"
+      },
+      "metadata_checked": "2026-12-22",
+      "ia_metadata_observed": {
+        "title": "Using the Bank",
+        "date": "1947",
+        "year": null,
+        "collection": [
+          "prelinger"
+        ],
+        "licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+        "creator": "Encyclopaedia Britannica Films",
+        "sponsor": "N/A",
+        "access-restricted-item": null
+      },
+      "mp4": {
+        "name": "Usingthe1947.mp4",
+        "format": "h.264",
+        "width": "640",
+        "height": "480",
+        "size_bytes": "65033090",
+        "length_sec": "624.32",
+        "source": "derivative",
+        "md5": "4ff02dc2f168cd32b9c0bfb78db6ff41",
+        "sha1": "c25c160de6e4e62f0baa9aa7fd63029caacf6b49",
+        "download_url": "https://archive.org/download/Usingthe1947/Usingthe1947.mp4",
+        "poster_url": "https://archive.org/services/img/Usingthe1947",
+        "observed_codec": {
+          "video": "h264",
+          "profile": "Constrained Baseline",
+          "width": "640",
+          "height": "480",
+          "audio": "aac",
+          "method": "ffprobe over HTTPS, 2026-12-22"
+        }
+      },
+      "derivative_candidates": [
+        {
+          "name": "Usingthe1947.mp4",
+          "format": "h.264",
+          "width": "640",
+          "height": "480",
+          "size": "65033090",
+          "length": "624.32",
+          "source": "derivative",
+          "private": null,
+          "md5": "4ff02dc2f168cd32b9c0bfb78db6ff41",
+          "sha1": "c25c160de6e4e62f0baa9aa7fd63029caacf6b49"
+        }
+      ]
+    },
+    {
+      "identifier": "Sleepfor1950",
+      "title": "Sleep for Health",
+      "title_ru": "«Sleep for Health» — учебный фильм Encyclopaedia Britannica Films (1950).",
+      "year": "1950",
+      "creator": "Encyclopaedia Britannica Films",
+      "collections": [
+        "prelinger"
+      ],
+      "licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+      "rights_declared_in_metadata": null,
+      "access_restricted": false,
+      "legal_basis": "US work published 1950 without renewed copyright (PD in the US); Prelinger PD dedication",
+      "legal_basis_tag": "prelinger-faq+pd-dedication",
+      "legal_note_ru": "collection=prelinger, licenseurl=.../publicdomain/. Отдельной записи Copyright Office не искали.",
+      "territory": "US public domain (основание проверено для США; в других юрисдикциях статус может отличаться)",
+      "evidence": [
+        {
+          "type": "ia_metadata_api",
+          "url": "https://archive.org/metadata/Sleepfor1950",
+          "checked": "2026-12-22",
+          "reviewer": "plugins-ia-dev (KADR, task-54)",
+          "observed": {
+            "licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+            "collections": [
+              "prelinger"
+            ],
+            "access-restricted-item": null
+          }
+        },
+        {
+          "type": "ia_advancedsearch",
+          "url": "https://archive.org/advancedsearch.php?q=identifier%3A%22Sleepfor1950%22&output=json",
+          "checked": "2026-12-22",
+          "reviewer": "plugins-ia-dev (KADR, task-54)"
+        },
+        {
+          "type": "prelinger_faq",
+          "url": "https://www.panix.com/~footage/prelarch.html",
+          "checked": "2026-12-22",
+          "note": "ред. 27.05.2026: «Many people believe that all Prelinger Archives films are in the public domain… Not true»; PD только при явном Creative Commons Public Domain Dedication на элементе."
+        }
+      ],
+      "legal_review": {
+        "reviewer": "plugins-ia-dev (KADR, task-54)",
+        "checked": "2026-12-22",
+        "status": "curated",
+        "next_review_due": "2027-06-22"
+      },
+      "metadata_checked": "2026-12-22",
+      "ia_metadata_observed": {
+        "title": "Sleep for Health",
+        "date": "1950",
+        "year": null,
+        "collection": [
+          "prelinger"
+        ],
+        "licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+        "creator": "Encyclopaedia Britannica Films",
+        "sponsor": null,
+        "access-restricted-item": null
+      },
+      "mp4": {
+        "name": "Sleepfor1950.mp4",
+        "format": "h.264",
+        "width": "640",
+        "height": "480",
+        "size_bytes": "66986081",
+        "length_sec": "644.28",
+        "source": "derivative",
+        "md5": "e4eb77669101f95fd7707bc6ed82a6e3",
+        "sha1": "dec2a0d0e2af45e1bf5b131ddeb0b22b33f71e41",
+        "download_url": "https://archive.org/download/Sleepfor1950/Sleepfor1950.mp4",
+        "poster_url": "https://archive.org/services/img/Sleepfor1950",
+        "observed_codec": {
+          "video": "h264",
+          "profile": "Constrained Baseline",
+          "width": "640",
+          "height": "480",
+          "audio": "aac",
+          "method": "ffprobe over HTTPS, 2026-12-22"
+        }
+      },
+      "derivative_candidates": [
+        {
+          "name": "Sleepfor1950.mp4",
+          "format": "h.264",
+          "width": "640",
+          "height": "480",
+          "size": "66986081",
+          "length": "644.28",
+          "source": "derivative",
+          "private": null,
+          "md5": "e4eb77669101f95fd7707bc6ed82a6e3",
+          "sha1": "dec2a0d0e2af45e1bf5b131ddeb0b22b33f71e41"
+        }
+      ]
+    },
+    {
+      "identifier": "EatforHe1954",
+      "title": "Eat for Health",
+      "title_ru": "«Eat for Health» — учебный фильм Encyclopaedia Britannica Films (1954).",
+      "year": "1954",
+      "creator": "Encyclopaedia Britannica Films",
+      "collections": [
+        "prelinger"
+      ],
+      "licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+      "rights_declared_in_metadata": null,
+      "access_restricted": false,
+      "legal_basis": "US work published 1954 without renewed copyright (PD in the US); Prelinger PD dedication",
+      "legal_basis_tag": "prelinger-faq+pd-dedication",
+      "legal_note_ru": "collection=prelinger, licenseurl=.../publicdomain/. Отдельной записи Copyright Office не искали.",
+      "territory": "US public domain (основание проверено для США; в других юрисдикциях статус может отличаться)",
+      "evidence": [
+        {
+          "type": "ia_metadata_api",
+          "url": "https://archive.org/metadata/EatforHe1954",
+          "checked": "2026-12-22",
+          "reviewer": "plugins-ia-dev (KADR, task-54)",
+          "observed": {
+            "licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+            "collections": [
+              "prelinger"
+            ],
+            "access-restricted-item": null
+          }
+        },
+        {
+          "type": "ia_advancedsearch",
+          "url": "https://archive.org/advancedsearch.php?q=identifier%3A%22EatforHe1954%22&output=json",
+          "checked": "2026-12-22",
+          "reviewer": "plugins-ia-dev (KADR, task-54)"
+        },
+        {
+          "type": "prelinger_faq",
+          "url": "https://www.panix.com/~footage/prelarch.html",
+          "checked": "2026-12-22",
+          "note": "ред. 27.05.2026: «Many people believe that all Prelinger Archives films are in the public domain… Not true»; PD только при явном Creative Commons Public Domain Dedication на элементе."
+        }
+      ],
+      "legal_review": {
+        "reviewer": "plugins-ia-dev (KADR, task-54)",
+        "checked": "2026-12-22",
+        "status": "curated",
+        "next_review_due": "2027-06-22"
+      },
+      "metadata_checked": "2026-12-22",
+      "ia_metadata_observed": {
+        "title": "Eat for Health",
+        "date": "1954",
+        "year": null,
+        "collection": [
+          "prelinger"
+        ],
+        "licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+        "creator": "Encyclopaedia Britannica Films",
+        "sponsor": "N/A",
+        "access-restricted-item": null
+      },
+      "mp4": {
+        "name": "EatforHe1954.mp4",
+        "format": "h.264",
+        "width": "640",
+        "height": "480",
+        "size_bytes": "64969607",
+        "length_sec": "624.52",
+        "source": "derivative",
+        "md5": "4133a5ef487ec48d989252f7db8bcdb2",
+        "sha1": "5a511b6a74b03d95372a9e6c0cfc584e5215ab5d",
+        "download_url": "https://archive.org/download/EatforHe1954/EatforHe1954.mp4",
+        "poster_url": "https://archive.org/services/img/EatforHe1954",
+        "observed_codec": {
+          "video": "h264",
+          "profile": "Constrained Baseline",
+          "width": "640",
+          "height": "480",
+          "audio": "aac",
+          "method": "ffprobe over HTTPS, 2026-12-22"
+        }
+      },
+      "derivative_candidates": [
+        {
+          "name": "EatforHe1954.mp4",
+          "format": "h.264",
+          "width": "640",
+          "height": "480",
+          "size": "64969607",
+          "length": "624.52",
+          "source": "derivative",
+          "private": null,
+          "md5": "4133a5ef487ec48d989252f7db8bcdb2",
+          "sha1": "5a511b6a74b03d95372a9e6c0cfc584e5215ab5d"
+        }
+      ]
+    },
+    {
+      "identifier": "ParkCons1938",
+      "title": "Park Conscious",
+      "title_ru": "«Park Conscious» — фильм U.S. Dept. of Agriculture (1938).",
+      "year": "1938",
+      "creator": "U.S. Dept. of Agriculture",
+      "collections": [
+        "prelinger"
+      ],
+      "licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+      "rights_declared_in_metadata": null,
+      "access_restricted": false,
+      "legal_basis": "US federal government production (work of the US); Prelinger PD dedication",
+      "legal_basis_tag": "prelinger-faq+pd-dedication",
+      "legal_note_ru": "collection=prelinger, creator=U.S. Dept. of Agriculture, licenseurl=.../publicdomain/.",
+      "territory": "US public domain (основание проверено для США; в других юрисдикциях статус может отличаться)",
+      "evidence": [
+        {
+          "type": "ia_metadata_api",
+          "url": "https://archive.org/metadata/ParkCons1938",
+          "checked": "2026-12-22",
+          "reviewer": "plugins-ia-dev (KADR, task-54)",
+          "observed": {
+            "licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+            "collections": [
+              "prelinger"
+            ],
+            "access-restricted-item": null
+          }
+        },
+        {
+          "type": "ia_advancedsearch",
+          "url": "https://archive.org/advancedsearch.php?q=identifier%3A%22ParkCons1938%22&output=json",
+          "checked": "2026-12-22",
+          "reviewer": "plugins-ia-dev (KADR, task-54)"
+        },
+        {
+          "type": "prelinger_faq",
+          "url": "https://www.panix.com/~footage/prelarch.html",
+          "checked": "2026-12-22",
+          "note": "ред. 27.05.2026: «Many people believe that all Prelinger Archives films are in the public domain… Not true»; PD только при явном Creative Commons Public Domain Dedication на элементе."
+        }
+      ],
+      "legal_review": {
+        "reviewer": "plugins-ia-dev (KADR, task-54)",
+        "checked": "2026-12-22",
+        "status": "curated",
+        "next_review_due": "2027-06-22"
+      },
+      "metadata_checked": "2026-12-22",
+      "ia_metadata_observed": {
+        "title": "Park Conscious",
+        "date": "1938",
+        "year": "1938",
+        "collection": [
+          "prelinger"
+        ],
+        "licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+        "creator": "U.S. Dept. of Agriculture",
+        "sponsor": "N/A",
+        "access-restricted-item": null
+      },
+      "mp4": {
+        "name": "ParkCons1938.mp4",
+        "format": "h.264",
+        "width": "643",
+        "height": "480",
+        "size_bytes": "48108716",
+        "length_sec": "461.6",
+        "source": "derivative",
+        "md5": "bfc9168a26ef1f85f1e5154cda6fb451",
+        "sha1": "ba865de54be7197aefbe26dfd473df216f545167",
+        "download_url": "https://archive.org/download/ParkCons1938/ParkCons1938.mp4",
+        "poster_url": "https://archive.org/services/img/ParkCons1938",
+        "observed_codec": {
+          "video": "h264",
+          "profile": "Constrained Baseline",
+          "width": "640",
+          "height": "480",
+          "audio": "aac",
+          "method": "ffprobe over HTTPS, 2026-12-22"
+        }
+      },
+      "derivative_candidates": [
+        {
+          "name": "ParkCons1938.mp4",
+          "format": "h.264",
+          "width": "643",
+          "height": "480",
+          "size": "48108716",
+          "length": "461.6",
+          "source": "derivative",
+          "private": null,
+          "md5": "bfc9168a26ef1f85f1e5154cda6fb451",
+          "sha1": "ba865de54be7197aefbe26dfd473df216f545167"
+        }
+      ]
+    },
+    {
+      "identifier": "HowtoGoP1954",
+      "title": "How to Go Places",
+      "title_ru": "«How to Go Places» — фильм Handy (Jam) Organization для Chevrolet (1954).",
+      "year": "1954",
+      "creator": "Handy (Jam) Organization",
+      "collections": [
+        "prelinger"
+      ],
+      "licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+      "rights_declared_in_metadata": null,
+      "access_restricted": false,
+      "legal_basis": "US corporate film published 1954 without renewed copyright (PD in the US); Prelinger PD dedication",
+      "legal_basis_tag": "prelinger-faq+pd-dedication",
+      "legal_note_ru": "collection=prelinger, licenseurl=.../publicdomain/, sponsor=Chevrolet Division, General Motors. Отдельной записи Copyright Office не искали.",
+      "territory": "US public domain (основание проверено для США; в других юрисдикциях статус может отличаться)",
+      "evidence": [
+        {
+          "type": "ia_metadata_api",
+          "url": "https://archive.org/metadata/HowtoGoP1954",
+          "checked": "2026-12-22",
+          "reviewer": "plugins-ia-dev (KADR, task-54)",
+          "observed": {
+            "licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+            "collections": [
+              "prelinger"
+            ],
+            "access-restricted-item": null
+          }
+        },
+        {
+          "type": "ia_advancedsearch",
+          "url": "https://archive.org/advancedsearch.php?q=identifier%3A%22HowtoGoP1954%22&output=json",
+          "checked": "2026-12-22",
+          "reviewer": "plugins-ia-dev (KADR, task-54)"
+        },
+        {
+          "type": "prelinger_faq",
+          "url": "https://www.panix.com/~footage/prelarch.html",
+          "checked": "2026-12-22",
+          "note": "ред. 27.05.2026: «Many people believe that all Prelinger Archives films are in the public domain… Not true»; PD только при явном Creative Commons Public Domain Dedication на элементе."
+        }
+      ],
+      "legal_review": {
+        "reviewer": "plugins-ia-dev (KADR, task-54)",
+        "checked": "2026-12-22",
+        "status": "curated",
+        "next_review_due": "2027-06-22"
+      },
+      "metadata_checked": "2026-12-22",
+      "ia_metadata_observed": {
+        "title": "How to Go Places",
+        "date": "1954",
+        "year": "1954",
+        "collection": [
+          "prelinger"
+        ],
+        "licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+        "creator": "Handy (Jam) Organization",
+        "sponsor": "Chevrolet Division, General Motors Corporation",
+        "access-restricted-item": null
+      },
+      "mp4": {
+        "name": "HowtoGoP1954.mp4",
+        "format": "h.264",
+        "width": "640",
+        "height": "480",
+        "size_bytes": "66671212",
+        "length_sec": "640.54",
+        "source": "derivative",
+        "md5": "a458d5b6a61f4d869fea4e74e6b3a2c8",
+        "sha1": "b70221595969bbb8c80917858ccbfefe735520b4",
+        "download_url": "https://archive.org/download/HowtoGoP1954/HowtoGoP1954.mp4",
+        "poster_url": "https://archive.org/services/img/HowtoGoP1954",
+        "observed_codec": {
+          "video": "h264",
+          "profile": "Constrained Baseline",
+          "width": "640",
+          "height": "480",
+          "audio": "aac",
+          "method": "ffprobe over HTTPS, 2026-12-22"
+        }
+      },
+      "derivative_candidates": [
+        {
+          "name": "HowtoGoP1954.mp4",
+          "format": "h.264",
+          "width": "640",
+          "height": "480",
+          "size": "66671212",
+          "length": "640.54",
+          "source": "derivative",
+          "private": null,
+          "md5": "a458d5b6a61f4d869fea4e74e6b3a2c8",
+          "sha1": "b70221595969bbb8c80917858ccbfefe735520b4"
+        }
+      ]
+    },
+    {
+      "identifier": "Night_Of_The_Living_Dead_raw_HD_WS",
+      "title": "Night Of The Living Dead",
+      "title_ru": "«Ночь живых мертвецов» (Night of the Living Dead, 1968, Джордж Ромеро).",
+      "year": "1968",
+      "creator": "Russell Streiner; Karl Hardman",
+      "collections": [
+        "TheVideoCellarCollection",
+        "feature_films",
+        "moviesandfilms"
+      ],
+      "licenseurl": "http://creativecommons.org/publicdomain/mark/1.0/",
+      "rights_declared_in_metadata": "CAST\nDuane Jones as Ben\nJudith O'Dea as Barbra\nKarl Hardman as Harry\nMarilyn Eastman as Helen\nKeith Wayne as Tom\nJudith ",
+      "access_restricted": false,
+      "legal_basis": "US work released 1968 without a valid copyright notice -> public domain in the US upon release",
+      "legal_basis_tag": "us-pd",
+      "legal_note_ru": "Общепризнанный PD-статус: дистрибьютор Walter Reade Organization снял копирайт-уведомление при смене названия; фильм в списке Wikipedia «List of films in the public domain in the United States». Внимание: реставрация Criterion (2018) защищена; в IA лежат разные аплоады, поэтому в allowlist — именно item The Video Cellar Collection (licenseurl=PDM 1.0) и его файлы.",
+      "territory": "US public domain (основание проверено для США; в других юрисдикциях статус может отличаться)",
+      "evidence": [
+        {
+          "type": "ia_metadata_api",
+          "url": "https://archive.org/metadata/Night_Of_The_Living_Dead_raw_HD_WS",
+          "checked": "2026-12-22",
+          "reviewer": "plugins-ia-dev (KADR, task-54)",
+          "observed": {
+            "licenseurl": "http://creativecommons.org/publicdomain/mark/1.0/",
+            "collections": [
+              "TheVideoCellarCollection",
+              "feature_films",
+              "moviesandfilms"
+            ],
+            "access-restricted-item": null
+          }
+        },
+        {
+          "type": "ia_advancedsearch",
+          "url": "https://archive.org/advancedsearch.php?q=identifier%3A%22Night_Of_The_Living_Dead_raw_HD_WS%22&output=json",
+          "checked": "2026-12-22",
+          "reviewer": "plugins-ia-dev (KADR, task-54)"
+        },
+        {
+          "type": "reference",
+          "url": "https://en.wikipedia.org/wiki/Night_of_the_Living_Dead",
+          "checked": "2026-12-22"
+        },
+        {
+          "type": "reference",
+          "url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "checked": "2026-12-22"
+        }
+      ],
+      "legal_review": {
+        "reviewer": "plugins-ia-dev (KADR, task-54)",
+        "checked": "2026-12-22",
+        "status": "curated",
+        "next_review_due": "2027-06-22"
+      },
+      "metadata_checked": "2026-12-22",
+      "ia_metadata_observed": {
+        "title": "Night Of The Living Dead",
+        "date": "1968",
+        "year": "1968",
+        "collection": [
+          "TheVideoCellarCollection",
+          "feature_films",
+          "moviesandfilms"
+        ],
+        "licenseurl": "http://creativecommons.org/publicdomain/mark/1.0/",
+        "creator": "Russell Streiner; Karl Hardman",
+        "sponsor": "The Video Cellar Collection",
+        "access-restricted-item": null
+      },
+      "mp4": {
+        "name": "NightOfTheLivingDeadRemasteredHD.mp4",
+        "format": "h.264 MPEG4",
+        "width": "1024",
+        "height": "768",
+        "size_bytes": "1902907166",
+        "length_sec": "5738.63",
+        "source": "original",
+        "md5": "3acabf3c85d9a93695b75499dbc3647e",
+        "sha1": "e414830b2af22f6ee4c2225e8e8f8bc7ba5736f7",
+        "download_url": "https://archive.org/download/Night_Of_The_Living_Dead_raw_HD_WS/NightOfTheLivingDeadRemasteredHD.mp4",
+        "poster_url": "https://archive.org/services/img/Night_Of_The_Living_Dead_raw_HD_WS",
+        "observed_codec": {
+          "video": "h264",
+          "profile": "Main (RemasteredHD.mp4)",
+          "width": "1024",
+          "height": "768",
+          "audio": "aac",
+          "method": "ffprobe over HTTPS, 2026-12-22"
+        }
+      },
+      "derivative_candidates": [
+        {
+          "name": "NightOfTheLivingDeadRemasteredHD.mp4",
+          "format": "h.264 MPEG4",
+          "width": "1024",
+          "height": "768",
+          "size": "1902907166",
+          "length": "5738.63",
+          "source": "original",
+          "private": null,
+          "md5": "3acabf3c85d9a93695b75499dbc3647e",
+          "sha1": "e414830b2af22f6ee4c2225e8e8f8bc7ba5736f7"
+        },
+        {
+          "name": "NightOfTheLivingDeadWSInternationalPrint.mp4",
+          "format": "h.264 MPEG4",
+          "width": "1024",
+          "height": "576",
+          "size": "817380054",
+          "length": "5742.44",
+          "source": "original",
+          "private": null,
+          "md5": "08fe84fb4b9634d0db9a3fc40749fe2f",
+          "sha1": "ab7a006c34a7a2f6e62c05b10f7ce44d3470fc06"
+        },
+        {
+          "name": "NightOfTheLivingDeadRawUnrestored.mp4",
+          "format": "h.264 MPEG4",
+          "width": "640",
+          "height": "480",
+          "size": "815842023",
+          "length": "5740.74",
+          "source": "original",
+          "private": null,
+          "md5": "08d0ad4e7a9fb1bf49eca67d1f16a832",
+          "sha1": "0e803754ac72eec822104d711b8d9116975ef01e"
+        }
+      ]
+    },
+    {
+      "identifier": "the-cuckoo-bird-1939",
+      "title": "The Cuckoo Bird (1939)",
+      "title_ru": "«The Cuckoo Bird» (1939) — мультфильм студии Terrytoons (Mannie Davis, Connie Rasinski).",
+      "year": "1939",
+      "creator": "Mannie Davis, Connie Rasinski",
+      "collections": [
+        "feature_films_unsorted",
+        "feature_films",
+        "moviesandfilms"
+      ],
+      "licenseurl": "https://creativecommons.org/publicdomain/mark/1.0/",
+      "rights_declared_in_metadata": null,
+      "access_restricted": false,
+      "legal_basis": "IA metadata declares CC Public Domain Mark 1.0; US short published 1939 without renewed copyright (working assumption, not independently verified in Copyright Office records)",
+      "legal_basis_tag": "us-pd",
+      "legal_note_ru": "licenseurl=creativecommons.org/publicdomain/mark/1.0/, collection=feature_films_unsorted/feature_films. Terrytoons 1930–50-х в массе не возобновляли авторские права; точная запись Copyright Office по этому короткометражному фильму не проверялась — пометка «ревью требуется» при юридическом аудите.",
+      "territory": "US public domain (основание проверено для США; в других юрисдикциях статус может отличаться)",
+      "evidence": [
+        {
+          "type": "ia_metadata_api",
+          "url": "https://archive.org/metadata/the-cuckoo-bird-1939",
+          "checked": "2026-12-22",
+          "reviewer": "plugins-ia-dev (KADR, task-54)",
+          "observed": {
+            "licenseurl": "https://creativecommons.org/publicdomain/mark/1.0/",
+            "collections": [
+              "feature_films_unsorted",
+              "feature_films",
+              "moviesandfilms"
+            ],
+            "access-restricted-item": null
+          }
+        },
+        {
+          "type": "ia_advancedsearch",
+          "url": "https://archive.org/advancedsearch.php?q=identifier%3A%22the-cuckoo-bird-1939%22&output=json",
+          "checked": "2026-12-22",
+          "reviewer": "plugins-ia-dev (KADR, task-54)"
+        },
+        {
+          "type": "reference",
+          "url": "https://en.wikipedia.org/wiki/Terrytoons",
+          "checked": "2026-12-22"
+        }
+      ],
+      "legal_review": {
+        "reviewer": "plugins-ia-dev (KADR, task-54)",
+        "checked": "2026-12-22",
+        "status": "curated",
+        "next_review_due": "2027-06-22"
+      },
+      "metadata_checked": "2026-12-22",
+      "ia_metadata_observed": {
+        "title": "The Cuckoo Bird (1939)",
+        "date": "1939-04-07",
+        "year": "1939",
+        "collection": [
+          "feature_films_unsorted",
+          "feature_films",
+          "moviesandfilms"
+        ],
+        "licenseurl": "https://creativecommons.org/publicdomain/mark/1.0/",
+        "creator": "Mannie Davis, Connie Rasinski",
+        "sponsor": null,
+        "access-restricted-item": null
+      },
+      "mp4": {
+        "name": "The Cuckoo Bird (1939).mp4",
+        "format": "MPEG4",
+        "width": "640",
+        "height": "480",
+        "size_bytes": "29941038",
+        "length_sec": "305.39",
+        "source": "original",
+        "md5": "8b36b33e5301f4f95e94acc0c8249a0b",
+        "sha1": "903d437e61305e8b8a87eaf3becd19adeecc70c6",
+        "download_url": "https://archive.org/download/the-cuckoo-bird-1939/The%20Cuckoo%20Bird%20%281939%29.mp4",
+        "poster_url": "https://archive.org/services/img/the-cuckoo-bird-1939",
+        "observed_codec": {
+          "video": "h264",
+          "profile": "Main",
+          "width": "640",
+          "height": "480",
+          "audio": "aac",
+          "method": "ffprobe over HTTPS, 2026-12-22"
+        }
+      },
+      "derivative_candidates": [
+        {
+          "name": "The Cuckoo Bird (1939).mp4",
+          "format": "MPEG4",
+          "width": "640",
+          "height": "480",
+          "size": "29941038",
+          "length": "305.39",
+          "source": "original",
+          "private": null,
+          "md5": "8b36b33e5301f4f95e94acc0c8249a0b",
+          "sha1": "903d437e61305e8b8a87eaf3becd19adeecc70c6"
+        }
+      ]
+    },
+    {
+      "identifier": "his_girl_friday",
+      "title": "His Girl Friday",
+      "title_ru": "«Его девушка Пятница» (His Girl Friday, 1940, Говард Хоукс).",
+      "year": "1940",
+      "creator": null,
+      "collections": [
+        "Comedy_Films",
+        "feature_films",
+        "moviesandfilms"
+      ],
+      "licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+      "rights_declared_in_metadata": null,
+      "access_restricted": false,
+      "legal_basis": "US copyright not renewed (entered PD in 1969); underlying play The Front Page copyright expired in 2024",
+      "legal_basis_tag": "us-pd",
+      "legal_note_ru": "Wikipedia (статья и список PD-фильмов): фильм в общественном достоянии США с 1969 (невозобновление); права на пьесу истекли в 2024. licenseurl IA — .../publicdomain/.",
+      "territory": "US public domain (основание проверено для США; в других юрисдикциях статус может отличаться)",
+      "evidence": [
+        {
+          "type": "ia_metadata_api",
+          "url": "https://archive.org/metadata/his_girl_friday",
+          "checked": "2026-12-22",
+          "reviewer": "plugins-ia-dev (KADR, task-54)",
+          "observed": {
+            "licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+            "collections": [
+              "Comedy_Films",
+              "feature_films",
+              "moviesandfilms"
+            ],
+            "access-restricted-item": null
+          }
+        },
+        {
+          "type": "ia_advancedsearch",
+          "url": "https://archive.org/advancedsearch.php?q=identifier%3A%22his_girl_friday%22&output=json",
+          "checked": "2026-12-22",
+          "reviewer": "plugins-ia-dev (KADR, task-54)"
+        },
+        {
+          "type": "reference",
+          "url": "https://en.wikipedia.org/wiki/His_Girl_Friday",
+          "checked": "2026-12-22"
+        },
+        {
+          "type": "reference",
+          "url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "checked": "2026-12-22"
+        }
+      ],
+      "legal_review": {
+        "reviewer": "plugins-ia-dev (KADR, task-54)",
+        "checked": "2026-12-22",
+        "status": "curated",
+        "next_review_due": "2027-06-22"
+      },
+      "metadata_checked": "2026-12-22",
+      "ia_metadata_observed": {
+        "title": "His Girl Friday",
+        "date": "1940",
+        "year": "1940",
+        "collection": [
+          "Comedy_Films",
+          "feature_films",
+          "moviesandfilms"
+        ],
+        "licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+        "creator": null,
+        "sponsor": null,
+        "access-restricted-item": null
+      },
+      "mp4": {
+        "name": "his_girl_friday.mp4",
+        "format": "h.264",
+        "width": "640",
+        "height": "480",
+        "size_bytes": "575274912",
+        "length_sec": "5504.57",
+        "source": "derivative",
+        "md5": "8527a3c6c69520b655fbc6e10f0c6e3f",
+        "sha1": "018837bbf6b64e293b608ce2e32b464fac676a6a",
+        "download_url": "https://archive.org/download/his_girl_friday/his_girl_friday.mp4",
+        "poster_url": "https://archive.org/services/img/his_girl_friday",
+        "observed_codec": {
+          "video": "h264",
+          "profile": "Constrained Baseline",
+          "width": "640",
+          "height": "480",
+          "audio": "aac",
+          "method": "ffprobe over HTTPS, 2026-12-22"
+        }
+      },
+      "derivative_candidates": [
+        {
+          "name": "his_girl_friday.mp4",
+          "format": "h.264",
+          "width": "640",
+          "height": "480",
+          "size": "575274912",
+          "length": "5504.57",
+          "source": "derivative",
+          "private": null,
+          "md5": "8527a3c6c69520b655fbc6e10f0c6e3f",
+          "sha1": "018837bbf6b64e293b608ce2e32b464fac676a6a"
+        }
+      ]
+    },
+    {
+      "identifier": "CarnivalofSouls",
+      "title": "Carnival of Souls",
+      "title_ru": "«Карнавал душ» (Carnival of Souls, 1962, Херк Харви).",
+      "year": "1962",
+      "creator": null,
+      "collections": [
+        "SciFi_Horror",
+        "feature_films",
+        "moviesandfilms"
+      ],
+      "licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+      "rights_declared_in_metadata": null,
+      "access_restricted": false,
+      "legal_basis": "US release without copyright notice -> PD in the US; foreign release carried a copyright card",
+      "legal_basis_tag": "us-pd",
+      "legal_note_ru": "Wikipedia: в США общественное достояние из-за отсутствия уведомления об авторском праве на прокатных копиях; зарубежные права защищались отдельно. Реставрация 1990-х (Director's Cut) — отдельное произведение. В allowlist — оригинальная прокатная версия с IA.",
+      "territory": "US public domain (основание проверено для США; в других юрисдикциях статус может отличаться)",
+      "evidence": [
+        {
+          "type": "ia_metadata_api",
+          "url": "https://archive.org/metadata/CarnivalofSouls",
+          "checked": "2026-12-22",
+          "reviewer": "plugins-ia-dev (KADR, task-54)",
+          "observed": {
+            "licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+            "collections": [
+              "SciFi_Horror",
+              "feature_films",
+              "moviesandfilms"
+            ],
+            "access-restricted-item": null
+          }
+        },
+        {
+          "type": "ia_advancedsearch",
+          "url": "https://archive.org/advancedsearch.php?q=identifier%3A%22CarnivalofSouls%22&output=json",
+          "checked": "2026-12-22",
+          "reviewer": "plugins-ia-dev (KADR, task-54)"
+        },
+        {
+          "type": "reference",
+          "url": "https://en.wikipedia.org/wiki/Carnival_of_Souls",
+          "checked": "2026-12-22"
+        },
+        {
+          "type": "reference",
+          "url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "checked": "2026-12-22"
+        }
+      ],
+      "legal_review": {
+        "reviewer": "plugins-ia-dev (KADR, task-54)",
+        "checked": "2026-12-22",
+        "status": "curated",
+        "next_review_due": "2027-06-22"
+      },
+      "metadata_checked": "2026-12-22",
+      "ia_metadata_observed": {
+        "title": "Carnival of Souls",
+        "date": "1962",
+        "year": "1962",
+        "collection": [
+          "SciFi_Horror",
+          "feature_films",
+          "moviesandfilms"
+        ],
+        "licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+        "creator": null,
+        "sponsor": null,
+        "access-restricted-item": null
+      },
+      "mp4": {
+        "name": "CarnivalOfSouls.mp4",
+        "format": "h.264",
+        "width": "640",
+        "height": "480",
+        "size_bytes": "518506661",
+        "length_sec": "4979.58",
+        "source": "derivative",
+        "md5": "45e9b57d1a6593a888534f964cb0e576",
+        "sha1": "b51350d240368be8914d84519c81ca28668faf30",
+        "download_url": "https://archive.org/download/CarnivalofSouls/CarnivalOfSouls.mp4",
+        "poster_url": "https://archive.org/services/img/CarnivalofSouls",
+        "observed_codec": {
+          "video": "h264",
+          "profile": "Constrained Baseline",
+          "width": "640",
+          "height": "480",
+          "audio": "aac",
+          "method": "ffprobe over HTTPS, 2026-12-22"
+        }
+      },
+      "derivative_candidates": [
+        {
+          "name": "CarnivalOfSouls.mp4",
+          "format": "h.264",
+          "width": "640",
+          "height": "480",
+          "size": "518506661",
+          "length": "4979.58",
+          "source": "derivative",
+          "private": null,
+          "md5": "45e9b57d1a6593a888534f964cb0e576",
+          "sha1": "b51350d240368be8914d84519c81ca28668faf30"
+        }
+      ]
+    },
+    {
+      "identifier": "Detour",
+      "title": "Detour",
+      "title_ru": "«Объезд» (Detour, 1945, Эдгар Ульмер, PRC).",
+      "year": "1945",
+      "creator": null,
+      "collections": [
+        "Film_Noir",
+        "feature_films",
+        "moviesandfilms"
+      ],
+      "licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+      "rights_declared_in_metadata": null,
+      "access_restricted": false,
+      "legal_basis": "US copyright not renewed -> public domain in the US",
+      "legal_basis_tag": "us-pd",
+      "legal_note_ru": "Wikipedia и список PD-фильмов: права не возобновлены. Реставрация Academy Film Archive (2018) — отдельное произведение, в IA она не входит.",
+      "territory": "US public domain (основание проверено для США; в других юрисдикциях статус может отличаться)",
+      "evidence": [
+        {
+          "type": "ia_metadata_api",
+          "url": "https://archive.org/metadata/Detour",
+          "checked": "2026-12-22",
+          "reviewer": "plugins-ia-dev (KADR, task-54)",
+          "observed": {
+            "licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+            "collections": [
+              "Film_Noir",
+              "feature_films",
+              "moviesandfilms"
+            ],
+            "access-restricted-item": null
+          }
+        },
+        {
+          "type": "ia_advancedsearch",
+          "url": "https://archive.org/advancedsearch.php?q=identifier%3A%22Detour%22&output=json",
+          "checked": "2026-12-22",
+          "reviewer": "plugins-ia-dev (KADR, task-54)"
+        },
+        {
+          "type": "reference",
+          "url": "https://en.wikipedia.org/wiki/Detour_(1945_film)",
+          "checked": "2026-12-22"
+        },
+        {
+          "type": "reference",
+          "url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "checked": "2026-12-22"
+        }
+      ],
+      "legal_review": {
+        "reviewer": "plugins-ia-dev (KADR, task-54)",
+        "checked": "2026-12-22",
+        "status": "curated",
+        "next_review_due": "2027-06-22"
+      },
+      "metadata_checked": "2026-12-22",
+      "ia_metadata_observed": {
+        "title": "Detour",
+        "date": "1945",
+        "year": "1945",
+        "collection": [
+          "Film_Noir",
+          "feature_films",
+          "moviesandfilms"
+        ],
+        "licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+        "creator": null,
+        "sponsor": "k-otic.com",
+        "access-restricted-item": null
+      },
+      "mp4": {
+        "name": "Detour.mp4",
+        "format": "h.264",
+        "width": "640",
+        "height": "480",
+        "size_bytes": "423770341",
+        "length_sec": "4058.32",
+        "source": "derivative",
+        "md5": "e427ccfe54fed671e9932a66a5e319ef",
+        "sha1": "780c9192a0a87b9db9b5fc824f3e3151b172ef3a",
+        "download_url": "https://archive.org/download/Detour/Detour.mp4",
+        "poster_url": "https://archive.org/services/img/Detour",
+        "observed_codec": {
+          "video": "h264",
+          "profile": "Constrained Baseline",
+          "width": "640",
+          "height": "480",
+          "audio": "aac",
+          "method": "ffprobe over HTTPS, 2026-12-22"
+        }
+      },
+      "derivative_candidates": [
+        {
+          "name": "Detour.mp4",
+          "format": "h.264",
+          "width": "640",
+          "height": "480",
+          "size": "423770341",
+          "length": "4058.32",
+          "source": "derivative",
+          "private": null,
+          "md5": "e427ccfe54fed671e9932a66a5e319ef",
+          "sha1": "780c9192a0a87b9db9b5fc824f3e3151b172ef3a"
+        }
+      ]
+    },
+    {
+      "identifier": "The_General_Buster_Keaton",
+      "title": "The General (complete & clearer) (1926)",
+      "title_ru": "«Генерал» (The General, 1926, Бастер Китон).",
+      "year": "1926",
+      "creator": null,
+      "collections": [
+        "silent_films",
+        "Comedy_Films",
+        "feature_films",
+        "moviesandfilms"
+      ],
+      "licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+      "rights_declared_in_metadata": null,
+      "access_restricted": false,
+      "legal_basis": "US copyright not renewed in 1954 -> public domain in the US",
+      "legal_basis_tag": "us-pd",
+      "legal_note_ru": "Wikipedia: фильм перешёл в общественное достояние США в 1954 из-за невозобновления. Внимание: копия Рэймонда Рохауэра с новой музыкой (1953) и реставрация с партитурой Карла Дэвиса (1987) защищены — в allowlist только аплоад «The General (complete & clearer) (1926)» с licenseurl=.../publicdomain/; аудиодорожка в IA-деривативе — часть этого аплоада.",
+      "territory": "US public domain (основание проверено для США; в других юрисдикциях статус может отличаться)",
+      "evidence": [
+        {
+          "type": "ia_metadata_api",
+          "url": "https://archive.org/metadata/The_General_Buster_Keaton",
+          "checked": "2026-12-22",
+          "reviewer": "plugins-ia-dev (KADR, task-54)",
+          "observed": {
+            "licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+            "collections": [
+              "silent_films",
+              "Comedy_Films",
+              "feature_films",
+              "moviesandfilms"
+            ],
+            "access-restricted-item": null
+          }
+        },
+        {
+          "type": "ia_advancedsearch",
+          "url": "https://archive.org/advancedsearch.php?q=identifier%3A%22The_General_Buster_Keaton%22&output=json",
+          "checked": "2026-12-22",
+          "reviewer": "plugins-ia-dev (KADR, task-54)"
+        },
+        {
+          "type": "reference",
+          "url": "https://en.wikipedia.org/wiki/The_General_(1926_film)",
+          "checked": "2026-12-22"
+        }
+      ],
+      "legal_review": {
+        "reviewer": "plugins-ia-dev (KADR, task-54)",
+        "checked": "2026-12-22",
+        "status": "curated",
+        "next_review_due": "2027-06-22"
+      },
+      "metadata_checked": "2026-12-22",
+      "ia_metadata_observed": {
+        "title": "The General (complete & clearer) (1926)",
+        "date": "1926",
+        "year": [
+          "1926",
+          "1927"
+        ],
+        "collection": [
+          "silent_films",
+          "Comedy_Films",
+          "feature_films",
+          "moviesandfilms"
+        ],
+        "licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+        "creator": null,
+        "sponsor": null,
+        "access-restricted-item": null
+      },
+      "mp4": {
+        "name": "The_General.mp4",
+        "format": "h.264",
+        "width": "640",
+        "height": "480",
+        "size_bytes": "412400222",
+        "length_sec": "4723.85",
+        "source": "derivative",
+        "md5": "6767dec4e7725292556799367c735fed",
+        "sha1": "69f62b4bb5d7e16ab13c78ece026faa2d97df38a",
+        "download_url": "https://archive.org/download/The_General_Buster_Keaton/The_General.mp4",
+        "poster_url": "https://archive.org/services/img/The_General_Buster_Keaton",
+        "observed_codec": {
+          "video": "h264",
+          "profile": "Constrained Baseline",
+          "width": "640",
+          "height": "480",
+          "audio": "aac",
+          "method": "ffprobe over HTTPS, 2026-12-22"
+        }
+      },
+      "derivative_candidates": [
+        {
+          "name": "The_General.mp4",
+          "format": "h.264",
+          "width": "640",
+          "height": "480",
+          "size": "412400222",
+          "length": "4723.85",
+          "source": "derivative",
+          "private": null,
+          "md5": "6767dec4e7725292556799367c735fed",
+          "sha1": "69f62b4bb5d7e16ab13c78ece026faa2d97df38a"
+        }
+      ]
+    },
+    {
+      "identifier": "D.o.a.VideoQualityUpgrade",
+      "title": "D.O.A. video quality upgrade",
+      "title_ru": "«Мёртв по прибытии» (D.O.A., 1949/1950, Рудольф Мэте, Cardinal Pictures).",
+      "year": "1949",
+      "creator": "Leo C Popkin",
+      "collections": [
+        "feature_films_picfixer",
+        "feature_films",
+        "moviesandfilms"
+      ],
+      "licenseurl": "http://creativecommons.org/publicdomain/mark/1.0/",
+      "rights_declared_in_metadata": null,
+      "access_restricted": false,
+      "legal_basis": "US copyright not renewed (filing error) -> public domain in the US",
+      "legal_basis_tag": "us-pd",
+      "legal_note_ru": "Wikipedia (статья и список PD-фильмов, студия United Artists, 1950, не возобновлён в 1977). IA metadata: licenseurl=PDM 1.0, creator=Leo C Popkin. Альтернативный item doa_ipod (Video Derivative, 320x240) не используется — это тот же фильм в низком качестве.",
+      "territory": "US public domain (основание проверено для США; в других юрисдикциях статус может отличаться)",
+      "evidence": [
+        {
+          "type": "ia_metadata_api",
+          "url": "https://archive.org/metadata/D.o.a.VideoQualityUpgrade",
+          "checked": "2026-12-22",
+          "reviewer": "plugins-ia-dev (KADR, task-54)",
+          "observed": {
+            "licenseurl": "http://creativecommons.org/publicdomain/mark/1.0/",
+            "collections": [
+              "feature_films_picfixer",
+              "feature_films",
+              "moviesandfilms"
+            ],
+            "access-restricted-item": null
+          }
+        },
+        {
+          "type": "ia_advancedsearch",
+          "url": "https://archive.org/advancedsearch.php?q=identifier%3A%22D.o.a.VideoQualityUpgrade%22&output=json",
+          "checked": "2026-12-22",
+          "reviewer": "plugins-ia-dev (KADR, task-54)"
+        },
+        {
+          "type": "reference",
+          "url": "https://en.wikipedia.org/wiki/D.O.A._(1949_film)",
+          "checked": "2026-12-22"
+        },
+        {
+          "type": "reference",
+          "url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "checked": "2026-12-22"
+        }
+      ],
+      "legal_review": {
+        "reviewer": "plugins-ia-dev (KADR, task-54)",
+        "checked": "2026-12-22",
+        "status": "curated",
+        "next_review_due": "2027-06-22"
+      },
+      "metadata_checked": "2026-12-22",
+      "ia_metadata_observed": {
+        "title": "D.O.A. video quality upgrade",
+        "date": null,
+        "year": null,
+        "collection": [
+          "feature_films_picfixer",
+          "feature_films",
+          "moviesandfilms"
+        ],
+        "licenseurl": "http://creativecommons.org/publicdomain/mark/1.0/",
+        "creator": "Leo C Popkin",
+        "sponsor": null,
+        "access-restricted-item": null
+      },
+      "mp4": {
+        "name": "D.o.a.VideoQualityUpgrade.mp4",
+        "format": "MPEG4",
+        "width": "640",
+        "height": "480",
+        "size_bytes": "826667813",
+        "length_sec": "5018.28",
+        "source": "original",
+        "md5": "205d6605fcc97d01e4b481b184c13e47",
+        "sha1": "aac06d9bd1107b46f2f510b949813e4496464baa",
+        "download_url": "https://archive.org/download/D.o.a.VideoQualityUpgrade/D.o.a.VideoQualityUpgrade.mp4",
+        "poster_url": "https://archive.org/services/img/D.o.a.VideoQualityUpgrade",
+        "observed_codec": {
+          "video": "h264",
+          "profile": "Constrained Baseline",
+          "width": "640",
+          "height": "480",
+          "audio": "aac",
+          "method": "ffprobe over HTTPS, 2026-12-22"
+        }
+      },
+      "derivative_candidates": [
+        {
+          "name": "D.o.a.VideoQualityUpgrade.mp4",
+          "format": "MPEG4",
+          "width": "640",
+          "height": "480",
+          "size": "826667813",
+          "length": "5018.28",
+          "source": "original",
+          "private": null,
+          "md5": "205d6605fcc97d01e4b481b184c13e47",
+          "sha1": "aac06d9bd1107b46f2f510b949813e4496464baa"
+        }
+      ]
+    },
+    {
+      "identifier": "mclintok_widescreen",
+      "title": "McLintock!",
+      "title_ru": "«Маклинток!» (McLintock!, 1963, Эндрю В. Маклаглен, Batjac Productions / United Artists).",
+      "year": "1963",
+      "creator": "Michael Wayne",
+      "collections": [
+        "Comedy_Films",
+        "feature_films",
+        "moviesandfilms"
+      ],
+      "licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+      "rights_declared_in_metadata": null,
+      "access_restricted": false,
+      "legal_basis": "US copyright not renewed (expired 1991) -> film in public domain in the US; MUSIC SCORE REMAINS COPYRIGHTED",
+      "legal_basis_tag": "us-pd",
+      "legal_note_ru": "Решение суда 1994 (Goodtimes): фильм в общественном достоянии США, но музыкальная партитура остаётся под охраной, а официальные реставрации Batjac/Paramount — под охраной. Мы отдаём только сам фильм как есть; для библиотечного/публичного показа с музыкой требуется отдельная правовая оценка.",
+      "territory": "US public domain (основание проверено для США; в других юрисдикциях статус может отличаться)",
+      "evidence": [
+        {
+          "type": "ia_metadata_api",
+          "url": "https://archive.org/metadata/mclintok_widescreen",
+          "checked": "2026-12-22",
+          "reviewer": "plugins-ia-dev (KADR, task-54)",
+          "observed": {
+            "licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+            "collections": [
+              "Comedy_Films",
+              "feature_films",
+              "moviesandfilms"
+            ],
+            "access-restricted-item": null
+          }
+        },
+        {
+          "type": "ia_advancedsearch",
+          "url": "https://archive.org/advancedsearch.php?q=identifier%3A%22mclintok_widescreen%22&output=json",
+          "checked": "2026-12-22",
+          "reviewer": "plugins-ia-dev (KADR, task-54)"
+        },
+        {
+          "type": "reference",
+          "url": "https://en.wikipedia.org/wiki/McLintock!",
+          "checked": "2026-12-22"
+        },
+        {
+          "type": "reference",
+          "url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "checked": "2026-12-22"
+        }
+      ],
+      "legal_review": {
+        "reviewer": "plugins-ia-dev (KADR, task-54)",
+        "checked": "2026-12-22",
+        "status": "curated",
+        "next_review_due": "2027-06-22"
+      },
+      "metadata_checked": "2026-12-22",
+      "ia_metadata_observed": {
+        "title": "McLintock!",
+        "date": "1963",
+        "year": "1963",
+        "collection": [
+          "Comedy_Films",
+          "feature_films",
+          "moviesandfilms"
+        ],
+        "licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+        "creator": "Michael Wayne",
+        "sponsor": null,
+        "access-restricted-item": null
+      },
+      "mp4": {
+        "name": "McLintock.mp4",
+        "format": "MPEG4",
+        "width": "640",
+        "height": "276",
+        "size_bytes": "1553674262",
+        "length_sec": "7607.22",
+        "source": "original",
+        "md5": "a313a55bd55bf43788feaed9973b927d",
+        "sha1": "6f6de8bdc282e06cfdc40defd4f117688d8a3ef2",
+        "download_url": "https://archive.org/download/mclintok_widescreen/McLintock.mp4",
+        "poster_url": "https://archive.org/services/img/mclintok_widescreen",
+        "observed_codec": {
+          "video": "h264",
+          "profile": "Constrained Baseline",
+          "width": "640",
+          "height": "276",
+          "audio": "aac",
+          "method": "ffprobe over HTTPS, 2026-12-22"
+        }
+      },
+      "derivative_candidates": [
+        {
+          "name": "McLintock.mp4",
+          "format": "MPEG4",
+          "width": "640",
+          "height": "276",
+          "size": "1553674262",
+          "length": "7607.22",
+          "source": "original",
+          "private": null,
+          "md5": "a313a55bd55bf43788feaed9973b927d",
+          "sha1": "6f6de8bdc282e06cfdc40defd4f117688d8a3ef2"
+        }
+      ]
+    },
+    {
+      "identifier": "TheStranger_0",
+      "title": "The Stranger",
+      "title_ru": "«Незнакомец» (The Stranger, 1946, Орсон Уэллс).",
+      "year": "1946",
+      "creator": "Sam Spiegel",
+      "collections": [
+        "Film_Noir",
+        "feature_films",
+        "moviesandfilms"
+      ],
+      "licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+      "rights_declared_in_metadata": null,
+      "access_restricted": false,
+      "legal_basis": "US copyright not renewed in 1973 -> public domain in the US",
+      "legal_basis_tag": "us-pd",
+      "legal_note_ru": "Wikipedia и список PD-фильмов: права не возобновлены (1973). Реставрация/переиздания MGM не используются.",
+      "territory": "US public domain (основание проверено для США; в других юрисдикциях статус может отличаться)",
+      "evidence": [
+        {
+          "type": "ia_metadata_api",
+          "url": "https://archive.org/metadata/TheStranger_0",
+          "checked": "2026-12-22",
+          "reviewer": "plugins-ia-dev (KADR, task-54)",
+          "observed": {
+            "licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+            "collections": [
+              "Film_Noir",
+              "feature_films",
+              "moviesandfilms"
+            ],
+            "access-restricted-item": null
+          }
+        },
+        {
+          "type": "ia_advancedsearch",
+          "url": "https://archive.org/advancedsearch.php?q=identifier%3A%22TheStranger_0%22&output=json",
+          "checked": "2026-12-22",
+          "reviewer": "plugins-ia-dev (KADR, task-54)"
+        },
+        {
+          "type": "reference",
+          "url": "https://en.wikipedia.org/wiki/The_Stranger_(1946_film)",
+          "checked": "2026-12-22"
+        },
+        {
+          "type": "reference",
+          "url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "checked": "2026-12-22"
+        }
+      ],
+      "legal_review": {
+        "reviewer": "plugins-ia-dev (KADR, task-54)",
+        "checked": "2026-12-22",
+        "status": "curated",
+        "next_review_due": "2027-06-22"
+      },
+      "metadata_checked": "2026-12-22",
+      "ia_metadata_observed": {
+        "title": "The Stranger",
+        "date": "1946",
+        "year": "1946",
+        "collection": [
+          "Film_Noir",
+          "feature_films",
+          "moviesandfilms"
+        ],
+        "licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+        "creator": "Sam Spiegel",
+        "sponsor": "k-otic.com",
+        "access-restricted-item": null
+      },
+      "mp4": {
+        "name": "The_Stranger.mp4",
+        "format": "h.264",
+        "width": "640",
+        "height": "480",
+        "size_bytes": "570456474",
+        "length_sec": "5472.94",
+        "source": "derivative",
+        "md5": "af17ebb566e667fd69272ebeb98715bf",
+        "sha1": "3a27a454890ecde5ea03b9038451532b3b387d44",
+        "download_url": "https://archive.org/download/TheStranger_0/The_Stranger.mp4",
+        "poster_url": "https://archive.org/services/img/TheStranger_0",
+        "observed_codec": {
+          "video": "h264",
+          "profile": "Constrained Baseline",
+          "width": "640",
+          "height": "480",
+          "audio": "aac",
+          "method": "ffprobe over HTTPS, 2026-12-22"
+        }
+      },
+      "derivative_candidates": [
+        {
+          "name": "The_Stranger.mp4",
+          "format": "h.264",
+          "width": "640",
+          "height": "480",
+          "size": "570456474",
+          "length": "5472.94",
+          "source": "derivative",
+          "private": null,
+          "md5": "af17ebb566e667fd69272ebeb98715bf",
+          "sha1": "3a27a454890ecde5ea03b9038451532b3b387d44"
+        }
+      ]
+    },
+    {
+      "identifier": "BeatTheDevil1953",
+      "title": "Beat the Devil (1953)",
+      "title_ru": "«Победить дьявола» (Beat the Devil, 1953, Джон Хьюстон, United Artists).",
+      "year": "1953",
+      "creator": null,
+      "collections": [
+        "Comedy_Films",
+        "feature_films",
+        "moviesandfilms"
+      ],
+      "licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+      "rights_declared_in_metadata": null,
+      "access_restricted": false,
+      "legal_basis": "US copyright not renewed -> public domain in the US; 2016 restoration is separately copyrighted",
+      "legal_basis_tag": "us-pd",
+      "legal_note_ru": "Wikipedia: в общественном достоянии, права не возобновлялись. Реставрация 2016 года (Sony/Columbia) защищена и в плагин не входит; IA-файл видео 540x360 (BeatTheDevil1954.mp4) — версия не из реставрации.",
+      "territory": "US public domain (основание проверено для США; в других юрисдикциях статус может отличаться)",
+      "evidence": [
+        {
+          "type": "ia_metadata_api",
+          "url": "https://archive.org/metadata/BeatTheDevil1953",
+          "checked": "2026-12-22",
+          "reviewer": "plugins-ia-dev (KADR, task-54)",
+          "observed": {
+            "licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+            "collections": [
+              "Comedy_Films",
+              "feature_films",
+              "moviesandfilms"
+            ],
+            "access-restricted-item": null
+          }
+        },
+        {
+          "type": "ia_advancedsearch",
+          "url": "https://archive.org/advancedsearch.php?q=identifier%3A%22BeatTheDevil1953%22&output=json",
+          "checked": "2026-12-22",
+          "reviewer": "plugins-ia-dev (KADR, task-54)"
+        },
+        {
+          "type": "reference",
+          "url": "https://en.wikipedia.org/wiki/Beat_the_Devil_(film)",
+          "checked": "2026-12-22"
+        },
+        {
+          "type": "reference",
+          "url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "checked": "2026-12-22"
+        }
+      ],
+      "legal_review": {
+        "reviewer": "plugins-ia-dev (KADR, task-54)",
+        "checked": "2026-12-22",
+        "status": "curated",
+        "next_review_due": "2027-06-22"
+      },
+      "metadata_checked": "2026-12-22",
+      "ia_metadata_observed": {
+        "title": "Beat the Devil (1953)",
+        "date": null,
+        "year": null,
+        "collection": [
+          "Comedy_Films",
+          "feature_films",
+          "moviesandfilms"
+        ],
+        "licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+        "creator": null,
+        "sponsor": null,
+        "access-restricted-item": null
+      },
+      "mp4": {
+        "name": "BeatTheDevil1954.mp4",
+        "format": "h.264",
+        "width": "540",
+        "height": "360",
+        "size_bytes": "558240727",
+        "length_sec": "5356.82",
+        "source": "derivative",
+        "md5": "45cdd613afd1943adfae61fd9a8bf03c",
+        "sha1": "49cff23f3317dde1189288bba2034b4fad07f53e",
+        "download_url": "https://archive.org/download/BeatTheDevil1953/BeatTheDevil1954.mp4",
+        "poster_url": "https://archive.org/services/img/BeatTheDevil1953",
+        "observed_codec": {
+          "video": "h264",
+          "profile": "Constrained Baseline",
+          "width": "540",
+          "height": "360",
+          "audio": "aac",
+          "method": "ffprobe over HTTPS, 2026-12-22"
+        }
+      },
+      "derivative_candidates": [
+        {
+          "name": "BeatTheDevil1954.mp4",
+          "format": "h.264",
+          "width": "540",
+          "height": "360",
+          "size": "558240727",
+          "length": "5356.82",
+          "source": "derivative",
+          "private": null,
+          "md5": "45cdd613afd1943adfae61fd9a8bf03c",
+          "sha1": "49cff23f3317dde1189288bba2034b4fad07f53e"
+        }
+      ]
+    },
+    {
+      "identifier": "humanbondage",
+      "title": "Of Human Bondage",
+      "title_ru": "«Бремя страстей человеческих» (Of Human Bondage, 1934, Джон Кромвелл, RKO).",
+      "year": "1934",
+      "creator": "Pandro S. Berman",
+      "collections": [
+        "feature_films_unsorted",
+        "feature_films",
+        "moviesandfilms"
+      ],
+      "licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+      "rights_declared_in_metadata": null,
+      "access_restricted": false,
+      "legal_basis": "US copyright not renewed (registered 1962 as PD); literary rights (Maugham novel) separate",
+      "legal_basis_tag": "us-pd",
+      "legal_note_ru": "Wikipedia / список PD-фильмов: фильм потерял охрану в США из-за невозобновления (1962), но литературные права на роман Сомерсета Моэма — отдельно; в ряде юрисдикций роман мог охраняться до 1990-х. В allowlist — только как США-PD; для СНГ/ЕС действует территориальность и сроки иные.",
+      "territory": "US public domain (основание проверено для США; в других юрисдикциях статус может отличаться)",
+      "evidence": [
+        {
+          "type": "ia_metadata_api",
+          "url": "https://archive.org/metadata/humanbondage",
+          "checked": "2026-12-22",
+          "reviewer": "plugins-ia-dev (KADR, task-54)",
+          "observed": {
+            "licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+            "collections": [
+              "feature_films_unsorted",
+              "feature_films",
+              "moviesandfilms"
+            ],
+            "access-restricted-item": null
+          }
+        },
+        {
+          "type": "ia_advancedsearch",
+          "url": "https://archive.org/advancedsearch.php?q=identifier%3A%22humanbondage%22&output=json",
+          "checked": "2026-12-22",
+          "reviewer": "plugins-ia-dev (KADR, task-54)"
+        },
+        {
+          "type": "reference",
+          "url": "https://en.wikipedia.org/wiki/Of_Human_Bondage_(1934_film)",
+          "checked": "2026-12-22"
+        },
+        {
+          "type": "reference",
+          "url": "https://en.wikipedia.org/wiki/List_of_films_in_the_public_domain_in_the_United_States",
+          "checked": "2026-12-22"
+        }
+      ],
+      "legal_review": {
+        "reviewer": "plugins-ia-dev (KADR, task-54)",
+        "checked": "2026-12-22",
+        "status": "curated",
+        "next_review_due": "2027-06-22"
+      },
+      "metadata_checked": "2026-12-22",
+      "ia_metadata_observed": {
+        "title": "Of Human Bondage",
+        "date": "1934",
+        "year": "1934",
+        "collection": [
+          "feature_films_unsorted",
+          "feature_films",
+          "moviesandfilms"
+        ],
+        "licenseurl": "http://creativecommons.org/licenses/publicdomain/",
+        "creator": "Pandro S. Berman",
+        "sponsor": "k-otic.com",
+        "access-restricted-item": null
+      },
+      "mp4": {
+        "name": "HUMANBONDAGE.mp4",
+        "format": "h.264",
+        "width": "640",
+        "height": "480",
+        "size_bytes": "515574647",
+        "length_sec": "4958.02",
+        "source": "derivative",
+        "md5": "972145644335eb2a644687c5ebded72e",
+        "sha1": "8681bcbdc1e881ae24b30be1bd21d6c99f9dd5ba",
+        "download_url": "https://archive.org/download/humanbondage/HUMANBONDAGE.mp4",
+        "poster_url": "https://archive.org/services/img/humanbondage",
+        "observed_codec": {
+          "video": "h264",
+          "profile": "Constrained Baseline",
+          "width": "640",
+          "height": "480",
+          "audio": "aac",
+          "method": "ffprobe over HTTPS, 2026-12-22"
+        }
+      },
+      "derivative_candidates": [
+        {
+          "name": "HUMANBONDAGE.mp4",
+          "format": "h.264",
+          "width": "640",
+          "height": "480",
+          "size": "515574647",
+          "length": "4958.02",
+          "source": "derivative",
+          "private": null,
+          "md5": "972145644335eb2a644687c5ebded72e",
+          "sha1": "8681bcbdc1e881ae24b30be1bd21d6c99f9dd5ba"
+        }
+      ]
+    }
+  ],
+  "not_curated": [
+    {
+      "identifier": "ACuckooInTheNest",
+      "title": "A Cuckoo in the Nest (1933)",
+      "status": "excluded_pending_legal_review",
+      "reason": "A Cuckoo in the Nest (1933) — в metadata IA только licenseurl=PDM 1.0, collection feature_films_picfixer; продюсер/правообладатель не подтверждён независимо (склонялся бы к British International Pictures), дата в metadata пуста. В allowlist не включён до юридического ревью (запись verification=signal_only в archived_candidates).",
+      "observed": {
+        "licenseurl": "http://creativecommons.org/publicdomain/mark/1.0/",
+        "collection": [
+          "feature_films_picfixer",
+          "feature_films",
+          "moviesandfilms"
+        ],
+        "year": null,
+        "date": null
+      }
+    },
+    {
+      "identifier": "plan-9-from-outer-space",
+      "title": "Plan 9 From Outer Space",
+      "status": "rejected_collection",
+      "reason": "Коллекция opensource_movies/community — произвольная загрузка пользователя; права по метаданным не проверены. Не в allowlist."
+    },
+    {
+      "identifier": "TheStranger720p",
+      "title": "The Stranger (720p)",
+      "status": "rejected_item",
+      "reason": "Дубликат того же фильма в feature_films_unsorted с licenseurl PDM, но не входит в allowlist — используется только проверенный TheStranger_0."
+    },
+    {
+      "identifier": "NightOfTheLivingDeadTrailer",
+      "title": "Night of the living dead Trailer",
+      "status": "rejected_item",
+      "reason": "Трейлер из movie_trailers, uploader-сообщество, без лицензии; не фильм и не в allowlist."
+    },
+    {
+      "identifier": "silent-a-days-pleasure",
+      "title": "A Day's Pleasure (1919)",
+      "status": "rejected_restricted",
+      "reason": "feature_films, но access-restricted-item=true и все файлы private=true (geo_restricted) — restricted/lending не отдаём."
+    },
+    {
+      "identifier": "HisNewJobCharlesChaplin-1915",
+      "title": "CUKESIM's New Job! (Charles Chaplin-1915)",
+      "status": "rejected_no_open_mp4",
+      "reason": "feature_films + licenseurl PDM, но в files только Archive BitTorrent/Metadata/Item Tile — открытого MPEG4-дериватива нет; resolve вернёт пусто (отрицательный кейс)."
+    },
+    {
+      "identifier": "HisGirlFriday1940",
+      "title": "HIS GIRL FRIDAY (1940)",
+      "status": "rejected_license",
+      "reason": "licenseurl=.../by-nc-nd/3.0/ — не public domain; запрещено (проверка, что licenseurl:* не равнозначно PD)."
+    }
+  ],
+  "negative_examples": {
+    "no_mp4_derivative": {
+      "identifier": "HisNewJobCharlesChaplin-1915",
+      "expected": "NotFound / пустой кандидат",
+      "observed": "files: Archive BitTorrent, Metadata, Item Tile — MPEG4-дериватива нет (см. fixtures/metadata_no_mp4.json)"
+    },
+    "restricted_lending": {
+      "identifier": "silent-a-days-pleasure",
+      "expected": "NotFound / отказ",
+      "observed": "access-restricted-item=true, файлы private=true (см. fixtures/metadata_restricted.json); также не входит в allowlist"
+    },
+    "missing_evidence": {
+      "identifier": "unlisted-upload-or-item-without-legal-record",
+      "expected": "отказ policy (нет evidence в curation.json)",
+      "observed": "ACuckooInTheNest — PDM-сигнал без независимого подтверждения; plan-9-from-outer-space — user upload; NightOfTheLivingDeadTrailer — без лицензии"
+    },
+    "magnet_or_drm_marker": {
+      "identifier": "any item whose files/name/url contain magnet:, .torrent, widevine, playready, fairplay, ContentProtection",
+      "expected": "policy_violation (отказ)",
+      "observed": "policy-тесты движка; см. validate.py --self-test"
+    }
+  },
+  "measured": "2026-12-22, тестовый хост (Windows, сеть из Берлина/ЕС). TTFB — время до заголовков ответа по Range bytes=0-N. Итоги — в docs/research/archive-curation.md и проверить через validate.py --live."
+}

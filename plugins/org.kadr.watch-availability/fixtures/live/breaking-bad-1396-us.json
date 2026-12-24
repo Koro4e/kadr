@@ -1,0 +1,62 @@
+{
+  "attribution": "JustWatch",
+  "attribution_text": "Watch provider data provided by JustWatch (via TMDB). Not endorsed or certified by TMDB or JustWatch.",
+  "available": true,
+  "groups": {
+    "ads": [],
+    "buy": [
+      {
+        "display_priority": 12,
+        "link": "https://www.themoviedb.org/tv/1396-breaking-bad/watch?locale=US",
+        "logo": "https://image.tmdb.org/t/p/w92/jn6TLbtaTZntTRX9UYucHJvpQx1.png",
+        "name": "Amazon Video",
+        "provider_id": 10
+      },
+      {
+        "display_priority": 13,
+        "link": "https://www.themoviedb.org/tv/1396-breaking-bad/watch?locale=US",
+        "logo": "https://image.tmdb.org/t/p/w92/qdEGArH3lKfFnAtYXMkSYk5wxuG.png",
+        "name": "Apple TV Store",
+        "provider_id": 2
+      },
+      {
+        "display_priority": 26,
+        "link": "https://www.themoviedb.org/tv/1396-breaking-bad/watch?locale=US",
+        "logo": "https://image.tmdb.org/t/p/w92/aZRENwYILujqs0RVOZutTh0BVGV.png",
+        "name": "Google Play Movies",
+        "provider_id": 3
+      },
+      {
+        "display_priority": 43,
+        "link": "https://www.themoviedb.org/tv/1396-breaking-bad/watch?locale=US",
+        "logo": "https://image.tmdb.org/t/p/w92/wpOt6x0dRxTrIzuBosto4LGd7E9.png",
+        "name": "Fandango At Home",
+        "provider_id": 7
+      }
+    ],
+    "flatrate": [
+      {
+        "display_priority": 3,
+        "link": "https://www.themoviedb.org/tv/1396-breaking-bad/watch?locale=US",
+        "logo": "https://image.tmdb.org/t/p/w92/rK1KljqmbvO9HQa1PBFLILWah72.png",
+        "name": "Netflix",
+        "provider_id": 8
+      },
+      {
+        "display_priority": 155,
+        "link": "https://www.themoviedb.org/tv/1396-breaking-bad/watch?locale=US",
+        "logo": "https://image.tmdb.org/t/p/w92/eGUwOOIxcazwEBxqJpSN5sWEu6V.png",
+        "name": "Netflix Standard with Ads",
+        "provider_id": 1796
+      }
+    ],
+    "free": [],
+    "rent": []
+  },
+  "link": "https://www.themoviedb.org/tv/1396-breaking-bad/watch?locale=US",
+  "provider": "tmdb",
+  "reason": null,
+  "region": "US",
+  "terms": "https://www.themoviedb.org/documentation/api/terms-of-use",
+  "total": 6
+}

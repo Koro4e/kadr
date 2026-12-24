@@ -1,0 +1,982 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KADR — Настройки</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0a0b0d;
+      --bg-soft: #101214;
+      --panel: #14171a;
+      --panel-2: #191c20;
+      --panel-hover: #1c2025;
+      --line: #262a2f;
+      --line-soft: #1e2227;
+      --text: #f2f0ec;
+      --muted: #9a9da2;
+      --dim: #6f747b;
+      --accent: #c9b38a;
+      --accent-soft: rgba(201, 179, 138, 0.12);
+      --accent-line: rgba(201, 179, 138, 0.32);
+      --green: #93b48f;
+      --radius: 16px;
+      --radius-sm: 10px;
+      --shadow: 0 24px 70px rgba(0,0,0,0.28);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      font-family: 'Onest', system-ui, -apple-system, sans-serif;
+      font-size: 15px;
+      line-height: 1.5;
+      color: var(--text);
+      background: var(--bg);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Ambient background */
+    .ambient {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(ellipse 55% 45% at 50% -5%, rgba(201, 179, 138, 0.09), transparent 65%),
+        radial-gradient(ellipse 40% 35% at 80% 10%, rgba(100, 110, 130, 0.06), transparent 70%),
+        linear-gradient(180deg, #0c0d10 0%, #090a0c 100%);
+    }
+    .ambient::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image: linear-gradient(rgba(255,255,255,0.012) 1px, transparent 1px),
+                        linear-gradient(90deg, rgba(255,255,255,0.012) 1px, transparent 1px);
+      background-size: 72px 72px;
+      mask-image: radial-gradient(ellipse 70% 60% at 50% 20%, black, transparent);
+      opacity: 0.4;
+    }
+
+    .app {
+      position: relative;
+      z-index: 1;
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 28px 32px 56px;
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: 240px minmax(0, 1fr);
+      gap: 28px;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      padding: 10px 0;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 14px 28px;
+      margin-bottom: 8px;
+      border-bottom: 1px solid var(--line-soft);
+    }
+    .logo-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(180deg, #2a2620 0%, #1a1816 100%);
+      border: 1px solid rgba(201, 179, 138, 0.28);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent);
+      box-shadow: 0 6px 18px rgba(0,0,0,0.25);
+    }
+    .logo-mark svg {
+      width: 16px;
+      height: 16px;
+      fill: currentColor;
+    }
+    .logo-name {
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 0.28em;
+      padding-left: 0.28em;
+      color: #f4f2ee;
+    }
+
+    .nav-group {
+      padding: 22px 0;
+    }
+    .nav-group-label {
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: #6a6e74;
+      padding: 0 14px;
+      margin-bottom: 10px;
+    }
+    .nav-link {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 11px 14px;
+      border-radius: 10px;
+      color: #a6a9ae;
+      font-size: 14px;
+      text-decoration: none;
+      transition: all 160ms ease;
+      margin-bottom: 2px;
+    }
+    .nav-link:hover {
+      color: var(--text);
+      background: rgba(255,255,255,0.03);
+    }
+    .nav-link.active {
+      color: #f2f0ec;
+      background: rgba(255,255,255,0.055);
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.05);
+    }
+    .nav-link svg {
+      width: 17px;
+      height: 17px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.5;
+      flex-shrink: 0;
+      opacity: 0.85;
+    }
+    .nav-link.active svg {
+      color: var(--accent);
+      opacity: 1;
+    }
+
+    .sidebar-foot {
+      margin-top: auto;
+      padding: 24px 14px 8px;
+      border-top: 1px solid var(--line-soft);
+    }
+    .sidebar-foot-label {
+      font-size: 11px;
+      color: #6a6e74;
+      margin-bottom: 6px;
+    }
+    .sidebar-foot-value {
+      font-size: 13px;
+      color: #b8bcc2;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .sidebar-foot-value::before {
+      content: '';
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 0 3px rgba(147, 180, 143, 0.1);
+    }
+
+    /* Main */
+    .main {
+      min-width: 0;
+    }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      padding: 10px 4px 28px;
+      margin-bottom: 8px;
+    }
+    .breadcrumb {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      color: #7a7e84;
+    }
+    .breadcrumb span.current {
+      color: #c9cbcf;
+    }
+    .breadcrumb .sep {
+      color: #4f5359;
+    }
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .local-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid var(--line);
+      font-size: 12px;
+      color: #a8abb0;
+    }
+    .local-pill .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--green);
+    }
+    .avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(180deg, #2f2b27, #1e1c1a);
+      border: 1px solid #3a3632;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent);
+    }
+
+    .page-header {
+      padding: 4px 4px 30px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 32px;
+    }
+    .page-kicker {
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 14px;
+      display: block;
+    }
+    h1 {
+      font-family: 'Newsreader', Georgia, serif;
+      font-size: 52px;
+      line-height: 1;
+      font-weight: 500;
+      margin: 0;
+      letter-spacing: -0.02em;
+      color: #f6f4f1;
+    }
+    .page-lead {
+      margin: 14px 0 0;
+      font-size: 14px;
+      color: var(--muted);
+      max-width: 520px;
+      line-height: 1.75;
+    }
+    .header-aside {
+      text-align: right;
+      padding-bottom: 4px;
+      flex-shrink: 0;
+    }
+    .header-aside-label {
+      font-size: 11px;
+      color: #72767c;
+      margin-bottom: 4px;
+      letter-spacing: 0.02em;
+    }
+    .header-aside-value {
+      font-size: 13px;
+      color: #cfd1d5;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Panels */
+    .stack {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .panel {
+      background: linear-gradient(180deg, rgba(255,255,255,0.018), rgba(255,255,255,0.0)), var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    .panel-head {
+      padding: 22px 26px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 24px;
+    }
+    .panel-title {
+      margin: 0 0 5px;
+      font-size: 16px;
+      font-weight: 500;
+      color: #f0eeea;
+      letter-spacing: 0;
+    }
+    .panel-desc {
+      margin: 0;
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+    .panel-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #a8a29a;
+      flex-shrink: 0;
+    }
+    .panel-icon svg {
+      width: 18px;
+      height: 18px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.5;
+    }
+    .panel-body {
+      padding: 6px 26px;
+    }
+
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 32px;
+      padding: 20px 0;
+      min-height: 72px;
+    }
+    .row + .row {
+      border-top: 1px solid #202428;
+    }
+    .row-text {
+      min-width: 0;
+      padding-right: 16px;
+    }
+    .row-label {
+      font-size: 14px;
+      color: #efedeb;
+      margin-bottom: 4px;
+      font-weight: 450;
+    }
+    .row-hint {
+      font-size: 12px;
+      color: #8e9298;
+      line-height: 1.7;
+      max-width: 520px;
+    }
+    .row-control {
+      flex-shrink: 0;
+    }
+
+    /* Segmented */
+    .seg {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px;
+      gap: 2px;
+      background: #0f1114;
+      border: 1px solid #2a2e34;
+      border-radius: 10px;
+    }
+    .seg button {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      color: #8f9399;
+      padding: 9px 16px;
+      min-width: 74px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 160ms ease;
+    }
+    .seg button:hover { color: #d9d9d7; }
+    .seg button.active {
+      background: #262a30;
+      color: #f3f1ee;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.05), 0 1px 2px rgba(0,0,0,0.25);
+    }
+
+    /* Switch */
+    .switch {
+      position: relative;
+      width: 46px;
+      height: 26px;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    .switch input {
+      position: absolute;
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+    .switch-ui {
+      position: absolute;
+      inset: 0;
+      border-radius: 26px;
+      background: #2a2e33;
+      border: 1px solid #3a3f46;
+      cursor: pointer;
+      transition: all 180ms ease;
+    }
+    .switch-ui::after {
+      content: '';
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #8b9097;
+      transition: all 180ms ease;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.35);
+    }
+    .switch input:checked + .switch-ui {
+      background: rgba(201, 179, 138, 0.22);
+      border-color: rgba(201, 179, 138, 0.5);
+    }
+    .switch input:checked + .switch-ui::after {
+      transform: translateX(20px);
+      background: #dcc89f;
+    }
+    .switch input:focus-visible + .switch-ui {
+      outline: 2px solid rgba(201, 179, 138, 0.45);
+      outline-offset: 2px;
+    }
+
+    /* Library */
+    .library-block {
+      padding: 20px 26px 24px;
+    }
+    .folder-card {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 16px 18px;
+      background: #101214;
+      border: 1px solid #25292e;
+      border-radius: 12px;
+      margin-bottom: 16px;
+    }
+    .folder-ic {
+      width: 42px;
+      height: 42px;
+      border-radius: 11px;
+      background: var(--accent-soft);
+      border: 1px solid rgba(201, 179, 138, 0.16);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+    .folder-ic svg {
+      width: 19px;
+      height: 19px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.5;
+    }
+    .folder-main { flex: 1; min-width: 0; }
+    .folder-label {
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #72767c;
+      margin-bottom: 5px;
+    }
+    .folder-path {
+      font-size: 14px;
+      color: #eceae7;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .folder-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      background: rgba(147, 180, 143, 0.07);
+      border: 1px solid rgba(147, 180, 143, 0.14);
+      color: #a9c3a5;
+      font-size: 12px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .folder-badge::before {
+      content: '';
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: #93b48f;
+    }
+
+    .library-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+    .library-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .btn {
+      appearance: none;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 10px 16px;
+      border-radius: 9px;
+      border: 1px solid #32373d;
+      background: #1a1d21;
+      color: #e7e5e2;
+      cursor: pointer;
+      transition: all 160ms ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+    }
+    .btn:hover {
+      background: #21252a;
+      border-color: #444a52;
+    }
+    .btn svg {
+      width: 15px;
+      height: 15px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.5;
+    }
+    .btn-accent {
+      background: var(--accent-soft);
+      border-color: var(--accent-line);
+      color: #eadfca;
+    }
+    .btn-accent:hover {
+      background: rgba(201, 179, 138, 0.18);
+      border-color: rgba(201, 179, 138, 0.45);
+    }
+    .scan-status {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      font-size: 13px;
+      color: #9a9da2;
+    }
+    .scan-stat {
+      display: flex;
+      align-items: baseline;
+      gap: 7px;
+    }
+    .scan-stat strong {
+      font-size: 16px;
+      font-weight: 500;
+      color: #eceae7;
+      font-variant-numeric: tabular-nums;
+    }
+    .scan-divider {
+      width: 1px;
+      height: 18px;
+      background: #33383e;
+    }
+
+    /* About */
+    .about-body {
+      padding: 22px 26px 26px;
+    }
+    .about-kv {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0;
+      border: 1px solid #23272c;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #101214;
+      margin-bottom: 22px;
+    }
+    .kv {
+      padding: 20px 20px 18px;
+      min-width: 0;
+    }
+    .kv + .kv {
+      border-left: 1px solid #23272c;
+    }
+    .kv-label {
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: #72767c;
+      margin-bottom: 10px;
+    }
+    .kv-value {
+      font-size: 16px;
+      color: #f0eeeb;
+      margin-bottom: 5px;
+      font-weight: 450;
+    }
+    .kv-note {
+      font-size: 12px;
+      color: #8e9298;
+      line-height: 1.65;
+    }
+
+    .tmdb {
+      display: flex;
+      gap: 16px;
+      align-items: flex-start;
+      padding: 18px 0 0;
+      border-top: 1px solid #23272c;
+    }
+    .tmdb-logo {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      background: #0f2620;
+      border: 1px solid rgba(76, 171, 130, 0.2);
+      color: #7bcfab;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      flex-shrink: 0;
+    }
+    .tmdb p {
+      margin: 0;
+      font-size: 12px;
+      line-height: 1.8;
+      color: #94989e;
+      max-width: 680px;
+    }
+    .tmdb p + p {
+      margin-top: 4px;
+      color: #767a80;
+    }
+
+    .foot {
+      padding: 24px 4px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      font-size: 12px;
+      color: #6e7278;
+    }
+    .foot-right {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+    .foot-ver {
+      font-variant-numeric: tabular-nums;
+      color: #8a8e94;
+    }
+
+    @media (max-width: 1100px) {
+      .app {
+        grid-template-columns: 1fr;
+        gap: 8px;
+      }
+      .sidebar {
+        padding: 0;
+      }
+      .logo {
+        padding: 10px 4px 20px;
+      }
+      .nav-group {
+        padding: 14px 0;
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+        align-items: center;
+      }
+      .nav-group-label {
+        width: 100%;
+        padding: 0 4px;
+        margin-bottom: 4px;
+      }
+      .nav-link { margin-bottom: 0; }
+      .sidebar-foot { padding: 16px 4px 0; }
+    }
+    @media (max-width: 760px) {
+      .app { padding: 20px 16px 40px; }
+      h1 { font-size: 42px; }
+      .page-header { flex-direction: column; align-items: flex-start; }
+      .header-aside { text-align: left; }
+      .topbar { flex-direction: column; align-items: flex-start; }
+      .panel-head, .panel-body, .library-block, .about-body { padding-left: 20px; padding-right: 20px; }
+      .row { flex-direction: column; align-items: flex-start; gap: 14px; }
+      .row-text { padding-right: 0; }
+      .about-kv { grid-template-columns: 1fr; }
+      .kv + .kv { border-left: 0; border-top: 1px solid #23272c; }
+      .folder-card { flex-wrap: wrap; }
+      .folder-badge { margin-left: 58px; }
+      .scan-status { width: 100%; }
+      .foot { flex-direction: column; align-items: flex-start; }
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient"></div>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="logo">
+        <div class="logo-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M5 4.5h2.2L9 9H6.8L5 4.5Zm5 0h2.2L14 9h-2.2L10 4.5Zm5 0h2.2L19 9h-2.2L15 4.5ZM4 10h16v7.5A2 2 0 0 1 18 19.5H6A2 2 0 0 1 4 17.5V10Z"/></svg>
+        </div>
+        <div class="logo-name">KADR</div>
+      </div>
+
+      <div class="nav-group">
+        <div class="nav-group-label">Библиотека</div>
+        <a class="nav-link" href="#">
+          <svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.8V21h13V9.8"/></svg>
+          <span>Главная</span>
+        </a>
+        <a class="nav-link" href="#">
+          <svg viewBox="0 0 24 24"><path d="M4 6.5A1.5 1.5 0 0 1 5.5 5h13A1.5 1.5 0 0 1 20 6.5v11a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5v-11Z"/><path d="M8 9h8M8 12h8M8 15h4.5"/></svg>
+          <span>Коллекция</span>
+        </a>
+        <a class="nav-link" href="#">
+          <svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/></svg>
+          <span>Добавить</span>
+        </a>
+      </div>
+
+      <div class="nav-group">
+        <div class="nav-group-label">Система</div>
+        <a class="nav-link active" href="#">
+          <svg viewBox="0 0 24 24"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/><path d="M4.5 12a7.4 7.4 0 0 1 .1-1.2l-2.1-1.6 1.8-3.1 2.5 1a7.8 7.8 0 0 1 2.1-1.2l.4-2.7h3.6l.4 2.7c.7.3 1.4.7 2.1 1.2l2.5-1 1.8 3.1-2.1 1.6a7.7 7.7 0 0 1 0 2.4l2.1 1.6-1.8 3.1-2.5-1c-.7.5-1.4.9-2.1 1.2l-.4 2.7h-3.6l-.4-2.7a7.8 7.8 0 0 1-2.1-1.2l-2.5 1-1.8-3.1 2.1-1.6A7.4 7.4 0 0 1 4.5 12Z"/></svg>
+          <span>Настройки</span>
+        </a>
+      </div>
+
+      <div class="sidebar-foot">
+        <div class="sidebar-foot-label">Локальный сервис</div>
+        <div class="sidebar-foot-value">Работает на этом устройстве</div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="topbar">
+        <div class="breadcrumb">
+          <span>KADR</span>
+          <span class="sep">/</span>
+          <span class="current">Настройки</span>
+        </div>
+        <div class="topbar-right">
+          <div class="local-pill"><span class="dot"></span>Local-first</div>
+          <div class="avatar" aria-hidden="true">K</div>
+        </div>
+      </div>
+
+      <div class="page-header">
+        <div>
+          <span class="page-kicker">Персональная настройка</span>
+          <h1>Настройки</h1>
+          <p class="page-lead">Управляйте воспроизведением, языком и источниками вашей библиотеки. Всё хранится локально и остаётся под вашим контролем.</p>
+        </div>
+        <div class="header-aside">
+          <div class="header-aside-label">Библиотека</div>
+          <div class="header-aside-value">54 файла · 54 тайтла</div>
+        </div>
+      </div>
+
+      <div class="stack">
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">Воспроизведение</h2>
+              <p class="panel-desc">Параметры, которые определяют, как начинается и выглядит просмотр.</p>
+            </div>
+            <div class="panel-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M8 6.5v11l9-5.5L8 6.5Z"/></svg>
+            </div>
+          </div>
+          <div class="panel-body">
+            <div class="row">
+              <div class="row-text">
+                <div class="row-label">Продолжать с места остановки</div>
+                <div class="row-hint">При открытии фильма KADR предложит продолжить просмотр с сохранённой позиции.</div>
+              </div>
+              <div class="row-control">
+                <label class="switch" aria-label="Продолжать с места остановки">
+                  <input type="checkbox" checked>
+                  <span class="switch-ui"></span>
+                </label>
+              </div>
+            </div>
+            <div class="row">
+              <div class="row-text">
+                <div class="row-label">Качество</div>
+                <div class="row-hint">Предпочитаемое разрешение для воспроизведения, если файл или источник поддерживает выбор.</div>
+              </div>
+              <div class="row-control">
+                <div class="seg" role="radiogroup" aria-label="Качество">
+                  <button type="button">1080p</button>
+                  <button type="button" class="active">4K</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">Язык и субтитры</h2>
+              <p class="panel-desc">Настройки отображения текста в интерфейсе и во время просмотра.</p>
+            </div>
+            <div class="panel-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M4 5.5h9M8.5 5.5c0 4-1.8 6.7-4.5 8.5M6 9h6.5"/><path d="m13 18 3.5-8 3.5 8M14.2 15.5h4.6"/></svg>
+            </div>
+          </div>
+          <div class="panel-body">
+            <div class="row">
+              <div class="row-text">
+                <div class="row-label">Язык интерфейса</div>
+                <div class="row-hint">Язык навигации, настроек и системных подсказок.</div>
+              </div>
+              <div class="row-control">
+                <div class="seg" role="radiogroup" aria-label="Язык интерфейса">
+                  <button type="button" class="active">Русский</button>
+                  <button type="button">English</button>
+                </div>
+              </div>
+            </div>
+            <div class="row">
+              <div class="row-text">
+                <div class="row-label">Субтитры</div>
+                <div class="row-hint">Включать субтитры автоматически при запуске воспроизведения.</div>
+              </div>
+              <div class="row-control">
+                <label class="switch" aria-label="Субтитры">
+                  <input type="checkbox" checked>
+                  <span class="switch-ui"></span>
+                </label>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">Библиотека</h2>
+              <p class="panel-desc">Папки, из которых KADR собирает вашу коллекцию. Сканирование выполняется на этом устройстве.</p>
+            </div>
+            <div class="panel-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4.2c.4 0 .78.16 1.06.44l1.2 1.2c.28.28.66.44 1.06.44h7.48A1.5 1.5 0 0 1 21 9.58v6.92a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 16.5v-9Z"/></svg>
+            </div>
+          </div>
+          <div class="library-block">
+            <div class="folder-card">
+              <div class="folder-ic" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4.2c.4 0 .78.16 1.06.44l1.2 1.2c.28.28.66.44 1.06.44h7.48A1.5 1.5 0 0 1 21 9.58v6.92a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 16.5v-9Z"/></svg>
+              </div>
+              <div class="folder-main">
+                <div class="folder-label">Папка библиотеки</div>
+                <div class="folder-path">D:\Фильмы</div>
+              </div>
+              <div class="folder-badge">Подключена</div>
+            </div>
+
+            <div class="library-toolbar">
+              <div class="library-actions">
+                <button type="button" class="btn btn-accent">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                  Добавить папку
+                </button>
+                <button type="button" class="btn">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M20 12a8 8 0 0 0-13.66-5.66L4 8.5m0 3.5a8 8 0 0 0 13.66 5.66L20 15.5"/></svg>
+                  Сканировать
+                </button>
+              </div>
+              <div class="scan-status">
+                <div class="scan-stat"><strong>54</strong><span>файла</span></div>
+                <div class="scan-divider"></div>
+                <div class="scan-stat"><strong>54</strong><span>тайтла</span></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">О приложении</h2>
+              <p class="panel-desc">Информация о работе KADR и источниках данных.</p>
+            </div>
+            <div class="panel-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 10.5V16"/><circle cx="12" cy="7.5" r="0.75" fill="currentColor" stroke="none"/></svg>
+            </div>
+          </div>
+          <div class="about-body">
+            <div class="about-kv">
+              <div class="kv">
+                <div class="kv-label">Приложение</div>
+                <div class="kv-value">KADR</div>
+                <div class="kv-note">Премиальная локальная кинотека для личной коллекции.</div>
+              </div>
+              <div class="kv">
+                <div class="kv-label">Режим</div>
+                <div class="kv-value">Local-first</div>
+                <div class="kv-note">Медиа, настройки и каталог живут на вашем устройстве.</div>
+              </div>
+              <div class="kv">
+                <div class="kv-label">Сервис</div>
+                <div class="kv-value">Локальный API</div>
+                <div class="kv-note">Интерфейс обращается к локальному API без облачной зависимости.</div>
+              </div>
+            </div>
+
+            <div class="tmdb">
+              <div class="tmdb-logo" aria-hidden="true">TMDB</div>
+              <div>
+                <p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+                <p>TMDB используется для получения метаданных и изображений, которые дополняют вашу локальную библиотеку.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <footer class="foot">
+        <div>Настройки сохраняются автоматически на этом устройстве.</div>
+        <div class="foot-right">
+          <span>KADR для Windows</span>
+          <span class="foot-ver">v0.1.0</span>
+        </div>
+      </footer>
+    </main>
+  </div>
+</body>
+</html>

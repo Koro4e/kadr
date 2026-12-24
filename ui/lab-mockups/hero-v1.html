@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KADR — Hero v1</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Oswald:wght@500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0b0c0f;
+      --bg-elev: #14161a;
+      --text: #f2f0eb;
+      --muted: #b8b7b2;
+      --soft: #7f8288;
+      --line: rgba(255,255,255,0.12);
+      --line-strong: rgba(255,255,255,0.24);
+      --accent: #d7c29a;
+      --accent-2: #9fb3c9;
+      --shadow: 0 20px 60px rgba(0,0,0,0.45);
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      font-family: "Manrope", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      overflow-x: hidden;
+    }
+    a { color: inherit; text-decoration: none; }
+    button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+    img { display: block; }
+
+    .page {
+      min-height: 100vh;
+      background:
+        radial-gradient(ellipse 60% 50% at 75% 25%, rgba(110, 140, 120, 0.18), transparent 70%),
+        linear-gradient(180deg, #090a0d 0%, #0b0c0f 100%);
+    }
+
+    /* Header */
+    .header {
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 28px 56px;
+      background: linear-gradient(180deg, rgba(8,9,12,0.72) 0%, rgba(8,9,12,0.0) 100%);
+    }
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 28px;
+    }
+    .logo {
+      font-family: "Oswald", sans-serif;
+      font-size: 28px;
+      font-weight: 600;
+      letter-spacing: 0.22em;
+      color: #f5f3ee;
+    }
+    .logo span { color: var(--accent); }
+    .nav {
+      display: flex;
+      gap: 26px;
+      font-size: 14px;
+      color: var(--muted);
+      letter-spacing: 0.01em;
+    }
+    .nav a { position: relative; padding: 4px 0; transition: color .2s ease; }
+    .nav a:hover { color: var(--text); }
+    .nav a.active { color: var(--text); }
+    .nav a.active::after {
+      content: "";
+      position: absolute;
+      left: 0; bottom: -6px;
+      width: 100%; height: 1px;
+      background: var(--accent);
+    }
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    .icon-btn {
+      width: 40px; height: 40px;
+      display: inline-flex; align-items: center; justify-content: center;
+      border-radius: 50%;
+      color: #d8d7d2;
+      transition: background .2s ease, color .2s ease;
+    }
+    .icon-btn:hover { background: rgba(255,255,255,0.07); color: #fff; }
+    .avatar {
+      width: 34px; height: 34px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #6f7f72 0%, #3f4744 100%);
+      border: 1px solid rgba(255,255,255,0.16);
+      margin-left: 6px;
+    }
+
+    /* Hero */
+    .hero {
+      position: relative;
+      min-height: 100vh;
+      display: flex;
+      align-items: flex-end;
+      padding: 140px 56px 56px;
+      isolation: isolate;
+    }
+    .hero-media {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      background: #111;
+    }
+    .hero-media img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 22%;
+      filter: saturate(0.72) brightness(0.72) contrast(1.06);
+      transform: scale(1.01);
+    }
+    .hero-media::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(90deg,
+          rgba(9,10,13,0.96) 0%,
+          rgba(9,10,13,0.86) 22%,
+          rgba(9,10,13,0.58) 42%,
+          rgba(9,10,13,0.22) 62%,
+          rgba(9,10,13,0.18) 100%);
+      z-index: 1;
+    }
+    .hero-media::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(180deg,
+          rgba(9,10,13,0.28) 0%,
+          rgba(9,10,13,0.02) 28%,
+          rgba(9,10,13,0.28) 58%,
+          rgba(11,12,15,0.96) 88%,
+          rgba(11,12,15,1) 100%),
+        radial-gradient(ellipse 55% 70% at 18% 55%, rgba(22, 56, 40, 0.22), transparent 70%);
+      z-index: 2;
+    }
+    .grain {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      opacity: 0.055;
+      pointer-events: none;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+      mix-blend-mode: overlay;
+    }
+
+    .hero-content {
+      position: relative;
+      z-index: 5;
+      width: min(720px, 100%);
+      padding-bottom: 28px;
+    }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: #d9d6cf;
+      margin-bottom: 22px;
+    }
+    .eyebrow::before {
+      content: "";
+      width: 34px;
+      height: 1px;
+      background: var(--accent);
+      flex-shrink: 0;
+    }
+    .eyebrow .pill {
+      color: var(--accent);
+      letter-spacing: 0.18em;
+    }
+    .title {
+      margin: 0;
+      font-family: "Oswald", sans-serif;
+      font-size: clamp(56px, 7.2vw, 104px);
+      line-height: 0.92;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      text-transform: uppercase;
+      color: #f5f3ee;
+      text-wrap: balance;
+      max-width: 820px;
+    }
+    .title .light {
+      display: block;
+      color: #d9d5cd;
+      font-size: 0.52em;
+      letter-spacing: 0.08em;
+      margin-top: 14px;
+      font-weight: 500;
+    }
+    .meta {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px 18px;
+      margin-top: 28px;
+      font-size: 14px;
+      color: #d6d4ce;
+    }
+    .meta .rating {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-weight: 700;
+      color: #f2eee6;
+    }
+    .meta .rating svg { color: var(--accent); flex-shrink: 0; }
+    .meta .dot {
+      width: 3px; height: 3px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.35);
+      flex-shrink: 0;
+    }
+    .meta .age {
+      padding: 3px 8px;
+      border: 1px solid rgba(255,255,255,0.22);
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #d8d6d0;
+      letter-spacing: 0.04em;
+    }
+    .synopsis {
+      margin: 22px 0 0;
+      max-width: 600px;
+      font-size: 16px;
+      line-height: 1.75;
+      color: #cfcfca;
+      text-wrap: pretty;
+    }
+    .actions {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-top: 34px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      padding: 16px 28px;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.005em;
+      transition: transform .18s ease, background .2s ease, border-color .2s ease, color .2s ease;
+      white-space: nowrap;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn:active { transform: translateY(0); }
+    .btn-primary {
+      background: #f0ede7;
+      color: #141412;
+      padding: 16px 30px;
+      box-shadow: 0 8px 28px rgba(0,0,0,0.28);
+    }
+    .btn-primary:hover { background: #ffffff; }
+    .btn-primary svg { margin-left: -2px; }
+    .btn-secondary {
+      background: rgba(255,255,255,0.08);
+      color: #f0eeea;
+      border: 1px solid rgba(255,255,255,0.16);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+    .btn-secondary:hover {
+      background: rgba(255,255,255,0.13);
+      border-color: rgba(255,255,255,0.28);
+    }
+    .btn-ghost {
+      padding: 16px 18px;
+      color: #d8d6d0;
+    }
+    .btn-ghost:hover { color: #fff; background: rgba(255,255,255,0.05); }
+
+    /* Continue watching */
+    .continue {
+      position: relative;
+      z-index: 5;
+      margin-left: auto;
+      align-self: flex-end;
+      width: min(360px, 100%);
+      padding-bottom: 28px;
+    }
+    .continue-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: #aead a8;
+      color: #aeadab;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .continue-label::after {
+      content: "";
+      height: 1px;
+      flex: 1;
+      background: rgba(255,255,255,0.1);
+    }
+    .continue-card {
+      display: flex;
+      gap: 16px;
+      align-items: center;
+      padding: 14px;
+      border-radius: 14px;
+      background: rgba(22, 24, 28, 0.58);
+      border: 1px solid rgba(255,255,255,0.1);
+      backdrop-filter: blur(18px) saturate(0.8);
+      -webkit-backdrop-filter: blur(18px) saturate(0.8);
+      box-shadow: 0 10px 30px rgba(0,0,0,0.28);
+      transition: transform .2s ease, border-color .2s ease, background .2s ease;
+    }
+    .continue-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(255,255,255,0.2);
+      background: rgba(28, 30, 35, 0.72);
+    }
+    .continue-thumb {
+      position: relative;
+      width: 132px;
+      aspect-ratio: 16 / 9;
+      border-radius: 8px;
+      overflow: hidden;
+      flex-shrink: 0;
+      background: #222;
+    }
+    .continue-thumb img {
+      width: 100%; height: 100%;
+      object-fit: cover;
+      filter: brightness(0.86) saturate(0.75);
+    }
+    .continue-thumb .play {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(180deg, rgba(0,0,0,0.05), rgba(0,0,0,0.35));
+    }
+    .continue-thumb .play span {
+      width: 34px; height: 34px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.16);
+      border: 1px solid rgba(255,255,255,0.28);
+      display: flex; align-items: center; justify-content: center;
+      backdrop-filter: blur(4px);
+    }
+    .continue-body { min-width: 0; flex: 1; }
+    .continue-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #f0eeea;
+      margin-bottom: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .continue-ep {
+      font-size: 12px;
+      color: #b8b8b3;
+      margin-bottom: 12px;
+    }
+    .progress {
+      height: 3px;
+      background: rgba(255,255,255,0.12);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .progress span {
+      display: block;
+      height: 100%;
+      width: 63%;
+      background: linear-gradient(90deg, #b9d6a8, #d8e7c8);
+      border-radius: 99px;
+    }
+    .continue-time {
+      margin-top: 8px;
+      font-size: 11px;
+      color: #9a9b9d;
+      letter-spacing: 0.01em;
+    }
+
+    /* Bottom rail */
+    .rail {
+      position: relative;
+      z-index: 6;
+      padding: 0 56px 40px;
+      margin-top: -10px;
+    }
+    .rail-inner {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 24px;
+      padding-top: 22px;
+      border-top: 1px solid rgba(255,255,255,0.1);
+    }
+    .rail-left {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+    }
+    .featured-nav {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      font-size: 13px;
+      color: #a8a9ab;
+      font-variant-numeric: tabular-nums;
+    }
+    .featured-nav .current { color: #f0eeea; font-weight: 600; }
+    .featured-nav .line {
+      width: 72px; height: 2px;
+      background: rgba(255,255,255,0.12);
+      border-radius: 2px;
+      position: relative;
+      overflow: hidden;
+    }
+    .featured-nav .line span {
+      position: absolute; left: 0; top: 0; bottom: 0;
+      width: 33%;
+      background: #e8e4dc;
+      border-radius: 2px;
+    }
+    .arrows { display: flex; gap: 10px; }
+    .arrow {
+      width: 42px; height: 42px;
+      border-radius: 50%;
+      border: 1px solid rgba(255,255,255,0.16);
+      display: flex; align-items: center; justify-content: center;
+      color: #d6d5d0;
+      transition: all .2s ease;
+    }
+    .arrow:hover { background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.3); color: #fff; }
+    .rail-note {
+      font-size: 12px;
+      color: #86888c;
+      letter-spacing: 0.04em;
+    }
+
+    @media (max-width: 1100px) {
+      .hero { flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: 28px; padding: 130px 32px 32px; min-height: 92vh; }
+      .continue { margin-left: 0; width: min(420px, 100%); padding-bottom: 0; }
+      .header { padding: 24px 32px; }
+      .rail { padding: 0 32px 32px; margin-top: 10px; }
+      .nav { display: none; }
+    }
+    @media (max-width: 680px) {
+      .header { padding: 20px 20px; }
+      .hero { padding: 120px 20px 28px; min-height: 88vh; }
+      .rail { padding: 0 20px 28px; }
+      .title { font-size: 58px; }
+      .synopsis { font-size: 15px; line-height: 1.7; max-width: none; }
+      .btn { width: 100%; justify-content: center; }
+      .actions { flex-direction: column; align-items: stretch; }
+      .btn-ghost { justify-content: center; }
+      .continue-card { padding: 12px; }
+      .continue-thumb { width: 112px; }
+      .header-right .hide-mobile { display: none; }
+      .rail-inner { flex-direction: column; align-items: flex-start; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header class="header">
+      <div class="brand">
+        <a class="logo" href="#" aria-label="KADR">KADR<span>.</span></a>
+        <nav class="nav" aria-label="Основная навигация">
+          <a class="active" href="#">Главная</a>
+          <a href="#">Фильмы</a>
+          <a href="#">Сериалы</a>
+          <a href="#">Коллекции</a>
+        </nav>
+      </div>
+      <div class="header-right">
+        <button class="icon-btn hide-mobile" aria-label="Поиск">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <circle cx="11" cy="11" r="7"></circle>
+            <path d="M20 20l-3.5-3.5"></path>
+          </svg>
+        </button>
+        <button class="icon-btn hide-mobile" aria-label="Уведомления">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <path d="M12 4a4 4 0 0 0-4 4v2.5c0 .8-.3 1.6-.9 2.2L6 14h12l-1.1-1.3c-.6-.6-.9-1.4-.9-2.2V8a4 4 0 0 0-4-4Z"></path>
+            <path d="M9 17a3 3 0 0 0 6 0"></path>
+          </svg>
+        </button>
+        <div class="avatar" aria-label="Профиль"></div>
+      </div>
+    </header>
+
+    <section class="hero" aria-label="Рекомендация">
+      <div class="hero-media" aria-hidden="true">
+        <img src="https://image.tmdb.org/t/p/w1280/tsRy63Mu5cu8etL1X7ZLyf7UP1M.jpg" alt="">
+        <div class="grain"></div>
+      </div>
+
+      <div class="hero-content">
+        <div class="eyebrow">
+          <span class="pill">Выбор вечера</span>
+          <span>Сериал</span>
+        </div>
+
+        <h1 class="title">
+          Во все тяжкие
+          <span class="light">Breaking Bad</span>
+        </h1>
+
+        <div class="meta">
+          <span class="rating">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3.8l2.95 5.98 6.6.96-4.78 4.66 1.13 6.58L12 18.87 6.1 21.98l1.13-6.58L2.45 10.74l6.6-.96L12 3.8Z"/></svg>
+            9.0
+          </span>
+          <span class="dot"></span>
+          <span>2008</span>
+          <span class="dot"></span>
+          <span>5 сезонов</span>
+          <span class="dot"></span>
+          <span>Драма, криминал</span>
+          <span class="age">18+</span>
+        </div>
+
+        <p class="synopsis">
+          Школьный учитель химии Уолтер Уайт узнаёт, что болен раком лёгких. Чтобы обеспечить семью, он решает заняться производством метамфетамина вместе с бывшим учеником Джесси Пинкманом — и шаг за шагом переступает черту, за которой нет пути назад.
+        </p>
+
+        <div class="actions">
+          <button class="btn btn-primary">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5L8 5.5Z"/></svg>
+            Смотреть
+          </button>
+          <button class="btn btn-secondary">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            В список
+          </button>
+          <button class="btn btn-ghost">
+            Подробнее
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <aside class="continue" aria-label="Продолжить просмотр">
+        <div class="continue-label">Продолжить просмотр</div>
+        <a class="continue-card" href="#">
+          <div class="continue-thumb">
+            <img src="https://image.tmdb.org/t/p/w500/tsRy63Mu5cu8etL1X7ZLyf7UP1M.jpg" alt="Кадр из сериала Во все тяжкие">
+            <div class="play"><span>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M8 5.5v13l11-6.5L8 5.5Z"/></svg>
+            </span></div>
+          </div>
+          <div class="continue-body">
+            <div class="continue-title">Во все тяжкие</div>
+            <div class="continue-ep">Сезон 3 · Серия 7</div>
+            <div class="progress" aria-label="Просмотрено 63 процента"><span></span></div>
+            <div class="continue-time">Осталось 18 мин</div>
+          </div>
+        </a>
+      </aside>
+    </section>
+
+    <div class="rail" aria-hidden="true">
+      <div class="rail-inner">
+        <div class="rail-left">
+          <div class="featured-nav">
+            <span class="current">01</span>
+            <div class="line"><span></span></div>
+            <span>03</span>
+          </div>
+          <div class="arrows">
+            <button class="arrow" aria-label="Предыдущий">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+            </button>
+            <button class="arrow" aria-label="Следующий">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="rail-note">Локальная библиотека · KADR</div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

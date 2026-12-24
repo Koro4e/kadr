@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "description": "Ожидания для plugins/_registry/tools/policy_check.py. expect=valid: 0 ошибок схемы и 0 нарушений политики. expect=invalid: хотя бы одна ошибка, и текст содержит один из markers.",
+  "manifest_fixtures": [
+    { "file": "positive-archive-public-domain.kadr.plugin.json", "name": "ARCHIVE public_domain (source-provider, открытый MP4 archive.org)", "expect": "valid" },
+    { "file": "positive-youtube-embed.kadr.plugin.json", "name": "YouTube official_embed (только embed.official, IFrame)", "expect": "valid" },
+    { "file": "positive-own-server-jellyfin.kadr.plugin.json", "name": "Jellyfin own_server (hosts пуст, local_network, секрет через secrets.read)", "expect": "valid" },
+    { "file": "positive-tmdb-availability.kadr.plugin.json", "name": "TMDB availability_only (только availability.query)", "expect": "valid" },
+    { "file": "negative-tubi-scraper.kadr.plugin.json", "name": "Tubi official_api-скрейпер", "expect": "invalid", "markers": ["verified_hosts", "not in verified_hosts", "curated_per_plugin"] },
+    { "file": "negative-pluto-scraper.kadr.plugin.json", "name": "Pluto TV reverse-engineered scraper", "expect": "invalid", "markers": ["verified_hosts", "not in verified_hosts", "curated_per_plugin"] },
+    { "file": "negative-unknown-cdn.kadr.plugin.json", "name": "Неизвестный плагин с собственным CDN (заявлен public_domain)", "expect": "invalid", "markers": ["not in the allowlist"] },
+    { "file": "negative-drm-widevine.kadr.plugin.json", "name": "DRM Widevine/лицензионный URL", "expect": "invalid", "markers": ["drm", "widevine", "not in verified_hosts", "not allowed", "not in enum", "is not valid"] },
+    { "file": "negative-p2p-torrent.kadr.plugin.json", "name": "P2P/torrent + magnet", "expect": "invalid", "markers": ["p2p", "magnet", "torrent"] },
+    { "file": "negative-availability-with-stream.kadr.plugin.json", "name": "availability_only, пытающийся отдавать resolve/stream", "expect": "invalid", "markers": ["source-provider", "resolve", "not in the allowlist"] }
+  ],
+  "signed_documents": [
+    ["index.example.json", "index", "registry-index.schema.json", "valid"],
+    ["revocation.example.json", "revocation", "revocation.schema.json", "valid"]
+  ]
+}

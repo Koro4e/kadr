@@ -1,0 +1,382 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kadr.local/schemas/plugins/plugin-manifest.v3.schema.json",
+  "title": "KADR plugin manifest v3 (kadr.plugin.json)",
+  "description": "Strict manifest for KADR plugins. Extends the v2 design of docs/plugins-architecture.md §4 with legal provenance (source_kind, rights_basis, terms_url, region_allowlist, reviewed_at, reviewed_by, takedown_url) and an availability-only kind. This schema validates STRUCTURE and a few hard source-kind invariants; cross-document host allowlists and crypto trust are enforced by plugins/_registry/tools (policy_check.py, verify_index.py) — see docs/adr/0002-plugin-provenance-trust.md and docs/adr/0003-watch-availability-contract.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "apiVersion",
+    "id",
+    "name",
+    "version",
+    "kinds",
+    "capabilities",
+    "description",
+    "source_kind",
+    "rights_basis",
+    "terms_url",
+    "region_allowlist",
+    "reviewed_at",
+    "reviewed_by",
+    "takedown_url",
+    "permissions",
+    "limits"
+  ],
+  "properties": {
+    "$schema": { "type": "string", "format": "uri-reference" },
+    "schema_version": { "const": 3 },
+    "apiVersion": {
+      "$ref": "#/$defs/apiVersion",
+      "description": "Версия контракта хоста MAJOR.MINOR, которую требует плагин (semver-совместимость, docs/plugins-architecture.md §9)."
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]*(\\.[a-z0-9][a-z0-9_-]*){2,5}$",
+      "description": "3–6 сегментов a-z0-9._- (сегмент начинается с a-z0-9)."
+    },
+    "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+    "version": { "$ref": "#/$defs/semver" },
+    "kinds": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "source-provider",
+          "availability",
+          "embed",
+          "metadata",
+          "subtitles",
+          "filter",
+          "integration",
+          "ui-extension"
+        ]
+      }
+    },
+    "capabilities": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/capability" }
+    },
+    "description": {
+      "oneOf": [
+        { "type": "string", "minLength": 1, "maxLength": 4000 },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "properties": {
+            "ru": { "type": "string", "minLength": 1, "maxLength": 4000 },
+            "en": { "type": "string", "minLength": 1, "maxLength": 4000 }
+          }
+        }
+      ]
+    },
+    "author": { "type": "string", "minLength": 1, "maxLength": 200 },
+    "homepage": { "$ref": "#/$defs/httpsUrl" },
+    "license": { "type": "string", "minLength": 1, "maxLength": 200 },
+    "icon": { "type": "string", "pattern": "^[A-Za-z0-9_./-]+\\.(png|svg|webp)$" },
+    "entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["runtime"],
+      "properties": {
+        "runtime": { "enum": ["declarative", "wasm", "sidecar"] },
+        "module": { "type": "string", "pattern": "^[A-Za-z0-9_./-]+\\.wasm$" },
+        "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "wit": { "type": "string", "pattern": "^kadr:plugin@[0-9]+\\.[0-9]+$" },
+        "command": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 32,
+          "items": { "type": "string", "minLength": 1, "maxLength": 200 }
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "runtime": { "const": "wasm" } }, "required": ["runtime"] },
+          "then": { "required": ["module", "sha256", "wit"] }
+        },
+        {
+          "if": { "properties": { "runtime": { "const": "sidecar" } }, "required": ["runtime"] },
+          "then": { "required": ["command"] }
+        }
+      ]
+    },
+    "permissions": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["network"],
+      "properties": {
+        "network": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["hosts"],
+          "properties": {
+            "hosts": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": { "$ref": "#/$defs/hostPattern" },
+              "description": "Точные хосты или *.domain. Схемы, порты, пути и userinfo запрещены."
+            },
+            "local_network": { "type": "boolean", "default": false }
+          }
+        },
+        "storage": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kv": { "type": "boolean" },
+            "quotaKb": { "type": "integer", "minimum": 1, "maximum": 65536 }
+          }
+        },
+        "secrets": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "read": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_.-]{0,63}$" }
+            }
+          }
+        }
+      }
+    },
+    "configSchema": { "$ref": "#/$defs/configSchema" },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "timeoutMs": { "type": "integer", "minimum": 100, "maximum": 8000 },
+        "maxRequests": { "type": "integer", "minimum": 1, "maximum": 30 },
+        "maxMemoryMb": { "type": "integer", "minimum": 4, "maximum": 128 },
+        "maxResponseBytes": { "type": "integer", "minimum": 1024, "maximum": 2097152 },
+        "maxOutputBytes": { "type": "integer", "minimum": 1024, "maximum": 4194304 }
+      }
+    },
+    "source_kind": {
+      "enum": [
+        "public_domain",
+        "official_embed",
+        "official_api",
+        "own_server",
+        "availability_only"
+      ],
+      "description": "Класс правового основания. Определяет допустимые kinds/capabilities/хосты (см. allOf ниже и schemas/plugins/source-kind-policy.json)."
+    },
+    "rights_basis": {
+      "type": "string",
+      "minLength": 12,
+      "maxLength": 2000,
+      "description": "Чем подтверждено право: общественное достояние/лицензия, официальный API/эмбед и его ToS, собственный сервер пользователя. Свободный текст для ревьюера, не юридическая гарантия."
+    },
+    "terms_url": {
+      "$ref": "#/$defs/httpsUrl",
+      "description": "Публичные условия источника (ToS/лицензия/правила API), которые прочитал ревьюер."
+    },
+    "region_allowlist": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^[A-Z]{2}$" },
+      "description": "ISO 3166-1 alpha-2 регионы, для которых правовое основание проверено. Пустой массив допустим ТОЛЬКО для availability_only: плагин не имеет региональных ограничений и показывает предложения для региона из настроек пользователя."
+    },
+    "reviewed_at": { "$ref": "#/$defs/instant" },
+    "reviewed_by": { "type": "string", "minLength": 3, "maxLength": 200 },
+    "takedown_url": {
+      "$ref": "#/$defs/httpsUrl",
+      "description": "Канал жалоб/удаления (takedown). Для verified-записей указывает на реестр KADR; для локальных community-плагинов может указывать на страницу правообладателя/хостинга."
+    },
+    "evidence_urls": {
+      "type": "array",
+      "uniqueItems": true,
+      "maxItems": 32,
+      "items": { "$ref": "#/$defs/httpsUrl" }
+    },
+    "comments": { "type": "string", "maxLength": 4000 },
+    "availability": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["dataset", "region_source", "link_policy", "attribution"],
+      "properties": {
+        "dataset": { "const": "tmdb_watch_providers" },
+        "region_source": { "const": "user_settings" },
+        "link_policy": { "const": "tmdb_watch_page_only" },
+        "attribution": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["provider", "via", "label"],
+          "properties": {
+            "provider": { "const": "JustWatch" },
+            "via": { "const": "TMDB" },
+            "label": { "const": "Данные о доступности: JustWatch / TMDB" }
+          }
+        }
+      },
+      "description": "Декларативный дескриптор availability-плагина: контракт в docs/adr/0003-watch-availability-contract.md."
+    }
+  },
+  "allOf": [
+    {
+      "comment": "availability_only: только kind=availability, только availability.query, только данные TMDB, без потоков и без собственных секретов.",
+      "if": { "properties": { "source_kind": { "const": "availability_only" } }, "required": ["source_kind"] },
+      "then": {
+        "required": ["availability"],
+        "properties": {
+          "kinds": { "minItems": 1, "maxItems": 1, "items": { "const": "availability" } },
+          "capabilities": { "minItems": 1, "maxItems": 1, "items": { "const": "availability.query" } },
+          "entry": {
+            "properties": { "runtime": { "const": "declarative" } },
+            "required": ["runtime"]
+          },
+          "permissions": {
+            "properties": {
+              "network": {
+                "properties": {
+                  "hosts": { "maxItems": 2, "items": { "enum": ["api.themoviedb.org", "image.tmdb.org"] } },
+                  "local_network": { "const": false }
+                }
+              },
+              "secrets": { "properties": { "read": { "maxItems": 0 } } },
+              "storage": { "properties": { "kv": { "const": false } } }
+            }
+          }
+        }
+      }
+    },
+    {
+      "comment": "official_embed: только официальный встроенный плеер (iframe) правообладателя; никаких StreamCandidate/stream/resolve и произвольных хостов.",
+      "if": { "properties": { "source_kind": { "const": "official_embed" } }, "required": ["source_kind"] },
+      "then": {
+        "properties": {
+          "kinds": { "minItems": 1, "maxItems": 1, "items": { "const": "embed" } },
+          "capabilities": {
+            "minItems": 1,
+            "contains": { "const": "embed.official" },
+            "items": { "enum": ["catalog", "search", "embed.official"] }
+          },
+          "permissions": {
+            "properties": {
+              "network": {
+                "properties": {
+                  "hosts": {
+                    "minItems": 1,
+                    "items": {
+                      "type": "string",
+                      "pattern": "^((www\\.)?youtube(-nocookie)?\\.com|www\\.googleapis\\.com|i\\.ytimg\\.com)$"
+                    }
+                  },
+                  "local_network": { "const": false }
+                }
+              },
+              "secrets": { "properties": { "read": { "maxItems": 0 } } }
+            }
+          }
+        }
+      }
+    },
+    {
+      "comment": "availability_only — произвольные регионы; остальные классы обязаны перечислить хотя бы один проверенный регион.",
+      "if": { "properties": { "source_kind": { "not": { "const": "availability_only" } } }, "required": ["source_kind"] },
+      "then": { "properties": { "region_allowlist": { "minItems": 1 } } }
+    },
+    {
+      "comment": "availability-дескриптор разрешён только для kind=availability.",
+      "if": { "required": ["availability"] },
+      "then": { "properties": { "kinds": { "contains": { "const": "availability" } } } }
+    },
+    {
+      "comment": "Исполняемый entry (wasm/sidecar) запрещён для availability_only и embed-класса.",
+      "if": {
+        "properties": {
+          "source_kind": { "enum": ["availability_only", "official_embed"] },
+          "entry": { "properties": { "runtime": { "enum": ["wasm", "sidecar"] } }, "required": ["runtime"] }
+        },
+        "required": ["source_kind", "entry"]
+      },
+      "then": false
+    }
+  ],
+  "$defs": {
+    "apiVersion": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+    },
+    "semver": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-[0-9A-Za-z-]+(\\.[0-9A-Za-z-]+)*)?(\\+[0-9A-Za-z-]+(\\.[0-9A-Za-z-]+)*)?$"
+    },
+    "instant": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,6})?Z$"
+    },
+    "httpsUrl": {
+      "type": "string",
+      "format": "uri",
+      "pattern": "^https://[^\\s@/]+(/[^\\s]*)?$",
+      "maxLength": 2048
+    },
+    "hostPattern": {
+      "type": "string",
+      "maxLength": 253,
+      "pattern": "^(\\*\\.)?[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$"
+    },
+    "capability": {
+      "enum": [
+        "catalog",
+        "search",
+        "resolve",
+        "stream",
+        "availability.query",
+        "embed.official",
+        "meta.search",
+        "meta.detail",
+        "meta.images",
+        "subs.search",
+        "subs.fetch",
+        "filter.candidate",
+        "filter.track",
+        "events.subscribe",
+        "http.request",
+        "ui.slot"
+      ],
+      "description": "Запрещённые способности (drm, torrent, p2p, exec, eval, filesystem, scrape, extract, extractor) намеренно отсутствуют: строгий enum делает их ошибкой схемы."
+    },
+    "configSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "object" },
+        "properties": {
+          "type": "object",
+          "additionalProperties": { "$ref": "#/$defs/configField" }
+        },
+        "required": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1, "maxLength": 64 }
+        }
+      }
+    },
+    "configField": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": { "enum": ["string", "boolean", "integer", "number", "array", "object"] },
+        "description": { "type": "string", "maxLength": 500 },
+        "format": { "enum": ["uri", "date-time", "email", "hostname"] },
+        "enum": { "type": "array", "minItems": 1, "maxItems": 64 },
+        "default": { "type": ["string", "number", "boolean", "array", "object", "null"] },
+        "minimum": { "type": "number" },
+        "maximum": { "type": "number" },
+        "pattern": { "type": "string", "maxLength": 256 },
+        "x-kadr-secret": { "type": "boolean" },
+        "items": { "type": "object" },
+        "properties": { "type": "object" }
+      }
+    }
+  }
+}

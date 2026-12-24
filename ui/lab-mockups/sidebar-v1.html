@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KADR — Sidebar v1 · Monolith</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0b0b0c;
+      --bg-elev: #121214;
+      --bg-soft: #18181b;
+      --line: rgba(255,255,255,0.07);
+      --line-strong: rgba(255,255,255,0.14);
+      --text: #f2eee8;
+      --muted: #8a8781;
+      --dim: #5f5d59;
+      --accent: #d7b06a;
+      --accent-glow: rgba(215, 176, 106, 0.18);
+      --accent-soft: rgba(215, 176, 106, 0.10);
+      --sidebar-w: 272px;
+      --radius: 14px;
+      --transition: 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; }
+    body {
+      font-family: 'Manrope', -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: var(--sidebar-w) 1fr;
+      height: 100vh;
+      min-height: 720px;
+    }
+
+    /* ── SIDEBAR ── */
+    .sidebar {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      padding: 28px 20px 22px 24px;
+      background:
+        linear-gradient(180deg, #141416 0%, #0e0e10 42%, #0a0a0b 100%);
+      border-right: 1px solid var(--line);
+      overflow: hidden;
+    }
+    /* subtle top light */
+    .sidebar::before {
+      content: '';
+      position: absolute;
+      top: -120px;
+      left: -40px;
+      width: 260px;
+      height: 260px;
+      background: radial-gradient(ellipse at center, rgba(215,176,106,0.13) 0%, transparent 68%);
+      pointer-events: none;
+      filter: blur(6px);
+    }
+    .sidebar::after {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; bottom: 0;
+      width: 2px;
+      background: linear-gradient(180deg, rgba(215,176,106,0.55) 0%, rgba(215,176,106,0.08) 28%, transparent 60%);
+      opacity: 0.7;
+      pointer-events: none;
+    }
+
+    .brand {
+      position: relative;
+      padding: 6px 8px 28px 8px;
+      margin-bottom: 10px;
+      border-bottom: 1px solid var(--line);
+    }
+    .brand-mark {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      text-decoration: none;
+      color: inherit;
+    }
+    .brand-name {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 34px;
+      font-weight: 600;
+      letter-spacing: 0.22em;
+      line-height: 1;
+      color: #f6f2ea;
+      text-transform: uppercase;
+      padding-left: 0.22em; /* compensate tracking */
+    }
+    .brand-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 14px rgba(215,176,106,0.7);
+      margin-bottom: 8px;
+      flex-shrink: 0;
+    }
+    .brand-tag {
+      margin-top: 10px;
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: #6e6b66;
+      padding-left: 4px;
+    }
+
+    .nav-section {
+      margin-top: 26px;
+    }
+    .section-label {
+      padding: 0 14px;
+      margin-bottom: 12px;
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: #615f5a;
+    }
+
+    .nav {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+    .nav-item a {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      color: #9a9791;
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 500;
+      letter-spacing: 0.01em;
+      transition: color var(--transition), background-color var(--transition), transform var(--transition);
+    }
+    .nav-item a:hover {
+      color: #e8e4dc;
+      background: rgba(255,255,255,0.035);
+    }
+    .nav-item a:active {
+      transform: translateX(1px);
+    }
+    .nav-icon {
+      width: 20px;
+      height: 20px;
+      flex-shrink: 0;
+      opacity: 0.72;
+      transition: opacity var(--transition), color var(--transition);
+    }
+    .nav-icon svg {
+      width: 20px;
+      height: 20px;
+      display: block;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .nav-item a:hover .nav-icon { opacity: 1; }
+
+    .nav-item.active a {
+      color: #f3eee6;
+      background: linear-gradient(90deg, rgba(215,176,106,0.13) 0%, rgba(215,176,106,0.03) 100%);
+    }
+    .nav-item.active .nav-icon {
+      opacity: 1;
+      color: var(--accent);
+    }
+    .nav-item.active a::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 18%;
+      bottom: 18%;
+      width: 2px;
+      border-radius: 2px;
+      background: var(--accent);
+      box-shadow: 0 0 10px rgba(215,176,106,0.55);
+    }
+
+    .nav-count {
+      margin-left: auto;
+      font-size: 11px;
+      font-weight: 500;
+      color: #6a6863;
+      letter-spacing: 0.02em;
+      font-variant-numeric: tabular-nums;
+    }
+    .nav-item.active .nav-count {
+      color: #a08a62;
+    }
+
+    .spacer { flex: 1; min-height: 28px; }
+
+    /* continue watching card */
+    .continue {
+      margin: 10px 0 18px 0;
+      padding: 14px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.045) 0%, rgba(255,255,255,0.02) 100%);
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 14px;
+      cursor: pointer;
+      transition: border-color var(--transition), background-color var(--transition), transform var(--transition);
+    }
+    .continue:hover {
+      border-color: rgba(215,176,106,0.28);
+      background: linear-gradient(180deg, rgba(255,255,255,0.06) 0%, rgba(255,255,255,0.025) 100%);
+      transform: translateY(-1px);
+    }
+    .continue-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 9px;
+      font-weight: 600;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: #8a857d;
+      margin-bottom: 12px;
+    }
+    .continue-label .dot {
+      width: 4px; height: 4px; border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 8px rgba(215,176,106,0.9);
+    }
+    .continue-body {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+    .continue-poster {
+      width: 52px;
+      height: 74px;
+      border-radius: 8px;
+      object-fit: cover;
+      background: #1a1a1c;
+      flex-shrink: 0;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.45);
+      filter: saturate(0.72) brightness(0.92);
+      transition: filter var(--transition);
+    }
+    .continue:hover .continue-poster {
+      filter: saturate(0.95) brightness(1);
+    }
+    .continue-meta { min-width: 0; flex: 1; }
+    .continue-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: #ece8e0;
+      line-height: 1.3;
+      margin: 0 0 4px 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .continue-sub {
+      font-size: 11px;
+      color: #7f7c76;
+      margin: 0 0 10px 0;
+    }
+    .progress-track {
+      width: 100%;
+      height: 2px;
+      background: rgba(255,255,255,0.1);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 34%;
+      background: linear-gradient(90deg, #b8924f, #e6c888);
+      border-radius: 2px;
+      box-shadow: 0 0 10px rgba(215,176,106,0.45);
+    }
+    .continue-time {
+      margin-top: 6px;
+      font-size: 10px;
+      color: #6f6d68;
+      letter-spacing: 0.02em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .sidebar-bottom {
+      border-top: 1px solid var(--line);
+      padding-top: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .bottom-link {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 11px 14px;
+      border-radius: 10px;
+      color: #8a8781;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 500;
+      transition: color var(--transition), background-color var(--transition);
+    }
+    .bottom-link:hover {
+      color: #ddd9d2;
+      background: rgba(255,255,255,0.035);
+    }
+    .bottom-link .nav-icon { width: 18px; height: 18px; opacity: 0.65; }
+    .bottom-link .nav-icon svg { width: 18px; height: 18px; }
+
+    .profile {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 10px;
+      margin-top: 10px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background-color var(--transition);
+    }
+    .profile:hover { background: rgba(255,255,255,0.035); }
+    .avatar {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #3a3632 0%, #1f1e1c 100%);
+      border: 1px solid rgba(215,176,106,0.25);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 600;
+      color: #d8c9a8;
+      flex-shrink: 0;
+    }
+    .profile-name {
+      font-size: 13px;
+      font-weight: 500;
+      color: #cfcac2;
+      line-height: 1.2;
+    }
+    .profile-sub {
+      font-size: 10px;
+      color: #6f6d68;
+      margin-top: 2px;
+      letter-spacing: 0.02em;
+    }
+
+    /* ── MAIN PREVIEW (context) ── */
+    .main {
+      position: relative;
+      min-width: 0;
+      background: #0a0a0b;
+      overflow: hidden;
+    }
+    .hero {
+      position: absolute;
+      inset: 0;
+    }
+    .hero-bg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 20%;
+      filter: saturate(0.55) brightness(0.58);
+      transform: scale(1.01);
+    }
+    .hero-scrim {
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(90deg, rgba(10,10,11,0.88) 0%, rgba(10,10,11,0.62) 28%, rgba(10,10,11,0.22) 62%, rgba(10,10,11,0.35) 100%),
+        linear-gradient(180deg, rgba(10,10,11,0.18) 0%, rgba(10,10,11,0.05) 35%, rgba(10,10,11,0.72) 78%, rgba(10,10,11,0.98) 100%);
+    }
+    .hero-content {
+      position: absolute;
+      left: 64px;
+      bottom: 72px;
+      max-width: 640px;
+      z-index: 2;
+    }
+    .hero-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: #d5c9ad;
+      margin-bottom: 18px;
+    }
+    .hero-kicker::before {
+      content: '';
+      width: 28px;
+      height: 1px;
+      background: var(--accent);
+      box-shadow: 0 0 10px rgba(215,176,106,0.5);
+    }
+    .hero-title {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 78px;
+      line-height: 0.9;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      margin: 0 0 20px 0;
+      color: #f5f1e9;
+      text-wrap: balance;
+      max-width: 720px;
+    }
+    .hero-meta {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      font-size: 13px;
+      color: #cfc9bf;
+      margin-bottom: 26px;
+      letter-spacing: 0.01em;
+    }
+    .hero-meta .sep {
+      width: 3px; height: 3px;
+      border-radius: 50%;
+      background: #8a8680;
+    }
+    .hero-meta .rating {
+      color: #e2c98a;
+      font-weight: 600;
+    }
+    .hero-desc {
+      font-size: 14px;
+      line-height: 1.75;
+      color: #b8b4ac;
+      max-width: 540px;
+      margin: 0 0 30px 0;
+    }
+    .hero-actions {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 14px 28px;
+      background: #efe8da;
+      color: #141312;
+      font-family: 'Manrope', sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: transform var(--transition), background-color var(--transition), box-shadow var(--transition);
+    }
+    .btn-primary:hover {
+      background: #f7f2e8;
+      transform: translateY(-1px);
+      box-shadow: 0 10px 30px rgba(0,0,0,0.28);
+    }
+    .btn-primary svg { width: 16px; height: 16px; fill: currentColor; }
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 14px 24px;
+      background: rgba(255,255,255,0.06);
+      color: #e8e4dc;
+      font-family: 'Manrope', sans-serif;
+      font-size: 13px;
+      font-weight: 500;
+      letter-spacing: 0.01em;
+      border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 10px;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      transition: background-color var(--transition), border-color var(--transition);
+    }
+    .btn-secondary:hover {
+      background: rgba(255,255,255,0.1);
+      border-color: rgba(255,255,255,0.24);
+    }
+
+    .topbar {
+      position: absolute;
+      top: 28px;
+      right: 40px;
+      z-index: 3;
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      color: #a8a59f;
+      font-size: 12px;
+      letter-spacing: 0.04em;
+    }
+    .topbar-pill {
+      padding: 9px 16px;
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 999px;
+      background: rgba(10,10,11,0.35);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      color: #d6d2ca;
+    }
+
+    /* small rail labels on the right for context */
+    .rail-hint {
+      position: absolute;
+      right: 40px;
+      bottom: 72px;
+      z-index: 2;
+      display: flex;
+      gap: 10px;
+      align-items: flex-end;
+    }
+    .rail-poster {
+      width: 68px;
+      height: 100px;
+      object-fit: cover;
+      border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.08);
+      filter: saturate(0.35) brightness(0.72);
+      box-shadow: 0 10px 28px rgba(0,0,0,0.4);
+      transition: filter var(--transition), transform var(--transition);
+    }
+    .rail-poster:nth-child(3) {
+      filter: saturate(0.75) brightness(0.95);
+      transform: translateY(-6px);
+      border-color: rgba(215,176,106,0.4);
+      box-shadow: 0 16px 34px rgba(0,0,0,0.5);
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <a class="brand-mark" href="#" aria-label="KADR — на главную">
+          <span class="brand-name">KADR</span>
+          <span class="brand-dot" aria-hidden="true"></span>
+        </a>
+        <div class="brand-tag">Личная кинотека</div>
+      </div>
+
+      <div class="nav-section">
+        <div class="section-label">Библиотека</div>
+        <ul class="nav">
+          <li class="nav-item active">
+            <a href="#">
+              <span class="nav-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.8V21h13V9.8"/></svg>
+              </span>
+              <span>Главная</span>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a href="#">
+              <span class="nav-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><rect x="2.5" y="3.5" width="19" height="17" rx="2.5"/><path d="M8 3.5v17M16 3.5v17M2.5 8h5.5M16 8h5.5M2.5 16h5.5M16 16h5.5"/></svg>
+              </span>
+              <span>Фильмы</span>
+              <span class="nav-count">38</span>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a href="#">
+              <span class="nav-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M8 19l4-3 4 3"/></svg>
+              </span>
+              <span>Сериалы</span>
+              <span class="nav-count">16</span>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a href="#">
+              <span class="nav-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M12 3.5 14.8 9l6 .5-4.6 4 1.4 6-5.6-3.4L6.4 19.5l1.4-6L3.2 9.5 9.2 9z"/></svg>
+              </span>
+              <span>Моё</span>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a href="#">
+              <span class="nav-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16.2 16.2 4.3 4.3"/></svg>
+              </span>
+              <span>Поиск</span>
+            </a>
+          </li>
+        </ul>
+      </div>
+
+      <div class="spacer"></div>
+
+      <div class="continue" role="button" tabindex="0" aria-label="Продолжить просмотр: Дюна: Часть вторая">
+        <div class="continue-label"><span class="dot" aria-hidden="true"></span>Продолжить просмотр</div>
+        <div class="continue-body">
+          <img class="continue-poster" src="https://image.tmdb.org/t/p/w500/3aLghRkuJc9cs770fxo4a6YWht3.jpg" alt="Постер фильма Дюна: Часть вторая">
+          <div class="continue-meta">
+            <p class="continue-title">Дюна: Часть вторая</p>
+            <p class="continue-sub">2024 · 56 мин осталось</p>
+            <div class="progress-track" aria-hidden="true"><div class="progress-fill"></div></div>
+            <div class="continue-time">1:50 / 2:46</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sidebar-bottom">
+        <a class="bottom-link" href="#">
+          <span class="nav-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/><path d="M4 12a1.8 1.8 0 0 0 .2.8l-1.5 1.2 1.6 2.8 1.8-.7c.4.3.9.6 1.4.8l.3 1.9h3.2l.3-1.9c.5-.2 1-.5 1.4-.8l1.8.7 1.6-2.8-1.5-1.2a3.5 3.5 0 0 0 0-1.6l1.5-1.2-1.6-2.8-1.8.7c-.4-.3-.9-.6-1.4-.8L13.6 4h-3.2l-.3 1.9c-.5.2-1 .5-1.4.8l-1.8-.7-1.6 2.8 1.5 1.2A1.8 1.8 0 0 0 4 12Z"/></svg>
+          </span>
+          <span>Настройки</span>
+        </a>
+        <div class="profile">
+          <div class="avatar">К</div>
+          <div>
+            <div class="profile-name">Королёк</div>
+            <div class="profile-sub">Локальная библиотека</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main" aria-label="Превью главного экрана">
+      <div class="hero">
+        <img class="hero-bg" src="https://image.tmdb.org/t/p/w1280/gNdLJU9TxrpGx4dkZidjys3fyy0.jpg" alt="">
+        <div class="hero-scrim"></div>
+        <div class="topbar">
+          <span>Четверг, 21 декабря</span>
+          <span class="topbar-pill">54 тайтла</span>
+        </div>
+        <div class="hero-content">
+          <div class="hero-kicker">Выбор вечера</div>
+          <h1 class="hero-title">Бегущий по лезвию 2049</h1>
+          <div class="hero-meta">
+            <span>2017</span>
+            <span class="sep"></span>
+            <span>Фантастика, драма</span>
+            <span class="sep"></span>
+            <span>2 ч 44 мин</span>
+            <span class="sep"></span>
+            <span class="rating">★ 7.6</span>
+          </div>
+          <p class="hero-desc">Содержимое тайной могилы вызывает интерес промышленного магната, а также офицера Кей из полиции Лос-Анджелеса, который отправляется на поиски пропавшей легенды.</p>
+          <div class="hero-actions">
+            <button class="btn-primary" type="button">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5L8 5.5Z"/></svg>
+              Смотреть
+            </button>
+            <button class="btn-secondary" type="button">Подробнее</button>
+          </div>
+        </div>
+        <div class="rail-hint" aria-hidden="true">
+          <img class="rail-poster" src="https://image.tmdb.org/t/p/w500/mwfzsYOcgRNBGzAmBtbnNeJZJdV.jpg" alt="">
+          <img class="rail-poster" src="https://image.tmdb.org/t/p/w500/5itx9nz3gXWgoD2I1UdaqOrphYm.jpg" alt="">
+          <img class="rail-poster" src="https://image.tmdb.org/t/p/w500/fnIJeT9GZvscKm5PbmAvhTYDsLh.jpg" alt="">
+          <img class="rail-poster" src="https://image.tmdb.org/t/p/w500/vReLRjDV9XPhiOSEW7QWow4DXwf.jpg" alt="">
+        </div>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

@@ -1,0 +1,8 @@
+{
+  "contract": "kadr.availability.v1",
+  "query_id": "q-movie-603-ru",
+  "tmdb_id": 603,
+  "media_type": "movie",
+  "region": "RU",
+  "language": "ru-RU"
+}

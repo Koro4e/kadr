@@ -1,0 +1,49 @@
+{
+ "_fixture": {
+  "source": "https://archive.org/metadata/the-cuckoo-bird-1939",
+  "fetched_at": "2026-12-22T16:42:49Z",
+  "checked": "2026-12-22",
+  "note": "фильм без фиксации ширины: один MPEG4 640x480 — выбирается по order_by height"
+ },
+ "metadata": {
+  "identifier": "the-cuckoo-bird-1939",
+  "mediatype": "movies",
+  "collection": [
+   "feature_films_unsorted",
+   "feature_films",
+   "moviesandfilms"
+  ],
+  "creator": "Mannie Davis, Connie Rasinski",
+  "date": "1939-04-07",
+  "description": "<div>A hungry cat swallows a bird from a cuckoo clock. He is rushed to a veterinary hospital, where every effort is made to remove it.</div><div><br /></div><div>Watch on RetroFlix: <a href=\"https://retroflix.org/the-cuckoo-bird-1939/\" rel=\"ugc nofollow\">https://retroflix.org/the-cuckoo-bird-1939/</a></div>",
+  "language": "eng",
+  "licenseurl": "https://creativecommons.org/publicdomain/mark/1.0/",
+  "scanner": "Internet Archive HTML5 Uploader 1.7.0",
+  "subject": "The Cuckoo Bird (1939)",
+  "title": "The Cuckoo Bird (1939)",
+  "uploader": "upload@retroflix.org",
+  "publicdate": "2024-08-09 11:23:24",
+  "addeddate": "2024-08-09 11:23:24",
+  "curation": "[curator]validator@archive.org[/curator][date]20240809112353[/date][comment]checked for malware[/comment]",
+  "year": "1939",
+  "sound": "sound",
+  "color": "color",
+  "collection_added": [
+   "feature_films",
+   "moviesandfilms"
+  ]
+ },
+ "files": [
+  {
+   "name": "The Cuckoo Bird (1939).mp4",
+   "format": "MPEG4",
+   "width": "640",
+   "height": "480",
+   "size": "29941038",
+   "length": "305.39",
+   "source": "original",
+   "md5": "8b36b33e5301f4f95e94acc0c8249a0b"
+  }
+ ],
+ "files_total": 17
+}

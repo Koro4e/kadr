@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "plugins": {
+    "org.kadr.archive-public-domain": {
+      "enabled": true,
+      "quarantined": false
+    },
+    "org.kadr.ashdi": {
+      "enabled": false,
+      "quarantined": false
+    },
+    "org.kadr.dailymotion": {
+      "enabled": true,
+      "quarantined": false
+    },
+    "org.kadr.eneyida": {
+      "enabled": false,
+      "quarantined": false
+    },
+    "org.kadr.rutube": {
+      "enabled": true,
+      "quarantined": false
+    },
+    "org.kadr.ua-official": {
+      "enabled": true,
+      "quarantined": false
+    },
+    "org.kadr.vidlink": {
+      "enabled": true,
+      "quarantined": false
+    },
+    "source.lampac.nextgen": {
+      "enabled": true,
+      "quarantined": false
+    }
+  }
+}

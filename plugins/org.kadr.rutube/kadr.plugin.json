@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "id": "org.kadr.rutube",
+  "name": "RUTUBE — поиск и HLS",
+  "version": "1.0.0",
+  "description": {
+    "ru": "Поиск по открытому каталогу RUTUBE и воспроизведение через официальный HLS-балансер rutube.ru. Плагин ходит только на rutube.ru и bl.rutube.ru, ничего не проксирует, не хранит и не обходит ограничения: приватные, платные и удалённые видео отбрасываются на стороне плагина.",
+    "en": "Search over the public RUTUBE catalog and play through the official RUTUBE HLS balancer. Touches only rutube.ru and bl.rutube.ru; no proxying, caching or restriction bypass."
+  },
+  "capabilities": [
+    "catalog",
+    "search",
+    "stream"
+  ],
+  "permissions": {
+    "network": {
+      "hosts": [
+        "rutube.ru",
+        "bl.rutube.ru",
+        "127.0.0.1"
+      ],
+      "local_network": true
+    }
+  },
+  "config": [],
+  "rows": [
+    {
+      "id": "search",
+      "title": {
+        "ru": "Поиск на RUTUBE",
+        "en": "Search RUTUBE"
+      },
+      "request": {
+        "url": "http://127.0.0.1:8790/rt-search?q={query}",
+        "method": "get",
+        "headers": {
+          "accept": "application/json"
+        },
+        "timeout_ms": 30000
+      },
+      "items_pointer": "/results",
+      "map": {
+        "title": "/title",
+        "url": "/id",
+        "subtitle": "/author",
+        "poster": "/poster"
+      }
+    }
+  ],
+  "actions": [
+    {
+      "id": "resolve-hls",
+      "title": {
+        "ru": "Воспроизвести HLS (RUTUBE)",
+        "en": "Play HLS (RUTUBE)"
+      },
+      "request": {
+        "url": "http://127.0.0.1:8790/rt?id={item_id}",
+        "method": "get",
+        "headers": {
+          "accept": "application/json"
+        },
+        "timeout_ms": 30000
+      },
+      "url_pointer": "/url"
+    }
+  ]
+}

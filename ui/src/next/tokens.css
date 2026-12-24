@@ -1,0 +1,127 @@
+/* ==========================================================================
+   KADR · «Афиша и Зал» (Playbill & Hall) — 2026-12-23 full redesign
+   Один источник истины. Всё остальное (старые слои) — только совместимость.
+   ========================================================================== */
+@import "@fontsource/golos-text/cyrillic-400.css";
+@import "@fontsource/golos-text/cyrillic-500.css";
+@import "@fontsource/golos-text/cyrillic-600.css";
+@import "@fontsource/golos-text/latin-400.css";
+@import "@fontsource/golos-text/latin-500.css";
+@import "@fontsource/golos-text/latin-600.css";
+@import "@fontsource/unbounded/cyrillic-500.css";
+@import "@fontsource/unbounded/cyrillic-600.css";
+@import "@fontsource/unbounded/cyrillic-700.css";
+@import "@fontsource/unbounded/latin-500.css";
+@import "@fontsource/unbounded/latin-600.css";
+@import "@fontsource/jetbrains-mono/cyrillic-400.css";
+@import "@fontsource/jetbrains-mono/cyrillic-500.css";
+@import "@fontsource/jetbrains-mono/cyrillic-600.css";
+@import "@fontsource/jetbrains-mono/latin-500.css";
+
+:root {
+  /* --- бумага (вне зала) --- */
+  --n-paper: #f3ecdd;
+  --n-paper-hi: #fbf7ef;
+  --n-paper-lo: #eae1cf;
+  --n-ink: #17140f;
+  --n-ink-soft: #5c5346;
+  --n-ink-faint: #857a6a;
+  --n-rule: #d8cdbb;
+  --n-rule-strong: #b9ab95;
+  --n-signal: #d8432b;
+  --n-signal-ink: #fbf7ef;
+  --n-ok: #3f6b4a;
+  --n-warn: #a86b1e;
+
+  /* --- зал (тьма только там, где фильм) --- */
+  --n-hall: #100f0e;
+  --n-hall-raised: #1b1916;
+  --n-hall-hi: #26231f;
+  --n-on-hall: #f4eee3;
+  --n-on-hall-soft: #bfb5a5;
+  --n-on-hall-faint: #8d8476;
+  --n-rule-dark: #332f29;
+  --n-signal-hall: #ec5a42;
+
+  /* --- типографика --- */
+  --n-display: "Unbounded", "Arial Black", Impact, sans-serif;
+  --n-sans: "Golos Text", "Manrope Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --n-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+
+  --n-fs-display: clamp(42px, 3.4vw + 28px, 104px);
+  --n-fs-h1: clamp(32px, 2vw + 20px, 56px);
+  --n-fs-h2: clamp(24px, 1.2vw + 17px, 40px);
+  --n-fs-h3: clamp(18px, 0.35vw + 16px, 22px);
+  --n-fs-lead: clamp(17px, 0.35vw + 15.5px, 20px);
+  --n-fs-body: clamp(15px, 0.15vw + 14.6px, 16.5px);
+  --n-fs-small: 14px;
+  --n-fs-caption: 13px;
+  --n-fs-label: 12.5px;
+  --n-fs-mono: 12.5px;
+
+  /* --- ритм --- */
+  --n-gutter: clamp(20px, 4.5vw, 72px);
+  --n-gap-1: 4px;
+  --n-gap-2: 8px;
+  --n-gap-3: 12px;
+  --n-gap-4: 16px;
+  --n-gap-5: 24px;
+  --n-gap-6: 32px;
+  --n-gap-7: 48px;
+  --n-gap-8: 64px;
+  --n-section: clamp(64px, 6.5vw, 112px);
+
+  /* --- форма: печать, почти прямые углы --- */
+  --n-r-0: 0px;
+  --n-r-1: 2px;
+  --n-r-2: 4px;
+  --n-r-pill: 999px;
+
+  /* --- тени: почти нет, одна мягкая для «предмета» --- */
+  --n-shadow-poster: 0 24px 48px -20px rgba(23, 20, 15, 0.55), 0 8px 16px -8px rgba(23, 20, 15, 0.35);
+  --n-shadow-ticket: 0 10px 24px -14px rgba(23, 20, 15, 0.45);
+
+  /* --- motion: 4 длительности, 3 кривые --- */
+  --n-dur-tick: 120ms;
+  --n-dur-fast: 160ms;
+  --n-dur-move: 220ms;
+  --n-dur-reveal: 420ms;
+  --n-dur-poster: 400ms;
+  --n-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --n-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --n-ease-curtain: cubic-bezier(0.65, 0, 0.35, 1);
+  --n-stagger: 55ms;
+
+  /* --- фокус: одно кольцо на всё --- */
+  --n-ring: 3px;
+  --n-ring-offset: 3px;
+  --n-focus: var(--n-signal);
+  --n-focus-on-dark: #f3ecdd;
+
+  /* --- слой поверх поверхностей --- */
+  --n-z-top: 60;
+
+  /* Поверхность по умолчанию */
+  --n-bg: var(--n-paper);
+  --n-fg: var(--n-ink);
+  --n-fg-soft: var(--n-ink-soft);
+  --n-fg-faint: var(--n-ink-faint);
+  --n-line: var(--n-rule);
+  --n-line-strong: var(--n-rule-strong);
+  --n-card: var(--n-paper-hi);
+  --n-accent: var(--n-signal);
+}
+
+/* Зал: тот же набор имён, тёмные значения */
+html[data-surface="hall"],
+[data-surface="hall"] {
+  --n-bg: var(--n-hall);
+  --n-fg: var(--n-on-hall);
+  --n-fg-soft: var(--n-on-hall-soft);
+  --n-fg-faint: var(--n-on-hall-faint);
+  --n-line: var(--n-rule-dark);
+  --n-line-strong: #4a443b;
+  --n-card: var(--n-hall-raised);
+  --n-accent: var(--n-signal-hall);
+  --n-focus: var(--n-focus-on-dark);
+}

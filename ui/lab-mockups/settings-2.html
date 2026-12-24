@@ -1,0 +1,1074 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KADR — Настройки</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --paper: #f3eee7;
+      --paper-warm: #ece5da;
+      --ink: #171614;
+      --ink-muted: #5d5954;
+      --ink-soft: #7a7670;
+      --line: rgba(23, 22, 20, 0.12);
+      --line-strong: rgba(23, 22, 20, 0.24);
+      --copper: #b86a43;
+      --copper-deep: #9f5634;
+      --copper-pale: rgba(184, 106, 67, 0.10);
+      --surface: #fbf8f3;
+      --shadow: 0 20px 60px rgba(23, 22, 20, 0.08);
+      --radius: 4px;
+      --transition: 200ms cubic-bezier(0.2, 0.7, 0.2, 1);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      font-family: "IBM Plex Sans", "Geist", system-ui, -apple-system, sans-serif;
+      color: var(--ink);
+      background: var(--paper);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      overflow-x: hidden;
+    }
+
+    /* subtle paper texture */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.035;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+      mix-blend-mode: multiply;
+    }
+
+    .page {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    }
+
+    /* LEFT: poster / atmosphere */
+    .poster {
+      position: relative;
+      min-height: 100vh;
+      padding: 40px 44px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      color: #f4eee7;
+      background: #141312;
+      overflow: hidden;
+      isolation: isolate;
+    }
+
+    .poster-bg {
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(180deg, rgba(18, 17, 16, 0.28) 0%, rgba(18, 17, 16, 0.18) 30%, rgba(18, 17, 16, 0.62) 72%, rgba(18, 17, 16, 0.92) 100%),
+        linear-gradient(90deg, rgba(18, 17, 16, 0.35) 0%, rgba(18, 17, 16, 0.05) 60%, rgba(18, 17, 16, 0.25) 100%),
+        url("https://image.tmdb.org/t/p/w1280/tsRy63Mu5cu8etL1X7ZLyf7UP1M.jpg") center 22% / cover no-repeat;
+      filter: saturate(0.55) brightness(0.78) contrast(1.02);
+      z-index: 0;
+      transform: scale(1.01);
+    }
+
+    .poster::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background:
+        radial-gradient(ellipse 70% 50% at 30% 20%, rgba(214, 160, 120, 0.12), transparent 70%);
+    }
+
+    .poster-top,
+    .poster-bottom {
+      position: relative;
+      z-index: 2;
+    }
+
+    .masthead {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 24px;
+    }
+
+    .wordmark {
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.28em;
+      text-transform: uppercase;
+      color: #f2ebe2;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .wordmark::before {
+      content: "";
+      width: 28px;
+      height: 1px;
+      background: rgba(242, 235, 226, 0.7);
+    }
+
+    .poster-tag {
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: rgba(242, 235, 226, 0.68);
+      text-align: right;
+      line-height: 1.8;
+    }
+
+    .poster-bottom {
+      max-width: 520px;
+    }
+
+    .poster-kicker {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: rgba(242, 235, 226, 0.66);
+      margin: 0 0 18px 0;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .poster-kicker::after {
+      content: "";
+      height: 1px;
+      width: 56px;
+      background: rgba(242, 235, 226, 0.32);
+    }
+
+    .poster-title {
+      font-family: "Instrument Serif", Georgia, serif;
+      font-size: clamp(44px, 5.2vw, 76px);
+      line-height: 0.96;
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      margin: 0;
+      color: #f6f1ea;
+      text-wrap: balance;
+    }
+
+    .poster-title em {
+      font-style: italic;
+      color: #e8c9a8;
+    }
+
+    .poster-note {
+      margin: 28px 0 0 0;
+      font-size: 14px;
+      line-height: 1.85;
+      color: rgba(242, 235, 226, 0.74);
+      max-width: 380px;
+    }
+
+    .poster-index {
+      margin-top: 36px;
+      display: flex;
+      gap: 28px;
+      padding-top: 22px;
+      border-top: 1px solid rgba(242, 235, 226, 0.16);
+      align-items: flex-end;
+    }
+
+    .index-item .num {
+      font-family: "Instrument Serif", Georgia, serif;
+      font-size: 30px;
+      line-height: 1;
+      color: #f2ebe2;
+      display: block;
+      margin-bottom: 8px;
+    }
+
+    .index-item .lbl {
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: rgba(242, 235, 226, 0.56);
+    }
+
+    /* RIGHT: settings */
+    .settings {
+      background: var(--paper);
+      padding: 40px 48px 36px 48px;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      position: relative;
+    }
+
+    .settings-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 24px;
+      padding-bottom: 28px;
+      margin-bottom: 8px;
+      border-bottom: 1px solid var(--line-strong);
+    }
+
+    .settings-header .kicker {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--copper);
+      margin: 0 0 14px 0;
+      display: block;
+    }
+
+    .settings-header h1 {
+      margin: 0;
+      font-family: "Instrument Serif", Georgia, serif;
+      font-size: 48px;
+      line-height: 1;
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+
+    .settings-header .lede {
+      margin: 14px 0 0 0;
+      font-size: 14px;
+      line-height: 1.8;
+      color: var(--ink-muted);
+      max-width: 420px;
+    }
+
+    .close-link {
+      appearance: none;
+      border: none;
+      background: none;
+      padding: 8px 0;
+      margin: 4px 0 0 0;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink-muted);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      transition: color var(--transition);
+      white-space: nowrap;
+      border-bottom: 1px solid transparent;
+    }
+
+    .close-link:hover {
+      color: var(--ink);
+      border-bottom-color: var(--line-strong);
+    }
+
+    .close-link svg {
+      width: 16px;
+      height: 16px;
+      stroke: currentColor;
+      stroke-width: 1.4;
+      fill: none;
+    }
+
+    .group {
+      padding: 28px 0;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .group:last-of-type {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .group-head {
+      display: grid;
+      grid-template-columns: 180px minmax(0, 1fr);
+      gap: 32px;
+      align-items: start;
+    }
+
+    .group-name {
+      padding-top: 2px;
+    }
+
+    .group-name h2 {
+      margin: 0;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--ink);
+    }
+
+    .group-name p {
+      margin: 10px 0 0 0;
+      font-size: 13px;
+      line-height: 1.75;
+      color: var(--ink-soft);
+      max-width: 160px;
+    }
+
+    .group-body {
+      min-width: 0;
+    }
+
+    .field {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 24px;
+      padding: 14px 0;
+    }
+
+    .field + .field {
+      border-top: 1px solid rgba(23, 22, 20, 0.07);
+    }
+
+    .field:first-child { padding-top: 0; }
+    .field:last-child { padding-bottom: 0; }
+
+    .field-label {
+      padding-top: 6px;
+      min-width: 0;
+    }
+
+    .field-label label,
+    .field-label .label {
+      display: block;
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--ink);
+      line-height: 1.4;
+    }
+
+    .field-label .hint {
+      margin: 6px 0 0 0;
+      font-size: 13px;
+      line-height: 1.7;
+      color: var(--ink-soft);
+      max-width: 320px;
+    }
+
+    /* Segmented control: underline style */
+    .segmented {
+      display: inline-flex;
+      align-items: center;
+      gap: 0;
+      border-bottom: 1px solid var(--line);
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .segmented button {
+      appearance: none;
+      border: none;
+      background: transparent;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--ink-soft);
+      padding: 10px 16px;
+      cursor: pointer;
+      position: relative;
+      transition: color var(--transition);
+      white-space: nowrap;
+      min-width: 72px;
+    }
+
+    .segmented button::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -1px;
+      height: 2px;
+      background: transparent;
+      transition: background-color var(--transition), transform var(--transition);
+      transform: scaleX(0.5);
+    }
+
+    .segmented button:hover {
+      color: var(--ink);
+    }
+
+    .segmented button.active {
+      color: var(--ink);
+    }
+
+    .segmented button.active::after {
+      background: var(--copper);
+      transform: scaleX(1);
+    }
+
+    /* Toggle: tactile mechanical */
+    .toggle {
+      position: relative;
+      width: 54px;
+      height: 30px;
+      display: inline-block;
+      flex-shrink: 0;
+      margin-top: 4px;
+    }
+
+    .toggle input {
+      position: absolute;
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .toggle-ui {
+      position: absolute;
+      inset: 0;
+      border-radius: 30px;
+      background: #d8d2c9;
+      border: 1px solid #c9c1b5;
+      cursor: pointer;
+      transition: all 220ms ease;
+      box-shadow: inset 0 2px 6px rgba(23, 22, 20, 0.08);
+    }
+
+    .toggle-ui::after {
+      content: "";
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #fbf8f3;
+      box-shadow: 0 1px 4px rgba(23, 22, 20, 0.22), 0 0 0 1px rgba(23,22,20,0.04);
+      transition: transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1), background-color 220ms ease;
+    }
+
+    .toggle input:checked + .toggle-ui {
+      background: #c97d59;
+      border-color: #b86d48;
+    }
+
+    .toggle input:checked + .toggle-ui::after {
+      transform: translateX(24px);
+      background: #fffaf5;
+    }
+
+    .toggle input:focus-visible + .toggle-ui {
+      outline: 2px solid var(--copper);
+      outline-offset: 3px;
+    }
+
+    .toggle-ui:hover {
+      filter: brightness(0.985);
+    }
+
+    /* Library block */
+    .folder-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 18px;
+      padding: 18px 0 20px 0;
+      border-bottom: 1px solid rgba(23, 22, 20, 0.07);
+    }
+
+    .folder-icon {
+      width: 42px;
+      height: 42px;
+      border: 1px solid var(--line-strong);
+      border-radius: 4px;
+      display: grid;
+      place-items: center;
+      color: var(--ink);
+      flex-shrink: 0;
+      background: var(--surface);
+    }
+
+    .folder-icon svg {
+      width: 20px;
+      height: 20px;
+      stroke: currentColor;
+      stroke-width: 1.3;
+      fill: none;
+    }
+
+    .folder-meta {
+      flex: 1;
+      min-width: 0;
+      padding-top: 1px;
+    }
+
+    .folder-meta .cap {
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--ink-soft);
+      margin-bottom: 6px;
+    }
+
+    .folder-meta .path {
+      font-size: 17px;
+      color: var(--ink);
+      line-height: 1.35;
+      word-break: break-word;
+      font-weight: 400;
+    }
+
+    .folder-meta .status {
+      margin-top: 10px;
+      font-size: 13px;
+      color: var(--ink-muted);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .folder-meta .status::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      background: #7a9a76;
+      border-radius: 50%;
+      flex-shrink: 0;
+      box-shadow: 0 0 0 3px rgba(122, 154, 118, 0.14);
+    }
+
+    .actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding-top: 20px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      appearance: none;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      padding: 13px 20px;
+      border-radius: 3px;
+      border: 1px solid var(--line-strong);
+      background: transparent;
+      color: var(--ink);
+      cursor: pointer;
+      transition: all var(--transition);
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      background: rgba(23, 22, 20, 0.035);
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn-primary {
+      background: var(--ink);
+      color: #f5f1ea;
+      border-color: var(--ink);
+    }
+
+    .btn-primary:hover {
+      background: #2c2a27;
+      border-color: #2c2a27;
+    }
+
+    .btn svg {
+      width: 15px;
+      height: 15px;
+      stroke: currentColor;
+      stroke-width: 1.5;
+      fill: none;
+    }
+
+    .scan-note {
+      margin-left: auto;
+      font-size: 12px;
+      color: var(--ink-soft);
+      letter-spacing: 0.01em;
+    }
+
+    /* About */
+    .about-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 28px 40px;
+      align-items: start;
+    }
+
+    .about-name {
+      font-family: "Instrument Serif", Georgia, serif;
+      font-size: 30px;
+      line-height: 1.1;
+      color: var(--ink);
+      margin: 0 0 10px 0;
+      font-weight: 400;
+    }
+
+    .about-desc {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.85;
+      color: var(--ink-muted);
+      max-width: 380px;
+    }
+
+    .about-stats {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-width: 200px;
+      padding-top: 4px;
+    }
+
+    .stat {
+      display: flex;
+      justify-content: space-between;
+      gap: 24px;
+      align-items: baseline;
+      font-size: 13px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid rgba(23, 22, 20, 0.07);
+    }
+
+    .stat:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .stat .k {
+      color: var(--ink-soft);
+    }
+
+    .stat .v {
+      color: var(--ink);
+      font-weight: 500;
+      text-align: right;
+    }
+
+    .stat .v.live {
+      color: #5f7a5b;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .stat .v.live::before {
+      content: "";
+      width: 5px;
+      height: 5px;
+      background: #7a9a76;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .tmdb-note {
+      margin-top: 24px;
+      padding-top: 18px;
+      border-top: 1px solid var(--line);
+      font-size: 12px;
+      line-height: 1.8;
+      color: #7a7670;
+      display: flex;
+      gap: 16px;
+      align-items: flex-start;
+    }
+
+    .tmdb-badge {
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      color: #6f6b65;
+      border: 1px solid rgba(23, 22, 20, 0.2);
+      padding: 5px 7px;
+      border-radius: 2px;
+      flex-shrink: 0;
+      margin-top: 2px;
+      background: rgba(23, 22, 20, 0.02);
+    }
+
+    /* Footer bar */
+    .settings-footer {
+      margin-top: auto;
+      padding-top: 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 20px;
+      font-size: 12px;
+      color: var(--ink-soft);
+    }
+
+    .settings-footer .local-mark {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .settings-footer .local-mark::before {
+      content: "";
+      width: 18px;
+      height: 1px;
+      background: var(--copper);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 28px;
+      right: 28px;
+      background: #1c1b19;
+      color: #f3eee7;
+      padding: 14px 20px;
+      border-radius: 3px;
+      font-size: 13px;
+      font-weight: 500;
+      line-height: 1.5;
+      box-shadow: 0 12px 32px rgba(23, 22, 20, 0.22);
+      z-index: 50;
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: all 240ms cubic-bezier(0.2, 0.7, 0.2, 1);
+      max-width: min(420px, calc(100vw - 56px));
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Responsive */
+    @media (max-width: 1180px) {
+      .page {
+        grid-template-columns: 1fr;
+      }
+      .poster {
+        min-height: 58vh;
+        padding: 32px 28px;
+      }
+      .settings {
+        padding: 36px 28px;
+      }
+      .group-head {
+        grid-template-columns: 1fr;
+        gap: 18px;
+      }
+      .group-name p {
+        max-width: none;
+      }
+    }
+
+    @media (max-width: 680px) {
+      .poster {
+        min-height: 52vh;
+        padding: 24px 20px;
+      }
+      .poster-title { font-size: 48px; }
+      .poster-index { gap: 20px; flex-wrap: wrap; }
+      .settings { padding: 28px 20px; }
+      .settings-header { flex-direction: column; align-items: flex-start; }
+      .settings-header h1 { font-size: 40px; }
+      .field {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+      }
+      .segmented { width: 100%; }
+      .segmented button { flex: 1; min-width: 0; }
+      .about-grid { grid-template-columns: 1fr; }
+      .about-stats { min-width: 0; width: 100%; }
+      .actions { flex-direction: column; align-items: stretch; }
+      .actions .btn { justify-content: center; }
+      .scan-note { margin-left: 0; }
+      .toast { left: 20px; right: 20px; max-width: none; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation: none !important;
+        transition: none !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <aside class="poster" aria-label="KADR">
+      <div class="poster-bg" aria-hidden="true"></div>
+
+      <div class="poster-top">
+        <div class="masthead">
+          <div class="wordmark">Kadr</div>
+          <div class="poster-tag">Локальная<br>кинотека</div>
+        </div>
+      </div>
+
+      <div class="poster-bottom">
+        <p class="poster-kicker">Персональная коллекция</p>
+        <h2 class="poster-title">Ваше кино.<br><em>Ваши правила.</em></h2>
+        <p class="poster-note">KADR хранит библиотеку на вашем устройстве. Никаких облаков, подписок и ожиданий — только фильмы и мгновенный отклик.</p>
+        <div class="poster-index">
+          <div class="index-item">
+            <span class="num">54</span>
+            <span class="lbl">Тайтла</span>
+          </div>
+          <div class="index-item">
+            <span class="num">54</span>
+            <span class="lbl">Файла</span>
+          </div>
+          <div class="index-item">
+            <span class="num">~3 мс</span>
+            <span class="lbl">Ответ API</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <main class="settings" aria-labelledby="settings-title">
+      <header class="settings-header">
+        <div>
+          <span class="kicker">Параметры</span>
+          <h1 id="settings-title">Настройки</h1>
+          <p class="lede">Всё важное — на одном экране. Изменения применяются сразу и сохраняются локально.</p>
+        </div>
+        <button type="button" class="close-link" id="closeBtn" aria-label="Закрыть настройки">
+          <span>Закрыть</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </header>
+
+      <section class="group" aria-labelledby="g-interface">
+        <div class="group-head">
+          <div class="group-name">
+            <h2 id="g-interface">Интерфейс</h2>
+            <p>Язык и отображение элементов.</p>
+          </div>
+          <div class="group-body">
+            <div class="field">
+              <div class="field-label">
+                <span class="label" id="lang-label">Язык</span>
+                <p class="hint">Язык меню, кнопок и системных сообщений.</p>
+              </div>
+              <div class="segmented" role="radiogroup" aria-labelledby="lang-label">
+                <button type="button" class="active" data-group="lang" data-value="ru" aria-pressed="true">Русский</button>
+                <button type="button" data-group="lang" data-value="en" aria-pressed="false">English</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="group" aria-labelledby="g-playback">
+        <div class="group-head">
+          <div class="group-name">
+            <h2 id="g-playback">Воспроизведение</h2>
+            <p>Поведение плеера во время просмотра.</p>
+          </div>
+          <div class="group-body">
+            <div class="field">
+              <div class="field-label">
+                <label for="subsToggle">Субтитры</label>
+                <p class="hint">Включать субтитры автоматически, когда они есть.</p>
+              </div>
+              <label class="toggle">
+                <input type="checkbox" id="subsToggle" checked>
+                <span class="toggle-ui" aria-hidden="true"></span>
+              </label>
+            </div>
+            <div class="field">
+              <div class="field-label">
+                <label for="resumeToggle">Продолжать воспроизведение</label>
+                <p class="hint">Продолжать просмотр с момента остановки.</p>
+              </div>
+              <label class="toggle">
+                <input type="checkbox" id="resumeToggle" checked>
+                <span class="toggle-ui" aria-hidden="true"></span>
+              </label>
+            </div>
+            <div class="field">
+              <div class="field-label">
+                <span class="label" id="quality-label">Качество</span>
+                <p class="hint">Предпочитаемое разрешение при наличии вариантов.</p>
+              </div>
+              <div class="segmented" role="radiogroup" aria-labelledby="quality-label">
+                <button type="button" data-group="quality" data-value="1080p" aria-pressed="false">1080p</button>
+                <button type="button" class="active" data-group="quality" data-value="4K" aria-pressed="true">4K</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="group" aria-labelledby="g-library">
+        <div class="group-head">
+          <div class="group-name">
+            <h2 id="g-library">Библиотека</h2>
+            <p>Папки с фильмами и сканирование коллекции.</p>
+          </div>
+          <div class="group-body">
+            <div class="folder-row">
+              <div class="folder-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H10l2 2h6.5A2.5 2.5 0 0 1 21 9.5v7a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 16.5z"/></svg>
+              </div>
+              <div class="folder-meta">
+                <div class="cap">Папка библиотеки</div>
+                <div class="path" id="libraryPath">D:\Фильмы</div>
+                <div class="status" id="libraryStatus">54 файла · 54 тайтла</div>
+              </div>
+            </div>
+            <div class="actions">
+              <button type="button" class="btn btn-primary" id="addFolderBtn">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                <span>Добавить папку</span>
+              </button>
+              <button type="button" class="btn" id="scanBtn">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg>
+                <span>Сканировать</span>
+              </button>
+              <span class="scan-note" id="scanNote">Последнее сканирование: только что</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="group" aria-labelledby="g-about">
+        <div class="group-head">
+          <div class="group-name">
+            <h2 id="g-about">О приложении</h2>
+            <p>Версия и сведения о работе KADR.</p>
+          </div>
+          <div class="group-body">
+            <div class="about-grid">
+              <div>
+                <p class="about-name">KADR</p>
+                <p class="about-desc">Локальная кинотека, которая относится к вашей коллекции бережно: быстро открывает, ничего не отдаёт наружу и всегда остаётся под вашим контролем.</p>
+              </div>
+              <div class="about-stats">
+                <div class="stat">
+                  <span class="k">Версия</span>
+                  <span class="v">0.1.0</span>
+                </div>
+                <div class="stat">
+                  <span class="k">Локальный API</span>
+                  <span class="v live">~3 мс</span>
+                </div>
+                <div class="stat">
+                  <span class="k">Режим</span>
+                  <span class="v">local-first</span>
+                </div>
+              </div>
+            </div>
+            <div class="tmdb-note">
+              <span class="tmdb-badge">TMDB</span>
+              <span>This product uses the TMDB API but is not endorsed or certified by TMDB.</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <footer class="settings-footer">
+        <span class="local-mark">Данные хранятся на этом устройстве</span>
+        <span>KADR / 2026</span>
+      </footer>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      const toast = document.getElementById('toast');
+      let toastTimer;
+
+      function showToast(message) {
+        toast.textContent = message;
+        toast.classList.add('show');
+        window.clearTimeout(toastTimer);
+        toastTimer = window.setTimeout(function () {
+          toast.classList.remove('show');
+        }, 2200);
+      }
+
+      function setActive(group, value) {
+        const buttons = document.querySelectorAll('[data-group="' + group + '"]');
+        buttons.forEach(function (btn) {
+          const isActive = btn.getAttribute('data-value') === value;
+          btn.classList.toggle('active', isActive);
+          btn.setAttribute('aria-pressed', String(isActive));
+        });
+      }
+
+      document.querySelectorAll('[data-group]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const group = btn.getAttribute('data-group');
+          const value = btn.getAttribute('data-value');
+          setActive(group, value);
+          if (group === 'lang') {
+            showToast(value === 'ru' ? 'Язык интерфейса: русский' : 'Interface language: English');
+          } else if (group === 'quality') {
+            showToast('Качество воспроизведения: ' + value);
+          }
+        });
+      });
+
+      document.getElementById('subsToggle').addEventListener('change', function (e) {
+        showToast(e.target.checked ? 'Субтитры включены' : 'Субтитры выключены');
+      });
+
+      document.getElementById('resumeToggle').addEventListener('change', function (e) {
+        showToast(e.target.checked ? 'Продолжение воспроизведения включено' : 'Продолжение воспроизведения выключено');
+      });
+
+      document.getElementById('closeBtn').addEventListener('click', function () {
+        showToast('Настройки сохранены');
+      });
+
+      document.getElementById('addFolderBtn').addEventListener('click', function () {
+        showToast('Выбор папки доступен в настольном приложении KADR');
+      });
+
+      const scanBtn = document.getElementById('scanBtn');
+      const scanNote = document.getElementById('scanNote');
+      const status = document.getElementById('libraryStatus');
+
+      scanBtn.addEventListener('click', function () {
+        if (scanBtn.dataset.busy === '1') return;
+        scanBtn.dataset.busy = '1';
+        scanBtn.disabled = true;
+        const label = scanBtn.querySelector('span');
+        label.textContent = 'Сканирование...';
+        status.textContent = 'Идёт сканирование библиотеки...';
+        scanNote.textContent = 'Проверяем папку D:\\Фильмы';
+
+        window.setTimeout(function () {
+          status.textContent = '54 файла · 54 тайтла';
+          scanNote.textContent = 'Последнее сканирование: только что';
+          label.textContent = 'Сканировать';
+          scanBtn.disabled = false;
+          scanBtn.dataset.busy = '0';
+          showToast('Библиотека обновлена. Новых файлов не найдено.');
+        }, 1400);
+      });
+    })();
+  </script>
+</body>
+</html>

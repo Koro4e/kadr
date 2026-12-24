@@ -1,0 +1,371 @@
+/* ==========================================================================
+   KADR · settings & data (settings-data-dev, task-18 / task-20)
+   Loaded after redesign.css. Only the settings sheet, the Data panel and the
+   header connection indicator live here; cards/views/animations are owned by
+   their authors. Tokens come from redesign.css (--my-*).
+   ========================================================================== */
+
+/* ---- caption hooks: shared by the Settings preview and the player ---- */
+html[data-subtitle-size="small"] { --kadr-cap-size: 16px; --kadr-cap-sheet: 13px; }
+html[data-subtitle-size="medium"] { --kadr-cap-size: 21px; --kadr-cap-sheet: 15px; }
+html[data-subtitle-size="large"] { --kadr-cap-size: 28px; --kadr-cap-sheet: 19px; }
+html[data-subtitle-bg="none"] { --kadr-cap-bg: transparent; --kadr-cap-shadow: 0 1px 3px rgba(0, 0, 0, 0.95), 0 0 2px rgba(0, 0, 0, 0.9); --kadr-cap-swatch: transparent; }
+html[data-subtitle-bg="translucent"] { --kadr-cap-bg: rgba(8, 8, 10, 0.55); --kadr-cap-shadow: 0 1px 2px rgba(0, 0, 0, 0.6); --kadr-cap-swatch: rgba(235, 235, 240, 0.48); }
+html[data-subtitle-bg="solid"] { --kadr-cap-bg: rgba(8, 8, 10, 0.92); --kadr-cap-shadow: none; --kadr-cap-swatch: #f1f1f3; }
+
+/* native <track> captions inside the player follow the same hooks
+   (::cue only understands a few properties: color, background-color, font, text-shadow) */
+video.player-video::cue {
+  font: 600 var(--kadr-cap-size, 21px) / 1.35 "Manrope Variable", "Manrope", system-ui, sans-serif;
+  color: #fff;
+  background-color: var(--kadr-cap-bg, rgba(8, 8, 10, 0.55));
+  text-shadow: var(--kadr-cap-shadow, 0 1px 2px rgba(0, 0, 0, 0.6));
+}
+
+/* ---- header connection indicator ---- */
+.kadr-conn {
+  position: fixed;
+  top: 22px;
+  right: clamp(16px, 2.2vw, 32px);
+  z-index: 80;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-width: min(340px, calc(100vw - 180px));
+  min-height: 30px;
+  padding: 5px 12px 5px 10px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: rgba(235, 235, 240, 0.72);
+  font-family: var(--my-sans);
+  font-size: 11.5px;
+  font-weight: 550;
+  line-height: 1.35;
+  letter-spacing: 0.01em;
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.7);
+  pointer-events: none;
+  transition: opacity 180ms var(--my-ease), background-color 180ms var(--my-ease);
+}
+.kadr-conn.is-local { background: rgba(10, 10, 12, 0.38); border-color: rgba(255, 255, 255, 0.06); }
+.kadr-conn.is-down {
+  padding: 5px 6px 5px 12px;
+  background: rgba(26, 12, 12, 0.86);
+  border-color: rgba(255, 138, 125, 0.38);
+  color: #ffd9d4;
+  text-shadow: none;
+  pointer-events: auto;
+}
+.kadr-conn-dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #8e8e93;
+}
+.kadr-conn.is-local .kadr-conn-dot { background: #5fd38d; box-shadow: 0 0 0 3px rgba(95, 211, 141, 0.16); }
+.kadr-conn.is-down .kadr-conn-dot { background: #ff7a6b; box-shadow: 0 0 0 3px rgba(255, 122, 107, 0.18); animation: kadr-conn-pulse 1.8s ease-in-out infinite; }
+.kadr-conn-text { min-width: 0; overflow-wrap: anywhere; }
+.kadr-conn-prefix { color: rgba(235, 235, 240, 0.5); font-weight: 500; }
+.kadr-conn-retry {
+  flex: none;
+  min-height: 28px;
+  padding: 0 10px;
+  margin-left: 2px;
+  border: 1px solid rgba(255, 190, 182, 0.4);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+  font-family: var(--my-sans);
+  font-size: 11.5px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background-color 120ms, border-color 120ms;
+}
+.kadr-conn-retry:hover { background: rgba(255, 255, 255, 0.14); border-color: rgba(255, 214, 208, 0.75); }
+.kadr-conn-retry:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+@keyframes kadr-conn-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+/* The open "Дымка" drawer already carries the status line: fold the chip away. */
+.app-shell:has(.kadr-drawer-layer.is-open) .kadr-conn { opacity: 0; pointer-events: none; }
+/* On narrow screens the hero picks start at the top edge: the chip moves into the
+   settings header row, right before the close button's 44px tap target. The empty
+   slot only exists while the sheet is open and closes it like the close button. */
+.kadr-conn-slot { display: none; }
+@media (max-width: 980px) {
+  /* only rendered while the settings sheet is open */
+  .kadr-conn-slot {
+    display: block;
+    position: fixed;
+    top: 34px;
+    right: 14px;
+    width: 40px;
+    height: 44px;
+    z-index: 102;
+    border-radius: 10px;
+    cursor: pointer;
+  }
+  /* phones & tablets, other screens: a small floating pill in the bottom corner */
+  .kadr-conn {
+    top: auto;
+    bottom: max(12px, env(safe-area-inset-bottom, 0px));
+    right: 12px;
+    max-width: calc(100vw - 24px);
+    min-height: 28px;
+    padding: 4px 11px 4px 9px;
+    font-size: 11px;
+    text-shadow: none;
+    pointer-events: none;
+  }
+  .kadr-conn.is-local {
+    background: rgba(10, 10, 12, 0.74);
+    border-color: rgba(255, 255, 255, 0.1);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+  }
+  .kadr-conn.is-down { flex-wrap: wrap; row-gap: 4px; border-radius: 14px; padding: 7px 8px 7px 12px; pointer-events: auto; }
+  /* …and inside the settings sheet: in its header row, just before the close button */
+  html:has(.my-settings) .kadr-conn {
+    top: 40px;
+    bottom: auto;
+    right: 64px;
+    max-width: calc(100vw - 140px);
+    pointer-events: none;
+    background: transparent;
+    border-color: transparent;
+  }
+  html:has(.my-settings) .kadr-conn.is-down {
+    top: 34px;
+    background: rgba(26, 12, 12, 0.9);
+    border-color: rgba(255, 138, 125, 0.38);
+    pointer-events: auto;
+  }
+}
+@media (max-width: 720px) {
+  .kadr-conn-prefix { display: none; }
+}
+@media (max-width: 360px) {
+  html:has(.my-settings) .kadr-conn { right: 60px; padding: 4px 8px 4px 7px; font-size: 10.5px; }
+  html:has(.my-settings) .kadr-conn.is-down { padding: 7px 8px 7px 12px; font-size: 11px; }
+}
+
+/* ---- settings sheet: structure ---- */
+.my-grp.kadr-grp { padding: 2px 0 14px; }
+.kadr-grp-title {
+  padding: 14px 2px 4px;
+  font-family: var(--my-sans);
+  font-size: 10.5px;
+  font-weight: 650;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #9c9ca3;
+  line-height: 1.4;
+}
+.kadr-row { min-height: 48px; }
+.kadr-row .my-row-label { flex: 1 1 auto; min-width: 0; }
+
+/* switch rows: label — state word — pill */
+.my-row.kadr-switch-row { gap: 10px; }
+.kadr-switch-state { margin-left: auto; font-weight: 600; color: #9c9ca3; }
+.kadr-switch-row.is-on .kadr-switch-state { color: #f5f5f7; }
+.kadr-switch {
+  position: relative;
+  flex: none;
+  width: 38px;
+  height: 22px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+  transition: background-color 160ms var(--my-ease), box-shadow 160ms var(--my-ease);
+}
+.kadr-switch i {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #b9b9c0;
+  transition: transform 160ms var(--my-ease), background-color 160ms var(--my-ease);
+}
+.kadr-switch-row:hover .kadr-switch { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.38); }
+.kadr-switch-row.is-on .kadr-switch { background: #f5f5f7; box-shadow: inset 0 0 0 1px #f5f5f7; }
+.kadr-switch-row.is-on .kadr-switch i { transform: translateX(16px); background: #101013; }
+.kadr-switch-row:focus-visible { outline: var(--my-focus); outline-offset: -2px; border-radius: 6px; }
+
+/* choice rows: label — segmented visual value */
+.my-row.kadr-choice-row { gap: 10px; min-height: 48px; }
+.kadr-choice {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.045);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+}
+.kadr-choice-opt {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 30px;
+  height: 26px;
+  padding: 0 7px;
+  border-radius: 6px;
+  font-family: var(--my-sans);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: #8e8e93;
+  transition: color 140ms, background-color 140ms;
+}
+.kadr-choice-opt.is-on { background: rgba(245, 245, 247, 0.94); color: #101013; }
+.kadr-choice-row:hover .kadr-choice-opt.is-on { background: #fff; }
+.kadr-choice-swatch { min-width: 24px; height: 18px; padding: 0; border-radius: 5px; background: rgba(255, 255, 255, 0.04); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.26); }
+.kadr-choice-swatch[data-bg="none"] { background: transparent; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.32); }
+.kadr-choice-swatch[data-bg="translucent"] { background: rgba(235, 235, 240, 0.42); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22); }
+.kadr-choice-swatch[data-bg="solid"] { background: rgba(245, 245, 247, 0.92); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28); }
+.kadr-choice-swatch.is-on { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.26), 0 0 0 2px #101013, 0 0 0 3.5px #f5f5f7; }
+.kadr-choice-swatch[data-bg="none"].is-on { background: transparent; }
+
+/* live caption preview inside the sheet */
+.kadr-caption-preview {
+  display: flex;
+  justify-content: center;
+  margin: 10px 2px 0;
+  padding: 16px 12px;
+  border-radius: 8px;
+  background:
+    radial-gradient(120% 140% at 18% 10%, rgba(120, 132, 150, 0.34), transparent 58%),
+    radial-gradient(90% 120% at 88% 92%, rgba(180, 120, 90, 0.28), transparent 60%),
+    linear-gradient(180deg, #23252a, #141518);
+  overflow: hidden;
+}
+.kadr-caption-preview span {
+  max-width: 100%;
+  padding: 3px 10px 4px;
+  border-radius: 4px;
+  background: var(--kadr-cap-bg, rgba(8, 8, 10, 0.55));
+  color: #fff;
+  font-family: var(--my-sans);
+  font-size: var(--kadr-cap-sheet, 15px);
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: center;
+  text-shadow: var(--kadr-cap-shadow, 0 1px 2px rgba(0, 0, 0, 0.6));
+  overflow-wrap: anywhere;
+  transition: font-size 160ms var(--my-ease), background-color 160ms var(--my-ease);
+}
+
+/* ---- buttons ---- */
+.kadr-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 0 16px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font-family: var(--my-sans);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 140ms var(--my-ease), border-color 140ms var(--my-ease), color 140ms var(--my-ease), transform 120ms var(--my-ease);
+}
+.kadr-btn svg { flex: none; }
+.kadr-btn:focus-visible { outline: var(--my-focus); outline-offset: 2px; }
+.kadr-btn:active { transform: translateY(1px); }
+.kadr-btn:disabled { opacity: 0.5; cursor: default; transform: none; }
+.kadr-btn-primary { background: #f5f5f7; color: #101013; }
+.kadr-btn-primary:hover:not(:disabled) { background: #fff; color: #101013; }
+.kadr-btn-secondary { background: rgba(255, 255, 255, 0.07); border-color: rgba(255, 255, 255, 0.16); color: #f5f5f7; }
+.kadr-btn-ghost { background: transparent; border-color: rgba(255, 255, 255, 0.2); color: #e9e9ee; }
+.kadr-btn-ghost:hover:not(:disabled) { background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.44); color: #fff; }
+.kadr-btn-danger { background: transparent; border-color: rgba(255, 140, 125, 0.36); color: #ffb9b0; }
+.kadr-btn-danger:hover:not(:disabled) { background: rgba(255, 120, 105, 0.1); border-color: rgba(255, 150, 136, 0.72); color: #ffd9d4; }
+.kadr-btn-danger-solid { background: #b3261e; border-color: #b3261e; color: #fff; }
+.kadr-btn-danger-solid:hover:not(:disabled) { background: #c9302a; border-color: #c9302a; }
+
+/* ---- library group ---- */
+.kadr-lib-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.kadr-lib-head .my-row-label { color: var(--my-text-2); }
+.kadr-lib-count { flex: none; font-family: var(--my-sans); font-size: 11.5px; color: #9c9ca3; white-space: nowrap; }
+.sheet-settings .scan-form.my-scan.kadr-scan { flex-direction: column; align-items: stretch; gap: 10px; margin: 4px 0 0; }
+.sheet-settings .my-scan.kadr-scan input { flex: none; width: 100%; height: 46px; padding: 0 14px; font-size: 14px; border-radius: 8px; background: rgba(8, 8, 10, 0.6); border: 1px solid var(--my-line-strong); color: var(--my-text); }
+.sheet-settings .my-scan.kadr-scan input:focus-visible { outline: var(--my-focus); outline-offset: 2px; border-color: transparent; }
+.kadr-scan-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.kadr-scan-actions .kadr-btn { min-height: 44px; padding: 0 18px; }
+.kadr-tmdb-note { max-width: none; padding-left: 10px; border-left: 2px solid rgba(255, 255, 255, 0.2); color: #a8a8af; }
+
+/* ---- data / privacy group ---- */
+.kadr-data-lede {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 8px 2px 0;
+  font-family: var(--my-sans);
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--my-text-2);
+}
+.kadr-data-lede svg { flex: none; margin-top: 3px; color: #a8a8af; }
+.kadr-data-lede p { margin: 0; }
+.kadr-data-trust {
+  margin-top: 10px;
+  padding: 12px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.035);
+  color: #e3e3e8;
+}
+.kadr-data-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 2px 0; }
+.kadr-data-actions .kadr-btn { min-height: 44px; }
+.kadr-file-input { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); border: 0; opacity: 0; pointer-events: none; }
+.kadr-data-msg {
+  margin: 8px 2px 0;
+  font-family: var(--my-sans);
+  font-size: 12.5px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.kadr-data-msg:focus { outline: none; }
+.kadr-data-msg.is-ok { color: #b9e3c6; }
+.kadr-data-msg.is-error { color: #f0b4ad; }
+.kadr-danger-zone { margin: 14px 2px 0; padding-top: 12px; border-top: 1px dashed rgba(255, 255, 255, 0.1); }
+.kadr-danger-zone > .kadr-btn-danger { min-height: 44px; }
+.kadr-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 14px 12px;
+  border: 1px solid rgba(255, 140, 125, 0.42);
+  border-radius: 10px;
+  background: rgba(64, 18, 15, 0.5);
+}
+.kadr-confirm-title { font-family: var(--my-sans); font-size: 14px; font-weight: 650; color: #ffe4df; }
+.kadr-confirm-text { margin: 0; font-family: var(--my-sans); font-size: 12.5px; line-height: 1.55; color: #f0c9c3; }
+.kadr-confirm-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.kadr-confirm-actions .kadr-btn { min-height: 42px; }
+.kadr-confirm .kadr-btn-ghost { border-color: rgba(255, 255, 255, 0.24); }
+
+/* narrower sheets: keep segmented controls from squeezing the label */
+@media (max-width: 400px) {
+  .my-row.kadr-choice-row { flex-wrap: wrap; row-gap: 8px; padding-top: 10px; padding-bottom: 10px; }
+  .my-row.kadr-choice-row .my-row-label { flex: 1 1 100%; }
+  .my-row.kadr-choice-row .kadr-choice { margin-left: 0; }
+}
+
+/* manual "Уменьшить движение": calm the sheet's own transitions and scrolling */
+html.kadr-reduced-motion .my-settings *,
+html.kadr-reduced-motion .kadr-conn,
+html.kadr-reduced-motion .kadr-conn * { transition: none !important; animation: none !important; }
+html.kadr-reduced-motion .sheet-body,
+html.kadr-reduced-motion .main-pane { scroll-behavior: auto !important; }
+@media (prefers-reduced-motion: reduce) {
+  .kadr-conn.is-down .kadr-conn-dot { animation: none; }
+  .kadr-switch, .kadr-switch i, .kadr-caption-preview span, .kadr-btn { transition: none; }
+}

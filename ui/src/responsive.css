@@ -1,0 +1,1799 @@
+/* ==========================================================================
+   KADR — responsive layout layer
+   Loaded after index.css. Converts the fixed 1920x1080 scene into a fluid
+   100vw / 100dvh application and fixes the settings sheet geometry.
+   ========================================================================== */
+
+:root {
+  --pad-x: clamp(24px, 5vw, 112px);
+  --rail-gap: clamp(18px, 1.6vw, 30px);
+  --section-gap: clamp(64px, 7vw, 128px);
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+}
+
+body {
+  overflow: hidden;
+}
+
+main {
+  position: absolute;
+  inset: 0;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  max-width: 100%;
+  transform: none !important;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  isolation: isolate;
+}
+
+.app-shell {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.main-pane {
+  position: relative;
+  inset: auto;
+  flex: 1 1 auto;
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 0;
+}
+
+.home-view {
+  min-height: 100%;
+}
+
+/* --------------------------------------------------------------------------
+   Top bar
+   -------------------------------------------------------------------------- */
+
+.main-nav {
+  --nav-pad: clamp(8px, 0.95vw, 16px);
+  gap: 0;
+  height: 100%;
+  min-width: 0;
+}
+
+.nav-link::after {
+  left: var(--nav-pad);
+  right: var(--nav-pad);
+  bottom: 4px;
+}
+
+.top-icon svg {
+  width: 19px;
+  height: 19px;
+}
+
+.status-chip span:last-child:not(.status-dot) {
+  white-space: nowrap;
+}
+
+/* --------------------------------------------------------------------------
+   Shared controls
+   -------------------------------------------------------------------------- */
+
+.btn {
+  white-space: normal;
+  text-align: center;
+}
+
+.btn-lg {
+  height: 52px;
+  padding: 0 clamp(16px, 1.5vw, 28px);
+  font-size: clamp(11px, 0.8vw, 12px);
+  letter-spacing: 0.1em;
+}
+
+.hero-actions,
+.dv-actions,
+.ql-actions {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.hero-actions .btn,
+.dv-actions .btn,
+.ql-actions .btn {
+  height: auto;
+  min-height: 50px;
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+
+.tmdb-credit {
+  font-size: clamp(10.5px, 0.78vw, 11.5px);
+  line-height: 1.6;
+  max-width: 100%;
+}
+
+.tmdb-credit span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* --------------------------------------------------------------------------
+   Home — hero
+   -------------------------------------------------------------------------- */
+
+.hero {
+  height: clamp(500px, 68dvh, 750px);
+  min-height: 0;
+}
+
+.hero-content {
+  left: var(--pad-x);
+  bottom: clamp(28px, 6dvh, 72px);
+  width: min(680px, 48vw);
+  max-width: calc(100% - 2 * var(--pad-x));
+}
+
+.hero-kicker {
+  font-size: 10.5px;
+  gap: 10px;
+  margin-bottom: clamp(12px, 1.8dvh, 20px);
+}
+
+.hero-title {
+  /* размер — var(--display-1) из index.css/redesign.css */
+  line-height: 1.04;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.hero-original {
+  font-size: clamp(13px, 0.88vw, 15px);
+  margin-top: 10px;
+}
+
+.hero-meta {
+  font-size: clamp(10px, 0.66vw, 11.5px);
+  letter-spacing: 0.1em;
+  margin-top: clamp(14px, 2dvh, 20px);
+  row-gap: 6px;
+  flex-wrap: wrap;
+}
+
+.hero-synopsis {
+  font-size: clamp(13.5px, 0.88vw, 16px);
+  line-height: 1.65;
+  margin-top: clamp(12px, 1.8dvh, 18px);
+  max-width: min(600px, 100%);
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.hero-actions {
+  margin-top: clamp(18px, 2.6dvh, 28px);
+}
+
+.hero-progress {
+  width: min(480px, 100%);
+  margin-top: 18px;
+}
+
+.hero-picks {
+  right: var(--pad-x);
+  bottom: clamp(20px, 4.6dvh, 48px);
+  max-width: calc(100% - 2 * var(--pad-x));
+}
+
+.hero-pick {
+  width: clamp(108px, 9.4vw, 168px);
+  height: clamp(72px, 9dvh, 92px);
+  padding: 12px clamp(10px, 0.95vw, 16px) 0;
+  gap: 4px;
+}
+
+.hero-pick-no {
+  font-size: 10px;
+}
+
+.hero-pick-name {
+  /* размер — var(--display-4); разрешены 2 строки (redesign.css) */
+}
+
+.hero-plain .hero-content {
+  bottom: clamp(40px, 8dvh, 110px);
+}
+
+.hero-plain .hero-title {
+  max-width: 680px;
+}
+
+/* --------------------------------------------------------------------------
+   Home — rails, collection, genre band, chart, footer
+   -------------------------------------------------------------------------- */
+
+.rail-wrap {
+  padding: 0 var(--pad-x);
+  margin-top: clamp(34px, 4.4dvh, 58px);
+}
+
+.rail-wrap.rail-continue {
+  margin-top: clamp(30px, 3.8dvh, 52px);
+}
+
+.rail-head {
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px 24px;
+  margin-bottom: clamp(14px, 1.5vw, 20px);
+}
+
+.rail-heading {
+  gap: 6px;
+  flex: 1 1 260px;
+}
+
+.rail-kicker {
+  font-size: 10px;
+  letter-spacing: 0.18em;
+}
+
+.rail-title {
+  font-size: var(--display-3, clamp(23px, 1.95vw, 30px));
+}
+
+.rail-note {
+  font-size: 12.5px;
+  max-width: min(520px, 100%);
+}
+
+.rail-controls {
+  gap: 8px;
+}
+
+/* gallery.css re-declares .rail-arrow as 34px !important and is loaded after this
+   file, so the fluid size lives on the higher-specificity .rail-wrap scope. */
+.rail-wrap .rail-arrow {
+  width: 40px !important;
+  height: 40px !important;
+}
+
+.rail-arrow svg {
+  width: 18px;
+  height: 18px;
+}
+
+.rail {
+  gap: var(--rail-gap);
+  padding-bottom: 6px;
+}
+
+.pcard {
+  width: clamp(144px, 12.3vw, 236px);
+}
+
+.pcard-title {
+  font-size: clamp(14px, 1.02vw, 18px);
+  line-height: 1.35;
+  margin-top: 10px;
+}
+
+.scard {
+  width: clamp(240px, 19.2vw, 368px);
+}
+
+.scard-info {
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.scard-info b {
+  font-size: clamp(15px, 1.05vw, 18px);
+  line-height: 1.35;
+}
+
+.scard-info span {
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.tcard {
+  width: clamp(230px, 15.6vw, 300px);
+}
+
+.rail-add b {
+  font-size: clamp(13px, 0.95vw, 16px);
+  line-height: 1.4;
+}
+
+.rail-add small {
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.collection {
+  margin-top: clamp(38px, 5.4vw, 72px);
+  padding: clamp(28px, 3.2vw, 44px) var(--pad-x) clamp(26px, 3vw, 40px);
+}
+
+.collection-head {
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 14px 32px;
+}
+
+.collection-title {
+  font-size: var(--display-3, clamp(23px, 1.95vw, 30px));
+}
+
+.collection-links .text-link {
+  font-size: 11px;
+  letter-spacing: 0.12em;
+}
+
+.collection .rail-wrap {
+  padding: 0;
+  margin-top: clamp(20px, 2vw, 28px);
+}
+
+.collection .rail-wrap + .rail-wrap {
+  margin-top: clamp(24px, 2.6vw, 34px);
+}
+
+.genre-title {
+  font-size: clamp(28px, 2.55vw, 42px);
+  max-width: 640px;
+}
+
+.genre-note {
+  text-align: left;
+  max-width: min(360px, 100%);
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+
+.genre-index {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: clamp(8px, 0.8vw, 12px);
+}
+
+.chart-text b {
+  font-size: clamp(12.5px, 0.92vw, 15px);
+  line-height: 1.35;
+}
+
+.chart-text span {
+  font-size: 9.5px;
+  line-height: 1.5;
+}
+
+.chart-rating {
+  font-size: 12px;
+}
+
+.chart-rating svg {
+  width: 13px;
+  height: 13px;
+}
+
+.home-foot {
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 18px 32px;
+  margin-top: clamp(46px, 5.4vw, 76px);
+  padding: clamp(26px, 2.6vw, 38px) var(--pad-x) clamp(30px, 3vw, 46px);
+}
+
+.home-foot-brand {
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  flex: 1 1 300px;
+  min-width: 0;
+}
+
+.home-foot-mark {
+  font-size: clamp(20px, 1.5vw, 24px);
+}
+
+.home-foot-brand p {
+  font-size: 12px;
+  line-height: 1.65;
+  max-width: min(460px, 100%);
+}
+
+.home-foot-add {
+  padding: 10px 14px;
+  gap: 8px;
+  white-space: normal;
+  text-align: left;
+  max-width: 100%;
+}
+
+.home-foot .tmdb-credit {
+  flex: 1 1 260px;
+  max-width: min(420px, 100%);
+  margin-left: auto;
+  font-size: 11px;
+}
+
+.home-foot .tmdb-credit span {
+  flex: 1 1 200px;
+}
+
+/* --------------------------------------------------------------------------
+   Interior pages — browse, my list, search
+   -------------------------------------------------------------------------- */
+
+.browse-view,
+.mine-view,
+.search-view {
+  padding: clamp(100px, 13.4dvh, 140px) var(--pad-x) 0;
+  min-height: 100%;
+}
+
+.editorial-head {
+  align-items: flex-end;
+  gap: clamp(16px, 3vw, 52px);
+  padding-bottom: clamp(20px, 2.3vw, 32px);
+}
+
+.editorial-head-main {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.editorial-title {
+  /* размер — var(--display-2) */
+  line-height: 1.08;
+  overflow-wrap: anywhere;
+}
+
+.editorial-stat b {
+  font-size: clamp(36px, 2.8vw, 52px);
+}
+
+.editorial-stat span {
+  font-size: 9.5px;
+}
+
+.browse-toolbar {
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 16px 24px;
+  padding: 16px 0;
+}
+
+.toolbar-group {
+  flex: 1 1 420px;
+  gap: 10px;
+  min-width: 0;
+}
+
+.toolbar-select b {
+  font-size: 12px;
+}
+
+.toolbar-select small {
+  font-size: 8.5px;
+}
+
+.browse-grid {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: clamp(20px, 1.7vw, 28px) clamp(10px, 1vw, 18px);
+  margin-top: clamp(24px, 2.4vw, 36px);
+}
+
+.browse-grid .pcard {
+  width: 100%;
+}
+
+.empty-panel {
+  padding: clamp(26px, 3vw, 48px) clamp(20px, 2.8vw, 48px);
+  gap: 12px;
+  margin-top: clamp(22px, 2.2vw, 32px);
+  border-radius: var(--radius-lg);
+  max-width: 100%;
+}
+
+.empty-panel h2 {
+  font-size: clamp(22px, 2vw, 32px);
+  line-height: 1.2;
+}
+
+.empty-panel p {
+  font-size: clamp(13px, 0.9vw, 15px);
+  line-height: 1.65;
+  max-width: min(580px, 100%);
+}
+
+.empty-panel .btn {
+  height: auto;
+  min-height: 46px;
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+
+.page-discovery {
+  margin-top: clamp(40px, 4vw, 68px);
+  padding-top: clamp(26px, 2.6vw, 42px);
+}
+
+.page-discovery .rail-wrap {
+  padding: 0;
+}
+
+.page-discovery .rail-wrap + .rail-wrap {
+  margin-top: clamp(30px, 3vw, 46px);
+}
+
+.mine-tabs {
+  gap: clamp(14px, 1.8vw, 26px);
+  margin-top: clamp(18px, 2vw, 26px);
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+
+.mine-tabs::-webkit-scrollbar,
+.dv-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.mine-tab {
+  height: 46px;
+  flex: none;
+  font-size: 11px;
+  letter-spacing: 0.11em;
+  white-space: nowrap;
+}
+
+.mine-continue-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(20px, 2vw, 32px) clamp(12px, 1.4vw, 24px);
+  margin-top: clamp(22px, 2.2vw, 32px);
+}
+
+.mine-continue-grid .scard {
+  width: 100%;
+}
+
+.search-field {
+  gap: clamp(10px, 1.3vw, 20px);
+  margin-top: clamp(22px, 2.4vw, 34px);
+  padding-bottom: 12px;
+}
+
+.search-field > svg {
+  width: clamp(20px, 1.6vw, 26px);
+  height: clamp(20px, 1.6vw, 26px);
+}
+
+.search-field input {
+  height: clamp(44px, 4vw, 56px);
+  font-size: clamp(22px, 2.3vw, 38px);
+  min-width: 0;
+}
+
+.search-clear {
+  width: 44px;
+  height: 44px;
+  flex: none;
+}
+
+.search-meta {
+  margin-top: 12px;
+  font-size: 11px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+.search-view .empty-panel {
+  margin-top: 24px;
+}
+
+/* --------------------------------------------------------------------------
+   Detail view
+   -------------------------------------------------------------------------- */
+
+.detail-layer {
+  overscroll-behavior: contain;
+}
+
+.dv-hero {
+  height: clamp(500px, 70dvh, 740px);
+}
+
+.dv-hero-top {
+  height: clamp(64px, 8.2dvh, 88px);
+  padding: 0 var(--pad-x);
+  gap: 14px;
+}
+
+.dv-back {
+  height: 40px;
+  padding: 0 clamp(12px, 1vw, 16px);
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  gap: 8px;
+  flex: none;
+}
+
+.dv-back svg {
+  width: 16px;
+  height: 16px;
+}
+
+.dv-hero-body {
+  left: var(--pad-x);
+  bottom: clamp(32px, 6dvh, 62px);
+  width: calc(100% - 2 * var(--pad-x));
+  max-width: 820px;
+}
+
+.dv-hero-body h1 {
+  /* размер — var(--display-1) */
+  line-height: 1.04;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.dv-original {
+  font-size: clamp(13px, 0.88vw, 15px);
+  margin-top: 10px;
+}
+
+.dv-meta {
+  font-size: clamp(10px, 0.66vw, 11.5px);
+  letter-spacing: 0.1em;
+  margin-top: clamp(12px, 1.8dvh, 18px);
+  row-gap: 6px;
+  flex-wrap: wrap;
+}
+
+.dv-synopsis {
+  font-size: clamp(13.5px, 0.9vw, 16px);
+  line-height: 1.65;
+  margin-top: clamp(12px, 1.8dvh, 16px);
+  max-width: min(640px, 100%);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.dv-actions {
+  margin-top: clamp(16px, 2.4dvh, 24px);
+}
+
+.dv-progress {
+  margin-top: clamp(14px, 2dvh, 20px);
+  width: 100%;
+  max-width: 480px;
+  min-width: 0;
+}
+
+/* The progress row must never push its own percentage outside the hero:
+   the label truncates with ellipsis, the bar keeps a usable minimum, the
+   percentage never shrinks. (At 390/320 the old nowrap label pushed "11%"
+   past the right edge of .dv-hero — see report §3.) */
+
+.dv-progress-track {
+  min-width: 32px;
+}
+
+.dv-sheet {
+  padding: 0 var(--pad-x) clamp(32px, 3.4vw, 48px);
+}
+
+.dv-tabs {
+  gap: clamp(16px, 2vw, 28px);
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  white-space: nowrap;
+}
+
+.dv-tab {
+  height: 54px;
+  flex: none;
+  font-size: 11px;
+  letter-spacing: 0.11em;
+  padding: 0 2px;
+}
+
+.dv-body {
+  padding-top: clamp(26px, 3vw, 44px);
+}
+
+.dv-about {
+  grid-template-columns: clamp(150px, 15vw, 260px) minmax(0, 1fr);
+  gap: clamp(22px, 3.2vw, 52px);
+}
+
+.dv-poster {
+  width: 100%;
+}
+
+.dv-h2 {
+  /* размер — var(--display-2) */
+  line-height: 1.16;
+}
+
+.dv-about-synopsis {
+  font-size: clamp(14px, 0.9vw, 15.5px);
+  line-height: 1.72;
+  margin-top: 14px;
+}
+
+.dv-facts {
+  gap: 0 clamp(20px, 2.3vw, 40px);
+  margin-top: clamp(20px, 2.2vw, 30px);
+}
+
+.dv-fact {
+  grid-template-columns: clamp(88px, 8vw, 122px) minmax(0, 1fr);
+  gap: 12px;
+  padding: 11px 0;
+}
+
+.dv-fact dt {
+  font-size: 9px;
+  line-height: 1.6;
+}
+
+.dv-fact dd {
+  font-size: clamp(12.5px, 0.88vw, 13.5px);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.dv-credit {
+  margin-top: clamp(36px, 3.4vw, 52px);
+  padding-top: 20px;
+}
+
+.dv-cast {
+  margin-top: clamp(30px, 3vw, 44px);
+}
+
+.dv-crew {
+  grid-template-columns: clamp(96px, 9vw, 132px) minmax(0, 1fr);
+  gap: 16px;
+  padding: 14px 0;
+}
+
+.dv-crew p {
+  font-size: clamp(13px, 0.88vw, 14px);
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+.dv-episodes {
+  margin-top: clamp(34px, 3.4vw, 50px);
+}
+
+.dv-episodes-head {
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  padding-bottom: 14px;
+}
+
+.dv-subnote {
+  text-align: left;
+  max-width: min(460px, 100%);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.ep-season {
+  margin-top: clamp(22px, 2.4vw, 32px);
+}
+
+.ep-season-title {
+  font-size: clamp(19px, 1.5vw, 23px);
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  line-height: 1.3;
+}
+
+.episode-row {
+  grid-template-columns: clamp(140px, 16vw, 208px) minmax(0, 1fr) auto;
+  gap: 0 clamp(14px, 1.6vw, 24px);
+  padding: 16px 0;
+}
+
+.ep-still {
+  width: 100%;
+}
+
+.ep-main {
+  min-width: 0;
+}
+
+.ep-top {
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+
+.ep-synopsis {
+  font-size: 13px;
+  line-height: 1.65;
+  margin-top: 6px;
+}
+
+.ep-skeleton-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr));
+  gap: clamp(12px, 1.4vw, 20px);
+}
+
+.dv-similar-group {
+  margin-top: clamp(32px, 3.4vw, 48px);
+}
+
+.dv-group-head {
+  flex-wrap: wrap;
+  gap: 10px 24px;
+  margin-bottom: clamp(16px, 1.8vw, 22px);
+}
+
+.dv-similar-grid {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: clamp(16px, 1.5vw, 26px) clamp(10px, 1vw, 18px);
+}
+
+.dv-similar-grid .pcard-title {
+  font-size: clamp(13px, 0.95vw, 15px);
+}
+
+/* --------------------------------------------------------------------------
+   Quick look
+   -------------------------------------------------------------------------- */
+
+.ql-layer {
+  padding: clamp(10px, 3vw, 40px);
+  overscroll-behavior: contain;
+}
+
+.ql-panel {
+  width: min(1080px, 100%);
+  max-height: calc(100dvh - clamp(20px, 6vw, 80px));
+  border-radius: var(--radius-lg);
+}
+
+.ql-hero {
+  height: clamp(190px, 30dvh, 300px);
+}
+
+.ql-hero-text {
+  left: clamp(18px, 3.4vw, 48px);
+  right: clamp(58px, 7vw, 110px);
+  bottom: clamp(16px, 2.6dvh, 28px);
+}
+
+.ql-kicker {
+  font-size: 9.5px;
+  gap: 8px;
+}
+
+.ql-hero-text h2 {
+  font-size: clamp(22px, 2.8vw, 42px);
+  line-height: 1.08;
+  margin-top: 10px;
+  overflow-wrap: anywhere;
+}
+
+.ql-original {
+  font-size: 12.5px;
+  margin-top: 8px;
+}
+
+.ql-close {
+  top: clamp(12px, 1.8vw, 20px);
+  right: clamp(12px, 1.8vw, 20px);
+  width: 40px;
+  height: 40px;
+}
+
+.ql-close svg {
+  width: 18px;
+  height: 18px;
+}
+
+.ql-body {
+  grid-template-columns: clamp(120px, 18vw, 220px) minmax(0, 1fr);
+  gap: clamp(18px, 2.8vw, 40px);
+  padding: clamp(18px, 2.4vw, 32px) clamp(18px, 3.4vw, 48px) clamp(22px, 2.6vw, 40px);
+}
+
+.ql-poster {
+  width: 100%;
+}
+
+.ql-main {
+  min-width: 0;
+}
+
+.ql-facts {
+  gap: 8px 14px;
+  font-size: 10px;
+}
+
+.ql-genres {
+  gap: 7px;
+  margin-top: 14px;
+}
+
+.ql-genres span {
+  font-size: 9.5px;
+  padding: 4px 9px;
+}
+
+.ql-synopsis {
+  font-size: clamp(13.5px, 1vw, 15px);
+  line-height: 1.68;
+  margin-top: 16px;
+}
+
+.ql-notice {
+  padding: 12px 14px;
+  gap: 10px;
+  margin-top: 18px;
+  font-size: 11.5px;
+  line-height: 1.55;
+}
+
+.ql-notice svg {
+  width: 17px;
+  height: 17px;
+}
+
+.ql-actions {
+  margin-top: 20px;
+}
+
+.ql-actions a.btn {
+  text-decoration: none;
+}
+
+.ql-foot {
+  padding: 0 clamp(18px, 3.4vw, 48px) clamp(18px, 2.4vw, 28px);
+}
+
+.ql-foot .tmdb-credit {
+  margin-top: 0;
+  font-size: 10.5px;
+  line-height: 1.55;
+}
+
+/* --------------------------------------------------------------------------
+   Side sheets — settings + sources
+   -------------------------------------------------------------------------- */
+
+.sheet-layer {
+  z-index: 300;
+  overscroll-behavior: contain;
+}
+
+.sheet {
+  position: fixed;
+  top: 0;
+  right: 0;
+  width: clamp(400px, 31vw, 460px);
+  max-width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: var(--radius-lg) 0 0 var(--radius-lg);
+  background: var(--panel);
+  z-index: 301;
+}
+
+.sheet-top {
+  flex: none;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  margin: 0;
+  padding: clamp(18px, 2.8dvh, 28px) clamp(18px, 1.8vw, 26px) clamp(14px, 2dvh, 18px);
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+  position: relative;
+  z-index: 2;
+}
+
+.sheet-top > div {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.sheet-kicker {
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  margin-bottom: 6px;
+}
+
+.sheet-top h2 {
+  /* размер — var(--display-3) */
+  line-height: 1.14;
+  max-width: none;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.sheet .close-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  flex: none;
+}
+
+.sheet .close-btn svg {
+  width: 18px;
+  height: 18px;
+}
+
+.sheet-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: clamp(14px, 2dvh, 20px) clamp(16px, 1.7vw, 24px) clamp(18px, 2.4dvh, 24px);
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+
+/* Settings sheet — aligned preference rows + calm add-folder card */
+
+.sheet-settings .settings-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.sheet-settings .settings-group + .settings-group,
+.sheet-settings .scan-block + .settings-group {
+  margin-top: 4px;
+}
+
+.settings-group-title {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  line-height: 1.4;
+  color: var(--muted);
+  padding: 2px 2px 0;
+}
+
+.sheet-settings .sheet-option {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 12px;
+  row-gap: 0;
+  width: 100%;
+  min-height: 0;
+  height: auto;
+  padding: 11px 12px;
+  margin: 0;
+  text-align: left;
+  justify-content: initial;
+  white-space: normal;
+}
+
+.sheet-settings .sheet-option .opt-icon {
+  width: 36px;
+  height: 36px;
+  align-self: center;
+}
+
+.sheet-settings .sheet-option .opt-icon svg {
+  width: 17px;
+  height: 17px;
+}
+
+.sheet-settings .sheet-option .opt-text {
+  flex: initial;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.sheet-settings .sheet-option .opt-label {
+  display: block;
+  font-size: 14.5px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--paper);
+  overflow-wrap: anywhere;
+}
+
+.sheet-settings .sheet-option .opt-detail {
+  display: block;
+  font-size: 11px;
+  line-height: 1.4;
+  letter-spacing: 0.01em;
+  color: var(--muted-2);
+  overflow-wrap: anywhere;
+}
+
+.sheet-settings .sheet-option .opt-tail {
+  flex: none;
+  justify-self: end;
+  align-self: center;
+  text-align: right;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.sheet-settings .sheet-option .opt-value {
+  font-size: 15px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.sheet-settings .scan-block {
+  min-width: 0;
+  margin-top: 2px;
+  padding: 14px 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--ink-2);
+}
+
+.sheet-settings .scan-title {
+  font-size: 14.5px;
+  line-height: 1.35;
+  margin-bottom: 4px;
+}
+
+.sheet-settings .scan-block > p {
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+
+.sheet-settings .scan-block .sheet-note {
+  border-top: 0;
+  padding: 10px 12px;
+  margin: 8px 0 2px;
+  font-size: 11.5px;
+  line-height: 1.5;
+  gap: 8px;
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+}
+
+.sheet-settings .scan-block .sheet-note svg {
+  width: 16px;
+  height: 16px;
+  margin-top: 1px;
+}
+
+.sheet-settings .scan-block .sheet-note span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.sheet-settings .scan-form {
+  flex-direction: row;
+  align-items: stretch;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.sheet-settings .scan-form input {
+  flex: 1 1 140px;
+  height: 44px;
+  padding: 0 12px;
+  font-size: 13px;
+  width: auto;
+  min-width: 0;
+}
+
+.sheet-settings .scan-form button {
+  flex: none;
+  width: auto;
+  min-width: 0;
+  height: 44px;
+  padding: 0 16px;
+  align-self: stretch;
+  justify-content: center;
+  font-size: 13px;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.sheet-settings .scan-error,
+.sheet-settings .scan-ok {
+  margin-top: 6px;
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.settings-foot .sheet-note {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+  font-size: 11.5px;
+  line-height: 1.55;
+  gap: 8px;
+  color: var(--muted-2);
+}
+
+.settings-foot .sheet-note svg {
+  width: 15px;
+  height: 15px;
+  margin-top: 2px;
+}
+
+.settings-foot .sheet-credit {
+  margin-top: 0;
+}
+
+.settings-foot .tmdb-credit {
+  margin-top: 0;
+  padding-top: 12px;
+  gap: 7px 9px;
+  font-size: 12.5px;
+  line-height: 1.65;
+  letter-spacing: 0.01em;
+  max-width: none;
+  color: var(--muted);
+}
+
+.settings-foot .tmdb-credit span {
+  flex: 1 1 180px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.settings-foot .tmdb-credit-mark {
+  font-size: 10px;
+  line-height: 1.7;
+  padding: 1px 6px;
+}
+
+@media (max-width: 400px) {
+  .sheet-settings .scan-form {
+    flex-wrap: wrap;
+  }
+
+  .sheet-settings .scan-form button {
+    flex: 1 1 100%;
+  }
+}
+
+/* Source sheet: keep its rows readable at the narrower fluid width */
+.sheet:not(.sheet-settings) .sheet-body {
+  gap: 10px;
+}
+
+/* --------------------------------------------------------------------------
+   Responsive breakpoints
+   -------------------------------------------------------------------------- */
+
+@media (max-width: 1440px) {
+  .browse-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 1180px) {
+  .browse-grid,
+  .dv-similar-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .genre-index {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1181px) {
+  .dv-similar-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 1100px) {
+  .status-chip {
+    display: none;
+  }
+}
+
+@media (max-width: 980px) {
+  .hero {
+    height: clamp(500px, 68dvh, 620px);
+  }
+
+  .hero-content {
+    right: var(--pad-x);
+    bottom: 96px;
+    width: auto;
+    max-width: none;
+  }
+
+  /* .hero-title — var(--display-1), мобильная ступень в index.css */
+
+  .hero-synopsis {
+    max-width: min(600px, 100%);
+  }
+
+  .hero-picks {
+    left: var(--pad-x);
+    right: var(--pad-x);
+    bottom: 14px;
+    max-width: none;
+  }
+
+  .hero-pick {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+    height: 64px;
+    padding: 9px 10px 0;
+    gap: 2px;
+  }
+
+  .hero-pick-no {
+    font-size: 9px;
+  }
+
+  .hero-pick-name {
+    line-height: 1.3;
+  }
+
+  .browse-grid,
+  .dv-similar-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .home-foot .tmdb-credit {
+    margin-left: 0;
+    max-width: 100%;
+    flex-basis: 100%;
+  }
+}
+
+@media (max-width: 900px) {
+  .chart-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .chart-item {
+    padding: 10px 0;
+  }
+
+  .dv-about {
+    grid-template-columns: 160px minmax(0, 1fr);
+    gap: 24px;
+  }
+
+  .ql-body {
+    grid-template-columns: clamp(110px, 20vw, 170px) minmax(0, 1fr);
+    gap: 20px;
+  }
+
+  .mine-continue-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 820px) {
+  .topbar {
+    gap: 10px;
+  }
+
+  .editorial-stat {
+    padding-left: 14px;
+  }
+
+  .genre-band-inner {
+    padding: 0 var(--pad-x);
+  }
+
+  .dv-crew {
+    grid-template-columns: 96px minmax(0, 1fr);
+    gap: 12px;
+  }
+}
+
+@media (max-width: 760px) {
+  .genre-index {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .dv-about {
+    grid-template-columns: 132px minmax(0, 1fr);
+    gap: 20px;
+  }
+
+  .dv-facts {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .episode-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 12px;
+    padding: 16px 0;
+  }
+  .episode-row .ep-still { grid-column: 1 / -1; grid-row: 1; }
+  .episode-row .ep-main { grid-column: 1; grid-row: 2; }
+  .episode-row .ep-go { grid-column: 2; grid-row: 2; }
+
+  .ep-still {
+    max-width: 340px;
+  }
+
+  .ql-body {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+
+  .ql-poster {
+    width: min(160px, 46%);
+  }
+
+  .ql-hero {
+    height: clamp(180px, 28dvh, 250px);
+  }
+
+  .ql-hero-text h2 {
+    font-size: clamp(20px, 5vw, 30px);
+  }
+}
+
+@media (max-width: 700px) {
+  .browse-grid,
+  .dv-similar-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .editorial-head {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 16px 24px;
+  }
+
+  .editorial-stat {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 10px;
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  .editorial-stat b {
+    font-size: 34px;
+  }
+
+  .dv-about {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+
+  .dv-poster {
+    width: min(180px, 48%);
+  }
+
+  .dv-hero-body {
+    bottom: 28px;
+  }
+
+  .ql-panel {
+    border-radius: var(--radius);
+  }
+}
+
+@media (max-width: 600px) {
+  .sheet {
+    left: 0;
+    right: 0;
+    width: 100vw;
+    max-width: 100vw;
+    border-left: 0;
+    border-radius: 0;
+  }
+
+  .hero {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+    min-height: 0;
+  }
+
+  .hero-content {
+    position: relative;
+    inset: auto;
+    width: auto;
+    max-width: none;
+    padding: 98px var(--pad-x) 22px;
+  }
+
+  /* .hero-title — var(--display-1), мобильная ступень в index.css */
+
+  .hero-picks {
+    position: relative;
+    left: auto;
+    right: auto;
+    bottom: auto;
+    max-width: none;
+    margin: 0 var(--pad-x);
+    padding-bottom: 16px;
+  }
+
+  .hero-pick {
+    height: 62px;
+    padding: 9px 8px 0;
+  }
+
+  .hero-plain .hero-content {
+    bottom: auto;
+    padding-top: 120px;
+    padding-bottom: 42px;
+  }
+
+  .dv-hero-body h1 {
+    /* размер — var(--display-1), ступени в index.css */
+  }
+
+  .ep-still {
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 560px) {
+  .topbar {
+    flex-wrap: wrap;
+    height: auto;
+    min-height: 56px;
+    row-gap: 0;
+    padding: 10px var(--pad-x) 8px;
+  }
+
+  .brand {
+    height: 40px;
+  }
+
+  .brand-word {
+    font-size: 22px;
+  }
+
+  .main-nav {
+    order: 3;
+    width: 100%;
+    height: 34px;
+    gap: 2px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+    flex-wrap: nowrap;
+  }
+
+  .main-nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .nav-link {
+    height: 34px;
+    padding: 0 9px;
+    font-size: 10px;
+    letter-spacing: 0.07em;
+  }
+
+  .nav-link::after {
+    left: 9px;
+    right: 9px;
+    bottom: 2px;
+  }
+
+  .top-right {
+    gap: 8px;
+  }
+
+  .top-icon {
+    width: 36px;
+    height: 36px;
+  }
+
+  .browse-view,
+  .mine-view,
+  .search-view {
+    padding-top: 112px;
+  }
+
+  .hero-content {
+    padding-top: 112px;
+  }
+
+  .hero-plain .hero-content {
+    padding-top: 118px;
+  }
+
+  .dv-hero-top {
+    height: 62px;
+  }
+
+  .dv-back {
+    padding: 0 10px;
+    gap: 6px;
+    font-size: 10px;
+  }
+
+  .ql-layer {
+    padding: 8px;
+  }
+
+  .ql-panel {
+    max-height: calc(100dvh - 16px);
+  }
+
+  .ql-foot .tmdb-credit {
+    margin-top: 4px;
+  }
+}
+
+@media (max-width: 480px) {
+  .genre-index {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* gallery.css forces 2 columns with !important at <=600 (rule loaded later),
+     so a plain "1fr" here never won: at 390 the 5 "continue" stills were
+     167px wide. One column on narrow phones (>=480 stays 2). */
+  .mine-view .mine-continue-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  .ep-still {
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 460px) {
+  .browse-grid,
+  .dv-similar-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 380px) {
+  /* .hero-title / .editorial-title — токены шкалы, локальных размеров нет */
+
+  .toolbar-select {
+    width: 100%;
+    justify-content: space-between;
+  }
+}
+
+/* (устаревший блок «Calm / airy pass» удалён: тёплая палитра и !important-переопределения
+   конфликтовали с "Тихим залом" — gallery.css + redesign.css. visual-audit.) */
+
+/* --------------------------------------------------------------------------
+   Touch targets & pressed state (components-audit)
+   TV remote / finger: hit areas >= 44px; artwork never shrinks on press.
+   gallery.css loads after this file and pins some controls with !important, so a
+   few rules below are scoped one level deeper to win without editing that file.
+   -------------------------------------------------------------------------- */
+
+/* Pointer-coarse (touch / tablet): grow the controls that stay 40px for mouse. */
+@media (pointer: coarse) {
+  .chip {
+    min-height: 44px;
+    height: 44px;
+    padding: 0 16px;
+  }
+
+  .rail-wrap .rail-arrow {
+    width: 44px !important;
+    height: 44px !important;
+  }
+
+  /* Toolbar selects (redesign.css, loaded after this file: equal specificity would
+     lose, so scope under the toolbar) and their option rows: 40 / 38 -> 44. */
+  .browse-toolbar .menu-select-btn {
+    height: 44px;
+  }
+
+  .browse-toolbar .menu-select-opt {
+    height: 44px;
+  }
+}
+
+/* Coarse pointers only: grow the «МЕНЮ» trigger to 44px and widen its hit area via an
+   invisible ::after. (The drawer close cross already owns its 44px ::after in gallery.css —
+   do not duplicate it here.) */
+@media (pointer: coarse) {
+  button.kadr-edge-toggle { height: 44px; }
+  button.kadr-edge-toggle::after { content: ""; position: absolute; inset: -4px -8px; }
+}
+
+/* --------------------------------------------------------------------------
+   Post-redesign fixes (components-audit, 15:07) — measured on dev 5180.
+   redesign.css is loaded after gallery.css; below only re-asserts sizes and
+   grid widths that the older gallery.css !important rules were still winning.
+   -------------------------------------------------------------------------- */
+
+/* «Моё» → «Продолжить»: gallery.css @media(max-width:600px) pins
+   `.scard { width: 240px !important }`, so the 1-column grid at <=480 left a
+   110px hole on 390 (240px card in a 350px column). One column = full width. */
+@media (max-width: 480px) {
+  .mine-view .mine-continue-grid .scard {
+    width: 100% !important;
+  }
+}
+
+/* Fine pointers: the same 44px growth for toolbar selects and their option rows
+   on TV / mouse, not only on touch. Scoped under the toolbar to outrank
+   redesign.css (which loads later). */
+.browse-toolbar .menu-select-btn {
+  height: 44px;
+}
+
+.menu-select .menu-select-opt {
+  height: 44px;
+}
+
+/* Small text targets in the footer / details that stayed under 44px. */
+.home-foot-add {
+  min-height: 44px;
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+
+a.tmdb-credit-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 36px;
+  padding: 4px 0;
+}
+
+.dv-back {
+  min-height: 44px;
+}
+
+/* Mobile «Моё»: on <=600 the drawer links are 54px (gallery.css) — fine.
+   The close cross keeps its 36px visual square but gallery.css already gives it
+   a 44px ::after hit area; nothing to add here. */
+
+/* Search typeahead rows: redesign.css gives .search-suggest-row min-height 40px. On touch /
+   TV raise the row to 44px (it is a listbox option the finger picks; the text itself stays). */
+@media (pointer: coarse) {
+  .search-suggest .search-suggest-row {
+    min-height: 44px;
+    padding-top: 10px;
+    padding-bottom: 10px;
+  }
+}

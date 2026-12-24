@@ -1,0 +1,26 @@
+[package]
+name = "sc-source-engine"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+async-trait.workspace = true
+chrono.workspace = true
+percent-encoding = "2"
+reqwest.workspace = true
+sc-core = { path = "../sc-core" }
+sc-plugins = { path = "../sc-plugins" }
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tokio-util = { version = "0.7", features = ["rt"] }
+url.workspace = true
+
+[dev-dependencies]
+axum = "0.8"
+tempfile.workspace = true
+tower = { version = "0.5", features = ["util"] }
+http-body-util = "0.1"

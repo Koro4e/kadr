@@ -1,0 +1,113 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kadr.local/schemas/plugins/revocation.schema.json",
+  "title": "KADR signed revocation document",
+  "description": "Подписанный список отзывов (revocation list). Подписывается тем же Ed25519-ключом реестра и по тому же правилу канонизации, что и индекс, но с домен-тегом 'KADR-REVOCATION-V1\\n'. Документ монотонен (sequence, generated_at) и всегда перекрывает более старые. Семантика отзыва — docs/adr/0002-plugin-provenance-trust.md §6.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "sequence", "generated_at", "valid_until", "entries", "signature"],
+  "properties": {
+    "$schema": { "type": "string", "format": "uri-reference" },
+    "schema_version": { "const": 1 },
+    "sequence": { "type": "integer", "minimum": 1 },
+    "generated_at": { "$ref": "#/$defs/instant" },
+    "valid_until": { "$ref": "#/$defs/instant" },
+    "reason": { "type": "string", "maxLength": 500 },
+    "entries": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/entry" }
+    },
+    "signature": { "$ref": "#/$defs/signature" }
+  },
+  "$defs": {
+    "instant": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,6})?Z$"
+    },
+    "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "semver": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-[0-9A-Za-z-]+(\\.[0-9A-Za-z-]+)*)?(\\+[0-9A-Za-z-]+(\\.[0-9A-Za-z-]+)*)?$"
+    },
+    "signature": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["algo", "key_id", "value"],
+      "properties": {
+        "algo": { "const": "ed25519" },
+        "key_id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._-]{2,63}$" },
+        "value": { "type": "string", "pattern": "^[A-Za-z0-9+/]{86}==$" }
+      }
+    },
+    "entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["scope", "action", "reason_code", "revoked_at", "message"],
+      "properties": {
+        "scope": {
+          "enum": ["plugin", "version", "package", "key"],
+          "description": "plugin — все версии плагина; version — конкретная версия; package — конкретный архив по sha256; key — компрометация ключа подписи реестра."
+        },
+        "plugin_id": {
+          "$ref": "#/$defs/pluginId"
+        },
+        "version": { "$ref": "#/$defs/semver" },
+        "sha256": {
+          "$ref": "#/$defs/sha256",
+          "description": "Для package/key — digest отозванного артефакта; для plugin/version — опционально."
+        },
+        "key_id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._-]{2,63}$" },
+        "replacement_version": { "$ref": "#/$defs/semver" },
+        "action": {
+          "enum": ["block_new", "disable_and_remove", "quarantine", "warn"],
+          "description": "block_new — запрет установки/обновления; quarantine — отключить и изолировать с сохранением данных; disable_and_remove — отключить и предложить удаление; warn — предупредить."
+        },
+        "reason_code": {
+          "enum": [
+            "rights_claim",
+            "takedown_request",
+            "tos_violation",
+            "pirate_source_detected",
+            "drm_or_p2p_violation",
+            "malware_or_sandbox_escape",
+            "compromised_key",
+            "compromised_package",
+            "unmaintained",
+            "key_rotation"
+          ]
+        },
+        "revoked_at": { "$ref": "#/$defs/instant" },
+        "message": { "type": "string", "minLength": 5, "maxLength": 1000 },
+        "evidence_url": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://",
+          "maxLength": 2048
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "scope": { "enum": ["plugin", "version"] } }, "required": ["scope"] },
+          "then": { "required": ["plugin_id"] }
+        },
+        {
+          "if": { "properties": { "scope": { "const": "version" } }, "required": ["scope"] },
+          "then": { "required": ["version"] }
+        },
+        {
+          "if": { "properties": { "scope": { "enum": ["package", "key"] } }, "required": ["scope"] },
+          "then": { "required": ["sha256"] }
+        },
+        {
+          "if": { "properties": { "scope": { "const": "key" } }, "required": ["scope"] },
+          "then": { "required": ["key_id"] }
+        }
+      ]
+    },
+    "pluginId": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]*(\\.[a-z0-9][a-z0-9_-]*){2,5}$"
+    }
+  }
+}

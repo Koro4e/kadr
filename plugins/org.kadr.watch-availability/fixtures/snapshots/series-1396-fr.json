@@ -1,0 +1,86 @@
+{
+  "contract": "kadr.availability.v1",
+  "tmdb_id": 1396,
+  "media_type": "series",
+  "region": "FR",
+  "language": "ru-RU",
+  "dataset": "tmdb_watch_providers",
+  "attribution": {
+    "provider": "JustWatch",
+    "via": "TMDB",
+    "label": "Данные о доступности: JustWatch / TMDB",
+    "notice": "Watch provider data provided by JustWatch (via TMDB). Not endorsed or certified by TMDB or JustWatch.",
+    "terms_url": "https://www.themoviedb.org/documentation/api/terms-of-use"
+  },
+  "link_policy": "tmdb_watch_page_only",
+  "reason": null,
+  "status": "offers",
+  "fetched_at": "2026-12-22T16:06:28Z",
+  "link": "https://www.themoviedb.org/tv/1396-breaking-bad/watch?locale=FR",
+  "offers": [
+    {
+      "provider_name": "Netflix",
+      "offer_type": "flatrate",
+      "link": "https://www.themoviedb.org/tv/1396-breaking-bad/watch?locale=FR",
+      "attribution": "JustWatch / TMDB",
+      "provider_id": 8,
+      "logo": "https://image.tmdb.org/t/p/w92/rK1KljqmbvO9HQa1PBFLILWah72.png"
+    },
+    {
+      "provider_name": "Netflix Standard with Ads",
+      "offer_type": "flatrate",
+      "link": "https://www.themoviedb.org/tv/1396-breaking-bad/watch?locale=FR",
+      "attribution": "JustWatch / TMDB",
+      "provider_id": 1796,
+      "logo": "https://image.tmdb.org/t/p/w92/eGUwOOIxcazwEBxqJpSN5sWEu6V.png"
+    },
+    {
+      "provider_name": "Apple TV Store",
+      "offer_type": "buy",
+      "link": "https://www.themoviedb.org/tv/1396-breaking-bad/watch?locale=FR",
+      "attribution": "JustWatch / TMDB",
+      "provider_id": 2,
+      "logo": "https://image.tmdb.org/t/p/w92/qdEGArH3lKfFnAtYXMkSYk5wxuG.png"
+    },
+    {
+      "provider_name": "Orange VOD",
+      "offer_type": "buy",
+      "link": "https://www.themoviedb.org/tv/1396-breaking-bad/watch?locale=FR",
+      "attribution": "JustWatch / TMDB",
+      "provider_id": 61,
+      "logo": "https://image.tmdb.org/t/p/w92/73lu1dtE9uJLWK1laXpeaAFh48j.png"
+    },
+    {
+      "provider_name": "Canal VOD",
+      "offer_type": "buy",
+      "link": "https://www.themoviedb.org/tv/1396-breaking-bad/watch?locale=FR",
+      "attribution": "JustWatch / TMDB",
+      "provider_id": 58,
+      "logo": "https://image.tmdb.org/t/p/w92/51fX3l4yElitnfui0IkbMUmfmgF.png"
+    },
+    {
+      "provider_name": "Amazon Video",
+      "offer_type": "buy",
+      "link": "https://www.themoviedb.org/tv/1396-breaking-bad/watch?locale=FR",
+      "attribution": "JustWatch / TMDB",
+      "provider_id": 10,
+      "logo": "https://image.tmdb.org/t/p/w92/jn6TLbtaTZntTRX9UYucHJvpQx1.png"
+    },
+    {
+      "provider_name": "VIVA by videofutur",
+      "offer_type": "buy",
+      "link": "https://www.themoviedb.org/tv/1396-breaking-bad/watch?locale=FR",
+      "attribution": "JustWatch / TMDB",
+      "provider_id": 2286,
+      "logo": "https://image.tmdb.org/t/p/w92/uzTONLCUH92RRMSzs206OYtWVml.png"
+    },
+    {
+      "provider_name": "Premiere Max",
+      "offer_type": "buy",
+      "link": "https://www.themoviedb.org/tv/1396-breaking-bad/watch?locale=FR",
+      "attribution": "JustWatch / TMDB",
+      "provider_id": 2307,
+      "logo": "https://image.tmdb.org/t/p/w92/yERf5EH3GjWMB0ZSWPaov1kCKrR.png"
+    }
+  ]
+}

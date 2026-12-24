@@ -1,0 +1,115 @@
+{
+  "schema_version": 1,
+  "id": "org.kadr.archive-public-domain",
+  "name": "Internet Archive — общественное достояние (KADR)",
+  "version": "1.0.0",
+  "description": {
+    "ru": "Эталонный провайдер KADR: курируемое общественное достояние Internet Archive (Prelinger Archives, feature_films, silent_films и отдельные проверенные элементы). Каталог и поиск ограничены allowlist из 22 идентификаторов: произвольные загрузки и lending-элементы в выдачу не попадают. Resolve принимает только item_id из этого allowlist (проверка — на стороне движка/API, см. README). Поток — прямой MP4 (обычно H.264) с официального CDN archive.org; без прокси, без DRM, без торрентов.",
+    "en": "Reference KADR provider: curated public-domain films from Internet Archive (Prelinger Archives, feature_films, silent_films and individually reviewed items). Catalog and search are restricted to an allowlist of 22 identifiers: arbitrary uploads and lending items never enter the output. Resolve must accept only item_ids from this allowlist (enforced by the engine/API, see README). Streams are direct MP4 files from the official archive.org CDN; no proxy, no DRM, no torrents."
+  },
+  "author": "KADR (plugins-ia-dev, task-54)",
+  "homepage": "https://archive.org/details/prelinger",
+  "capabilities": [
+    "catalog",
+    "search",
+    "stream"
+  ],
+  "permissions": {
+    "network": {
+      "hosts": [
+        "archive.org"
+      ],
+      "local_network": false
+    }
+  },
+  "config": [
+    {
+      "key": "base_url",
+      "type": "url",
+      "label": {
+        "ru": "Базовый адрес API archive.org",
+        "en": "archive.org API base URL"
+      },
+      "required": true,
+      "secret": false
+    }
+  ],
+  "rows": [
+    {
+      "id": "catalog",
+      "title": {
+        "ru": "Курируемое общественное достояние Internet Archive",
+        "en": "Curated public domain (Internet Archive)"
+      },
+      "request": {
+        "url": "{base}/advancedsearch.php?q=identifier%3A%28\"DuckandC1951\"%20OR%20\"AboutBan1935\"%20OR%20\"HealthYo1953\"%20OR%20\"Doctorin1946\"%20OR%20\"CaseofSp1940\"%20OR%20\"Sniffles1955\"%20OR%20\"Usingthe1947\"%20OR%20\"Sleepfor1950\"%20OR%20\"EatforHe1954\"%20OR%20\"ParkCons1938\"%20OR%20\"HowtoGoP1954\"%20OR%20\"Night_Of_The_Living_Dead_raw_HD_WS\"%20OR%20\"the-cuckoo-bird-1939\"%20OR%20\"his_girl_friday\"%20OR%20\"CarnivalofSouls\"%20OR%20\"Detour\"%20OR%20\"The_General_Buster_Keaton\"%20OR%20\"D.o.a.VideoQualityUpgrade\"%20OR%20\"mclintok_widescreen\"%20OR%20\"TheStranger_0\"%20OR%20\"BeatTheDevil1953\"%20OR%20\"humanbondage\"%29%20AND%20mediatype%3Amovies&sort%5B%5D=downloads%20desc&fl%5B%5D=identifier&fl%5B%5D=title&fl%5B%5D=year&fl%5B%5D=creator&fl%5B%5D=licenseurl&fl%5B%5D=collection&rows=24&page={page}&output=json",
+        "method": "get",
+        "headers": {},
+        "timeout_ms": 8000
+      },
+      "items_pointer": "/response/docs",
+      "map": {
+        "title": "/title",
+        "url": "/identifier",
+        "subtitle": "/creator",
+        "poster": "/identifier",
+        "year": "/year"
+      }
+    },
+    {
+      "id": "search",
+      "title": {
+        "ru": "Поиск по курируемому общественному достоянию",
+        "en": "Search curated public domain"
+      },
+      "request": {
+        "url": "{base}/advancedsearch.php?q=identifier%3A%28\"DuckandC1951\"%20OR%20\"AboutBan1935\"%20OR%20\"HealthYo1953\"%20OR%20\"Doctorin1946\"%20OR%20\"CaseofSp1940\"%20OR%20\"Sniffles1955\"%20OR%20\"Usingthe1947\"%20OR%20\"Sleepfor1950\"%20OR%20\"EatforHe1954\"%20OR%20\"ParkCons1938\"%20OR%20\"HowtoGoP1954\"%20OR%20\"Night_Of_The_Living_Dead_raw_HD_WS\"%20OR%20\"the-cuckoo-bird-1939\"%20OR%20\"his_girl_friday\"%20OR%20\"CarnivalofSouls\"%20OR%20\"Detour\"%20OR%20\"The_General_Buster_Keaton\"%20OR%20\"D.o.a.VideoQualityUpgrade\"%20OR%20\"mclintok_widescreen\"%20OR%20\"TheStranger_0\"%20OR%20\"BeatTheDevil1953\"%20OR%20\"humanbondage\"%29%20AND%20mediatype%3Amovies%20AND%20title%3A%28{query}%29&fl%5B%5D=identifier&fl%5B%5D=title&fl%5B%5D=year&fl%5B%5D=creator&fl%5B%5D=licenseurl&fl%5B%5D=collection&rows=24&page={page}&output=json",
+        "method": "get",
+        "headers": {},
+        "timeout_ms": 8000
+      },
+      "items_pointer": "/response/docs",
+      "map": {
+        "title": "/title",
+        "url": "/identifier",
+        "subtitle": "/creator",
+        "poster": "/identifier",
+        "year": "/year"
+      }
+    }
+  ],
+  "actions": [
+    {
+      "id": "resolve-mp4",
+      "title": {
+        "ru": "Воспроизвести MP4 из Internet Archive",
+        "en": "Play MP4 from Internet Archive"
+      },
+      "request": {
+        "url": "{base}/metadata/{item_id}",
+        "method": "get",
+        "headers": {},
+        "timeout_ms": 8000
+      },
+      "url_pointer": "/files",
+      "url_select": {
+        "where": {
+          "format": [
+            "MPEG4",
+            "h.264",
+            "h.264 MPEG4",
+            "h.264 IA"
+          ]
+        },
+        "order_by": "height",
+        "order": "desc",
+        "take": 1
+      },
+      "url_template": "{base}/download/{item_id}/{file}",
+      "file_name_pointer": "/name",
+      "height_pointer": "/height",
+      "width_pointer": "/width",
+      "audio_languages_pointer": "/metadata/language"
+    }
+  ]
+}

@@ -1,0 +1,474 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KADR · Официальные YouTube-каналы правообладателей — демо embed-only</title>
+<meta name="description" content="Статическое демо KADR: каталог официальных каналов правообладателей (снимок 22.12.2026). Просмотр — только официальным IFrame-плеером YouTube по клику.">
+<style>
+  :root{
+    --bg:#0b0b0d; --panel:#131317; --panel-2:#18181d; --line:rgba(235,235,240,.10);
+    --ink:#f1f1f3; --ink-2:rgba(241,241,243,.68); --ink-3:rgba(241,241,243,.46);
+    --accent:#d8b25a; --danger:#ff7a7a;
+    --dur:.22s; --ease:cubic-bezier(.2,.7,.2,1);
+    --serif:"Prata","PT Serif",Georgia,"Times New Roman",serif;
+    --sans:"Manrope","Segoe UI",system-ui,-apple-system,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.5}
+  body{min-height:100vh;padding:clamp(20px,4vw,56px) clamp(16px,4vw,64px) 72px}
+  a{color:var(--ink)}
+  a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:4px}
+  .skip{position:absolute;left:-999px;top:8px;background:var(--ink);color:#000;padding:8px 12px;z-index:20}
+  .skip:focus{left:8px}
+  header.mast{max-width:1480px;margin:0 auto 36px;display:grid;gap:14px}
+  .eyebrow{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--ink-3)}
+  h1{font-family:var(--serif);font-weight:400;font-size:clamp(30px,4.4vw,58px);line-height:1.08;margin:0;max-width:20ch;letter-spacing:-.01em}
+  .lede{max-width:72ch;color:var(--ink-2);margin:0}
+  .badges{display:flex;flex-wrap:wrap;gap:8px 10px;margin-top:4px}
+  .pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:4px 10px;border:1px solid var(--line);border-radius:999px;color:var(--ink-2);background:rgba(255,255,255,.02)}
+  .pill.ok{color:var(--accent);border-color:rgba(216,178,90,.4)}
+  main{max-width:1480px;margin:0 auto}
+  .filters{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 22px}
+  .chip{cursor:pointer;border:1px solid var(--line);background:transparent;color:var(--ink-2);font:inherit;font-size:13px;padding:7px 14px;border-radius:999px;transition:background var(--dur) var(--ease),color var(--dur) var(--ease),border-color var(--dur) var(--ease)}
+  .chip[aria-pressed="true"]{background:var(--ink);color:#0b0b0d;border-color:var(--ink)}
+  .chip:hover{border-color:rgba(235,235,240,.34);color:var(--ink)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:26px 22px}
+  article.card{background:transparent;display:flex;flex-direction:column;min-width:0;transition:transform var(--dur) var(--ease)}
+  .thumb{position:relative;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:linear-gradient(135deg,#191920,#0e0e12);border:1px solid var(--line)}
+  .thumb img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .5s var(--ease),opacity var(--dur) var(--ease)}
+  .card:hover .thumb img{transform:scale(1.03)}
+  .thumb .dur{position:absolute;right:8px;bottom:8px;font-size:12px;font-variant-numeric:tabular-nums;padding:2px 7px;border-radius:5px;background:rgba(0,0,0,.78);color:#fff;letter-spacing:.02em}
+  .thumb .nothumb{position:absolute;inset:0;display:grid;place-items:center;color:var(--ink-3);font-size:12px}
+  .meta{display:flex;flex-direction:column;gap:8px;padding:13px 2px 0;flex:1}
+  h2{font-family:var(--serif);font-weight:400;font-size:19px;line-height:1.28;margin:0;text-wrap:balance;overflow-wrap:anywhere}
+  .ytline{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:12.5px;color:var(--ink-2)}
+  .ytbadge{display:inline-flex;align-items:center;gap:6px;color:var(--ink);border:1px solid rgba(235,235,240,.22);border-radius:4px;padding:2px 7px;font-weight:600;letter-spacing:.01em;white-space:nowrap}
+  .ytbadge i{width:7px;height:7px;border-radius:50%;background:var(--accent);display:inline-block}
+  .plus{color:var(--accent)}
+  .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:14px}
+  .btn{cursor:pointer;font:inherit;font-size:13.5px;font-weight:600;padding:9px 15px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--ink);transition:background var(--dur) var(--ease),border-color var(--dur) var(--ease),color var(--dur) var(--ease);text-decoration:none;display:inline-flex;align-items:center;gap:8px}
+  .btn:hover{border-color:rgba(235,235,240,.4);background:rgba(255,255,255,.04)}
+  .btn.primary{background:var(--ink);color:#0b0b0d;border-color:var(--ink)}
+  .btn.primary:hover{background:#fff}
+  .btn.ext::after{content:"↗";font-weight:400;opacity:.7}
+  dialog.player{padding:0;border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);width:min(1040px,94vw);max-height:94vh;overflow:auto;box-shadow:0 30px 90px rgba(0,0,0,.6)}
+  dialog.player::backdrop{background:rgba(4,4,6,.82);backdrop-filter:blur(3px)}
+  .ph{display:flex;gap:14px;align-items:flex-start;justify-content:space-between;padding:16px 18px 12px}
+  .ph h2{font-size:21px}
+  .ph .sub{font-size:12.5px;color:var(--ink-2);margin-top:6px;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
+  .ph .close{cursor:pointer;flex:none;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--ink);font-size:18px;line-height:1;transition:background var(--dur) var(--ease)}
+  .ph .close:hover{background:rgba(255,255,255,.06)}
+  .stage{position:relative;aspect-ratio:16/9;background:#000;width:100%}
+  .stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
+  .stage .loading{position:absolute;inset:0;display:grid;place-items:center;color:var(--ink-3);font-size:13px;pointer-events:none}
+  .pf{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;padding:14px 18px 16px;font-size:12.5px;color:var(--ink-2)}
+  .pf .note{max-width:64ch}
+  .pf a{color:var(--ink)}
+  .stagehint{padding:0 18px 14px;font-size:12px;color:var(--ink-3)}
+  footer.foot{max-width:1480px;margin:56px auto 0;padding-top:22px;border-top:1px solid var(--line);display:grid;gap:10px;font-size:12.5px;color:var(--ink-2)}
+  footer.foot nav{display:flex;flex-wrap:wrap;gap:6px 18px}
+  footer.foot a{color:var(--ink-2);text-underline-offset:3px}
+  footer.foot a:hover{color:var(--ink)}
+  .status{font-size:12.5px;color:var(--ink-3);margin:0 0 12px}
+  .empty{padding:28px;border:1px dashed var(--line);border-radius:10px;color:var(--ink-2);max-width:70ch}
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}.card:hover .thumb img{transform:none}}
+</style>
+</head>
+<body>
+<a class="skip" href="#catalog">К каталогу</a>
+<header class="mast">
+  <span class="eyebrow">KADR · плагин org.kadr.youtube.official · kind: embed</span>
+  <h1>Официальные каналы правообладателей</h1>
+  <p class="lede">Полка легального кино на YouTube: Киноконцерн «Мосфильм» и Госфильмофонд России. KADR показывает только метаданные и открывает ролик <strong>исключительно официальным встроенным плеером YouTube</strong> (youtube-nocookie.com) по вашему клику — или на youtube.com. Никаких потоков, копий видео и проксирования.</p>
+  <div class="badges">
+    <span class="pill ok">YouTube · официальный канал</span>
+    <span class="pill">iframe только по клику · enablejsapi=0</span>
+    <span class="pill" id="snapshotInfo">снимок от 22.12.2026</span>
+    <span class="pill">регион замера: DE/EU</span>
+  </div>
+</header>
+
+<main>
+  <p class="status" id="count" role="status" aria-live="polite"></p>
+  <div class="filters" role="group" aria-label="Фильтр по каналам">
+    <button class="chip" type="button" data-channel="" aria-pressed="true">Все каналы</button>
+    <button class="chip" type="button" data-channel="UCEK3tT7DcfWGWJpNEDBdWog" aria-pressed="false">Киноконцерн «Мосфильм»</button>
+    <button class="chip" type="button" data-channel="UCI0vmWwhBJL43NDhGyLiT4Q" aria-pressed="false">Госфильмофонд России</button>
+  </div>
+  <section class="grid" id="catalog" aria-label="Каталог официальных видео"></section>
+  <p class="empty" id="empty" hidden>Нет видео в выбранном канале.</p>
+</main>
+
+<dialog class="player" id="player" aria-labelledby="ptitle">
+  <div class="ph">
+    <div>
+      <h2 id="ptitle"></h2>
+      <div class="sub"><span class="ytbadge"><i></i>YouTube · официальный канал</span><span id="pchannel"></span><span id="pdate"></span></div>
+    </div>
+    <button class="close" type="button" id="pclose" aria-label="Закрыть плеер">✕</button>
+  </div>
+  <div class="stage" id="stage"><div class="loading" id="ploading">Загружаем официальный плеер YouTube…</div></div>
+  <div class="stagehint" id="phint">Плеер, реклама, брендирование и сообщения об ограничениях (регион, возраст, запрет встраивания) принадлежат YouTube. KADR не управляет плеером и не обходит ограничения.</div>
+  <div class="pf">
+    <span class="note">Не открывается или недоступно здесь? <a id="pext" href="https://www.youtube.com/" target="_blank" rel="noopener noreferrer">Открыть на YouTube ↗</a></span>
+    <span>Данные: YouTube API Services · <a href="https://developers.google.com/youtube/terms/api-services-terms-of-service" target="_blank" rel="noopener noreferrer">ToS</a> · <a href="https://developers.google.com/youtube/terms/developer-policies" target="_blank" rel="noopener noreferrer">Developer Policies</a></span>
+  </div>
+</dialog>
+
+<footer class="foot">
+  <div><strong>Данные предоставлены YouTube · YouTube API Services.</strong> Это статическая офлайн-фикстура KADR (24 видео, сняты 22.12.2026 из официальных лент; длительности — из официального IFrame Player API). В боевом режиме каталог наполняется только через YouTube Data API v3 с ключом пользователя; без ключа показывается пустое состояние. Встроенное демо не является сайтом YouTube.</div>
+  <nav aria-label="Условия и документация">
+    <a href="https://developers.google.com/youtube/terms/api-services-terms-of-service" target="_blank" rel="noopener noreferrer">Условия использования YouTube API Services</a>
+    <a href="https://developers.google.com/youtube/terms/developer-policies" target="_blank" rel="noopener noreferrer">Политики для разработчиков</a>
+    <a href="https://developers.google.com/youtube/terms/required-minimum-functionality" target="_blank" rel="noopener noreferrer">Required Minimum Functionality</a>
+    <a href="https://developers.google.com/youtube/terms/branding-guidelines" target="_blank" rel="noopener noreferrer">Branding Guidelines</a>
+    <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Политика конфиденциальности Google</a>
+  </nav>
+</footer>
+
+<script type="application/json" id="catalog-data">
+{
+ "schema": "kadr.youtube-official.catalog.v1",
+ "source": {
+  "fetchedAt": "2026-12-22"
+ },
+ "snapshot": {
+  "channels": 2,
+  "videos": 24,
+  "excludedShortsOrUnmeasured": 6
+ },
+ "channels": [
+  {
+   "channelId": "UCEK3tT7DcfWGWJpNEDBdWog",
+   "titleRu": "Киноконцерн «Мосфильм»",
+   "url": "https://www.youtube.com/channel/UCEK3tT7DcfWGWJpNEDBdWog",
+   "handle": "@MosfilmRuOfficial"
+  },
+  {
+   "channelId": "UCI0vmWwhBJL43NDhGyLiT4Q",
+   "titleRu": "Госфильмофонд России",
+   "url": "https://www.youtube.com/channel/UCI0vmWwhBJL43NDhGyLiT4Q",
+   "handle": "@gosfilmofond_rf"
+  }
+ ],
+ "items": [
+  {
+   "id": "zhohsNDCi1o",
+   "title": "Жестокость (1959) — Владимир Скуйбин | драма | Мосфильм",
+   "channelId": "UCEK3tT7DcfWGWJpNEDBdWog",
+   "thumbnail": "https://i.ytimg.com/vi/zhohsNDCi1o/hqdefault.jpg",
+   "publishedAt": "2026-12-18T16:00:05Z",
+   "durationSeconds": 5211
+  },
+  {
+   "id": "Q2Bo1QH3aF8",
+   "title": "Ирония судьбы, или С легким паром, 1 серия (новогодняя комедия, реж. Эльдар Рязанов, 1976 г.)",
+   "channelId": "UCEK3tT7DcfWGWJpNEDBdWog",
+   "thumbnail": "https://i.ytimg.com/vi/Q2Bo1QH3aF8/hqdefault.jpg",
+   "publishedAt": "2026-12-17T15:46:39Z",
+   "durationSeconds": 6012
+  },
+  {
+   "id": "6u8g8MEYER4",
+   "title": "Ты и я (1971) — Лариса Шепитько | драма | Мосфильм 4К",
+   "channelId": "UCEK3tT7DcfWGWJpNEDBdWog",
+   "thumbnail": "https://i.ytimg.com/vi/6u8g8MEYER4/hqdefault.jpg",
+   "publishedAt": "2026-12-04T16:00:20Z",
+   "durationSeconds": 5782
+  },
+  {
+   "id": "XC5BA9gL7So",
+   "title": "Тегеран-43 (1980) - В.Наумов, А.Алов | драма | Мосфильм 4K",
+   "channelId": "UCEK3tT7DcfWGWJpNEDBdWog",
+   "thumbnail": "https://i.ytimg.com/vi/XC5BA9gL7So/hqdefault.jpg",
+   "publishedAt": "2026-11-20T16:00:25Z",
+   "durationSeconds": 9076
+  },
+  {
+   "id": "6mfiaNtG7bY",
+   "title": "Красная палатка (1969) - Михаил Калатозов | драма | Мосфильм 4K",
+   "channelId": "UCEK3tT7DcfWGWJpNEDBdWog",
+   "thumbnail": "https://i.ytimg.com/vi/6mfiaNtG7bY/hqdefault.jpg",
+   "publishedAt": "2026-11-06T16:00:23Z",
+   "durationSeconds": 9418
+  },
+  {
+   "id": "hm1gjlHUgBE",
+   "title": "Причалы (1987) — драма | Мосфильм",
+   "channelId": "UCEK3tT7DcfWGWJpNEDBdWog",
+   "thumbnail": "https://i.ytimg.com/vi/hm1gjlHUgBE/hqdefault.jpg",
+   "publishedAt": "2026-10-23T16:00:21Z",
+   "durationSeconds": 4791
+  },
+  {
+   "id": "mPEpMflSsoM",
+   "title": "Деловые люди (1962) — Леонид Гайдай | комедия | Мосфильм 4K",
+   "channelId": "UCEK3tT7DcfWGWJpNEDBdWog",
+   "thumbnail": "https://i.ytimg.com/vi/mPEpMflSsoM/hqdefault.jpg",
+   "publishedAt": "2026-10-09T16:00:12Z",
+   "durationSeconds": 5027
+  },
+  {
+   "id": "JwooOqHBlWw",
+   "title": "Гранатовый браслет (1964) — Абрам Роом | драма | Мосфильм 4K",
+   "channelId": "UCEK3tT7DcfWGWJpNEDBdWog",
+   "thumbnail": "https://i.ytimg.com/vi/JwooOqHBlWw/hqdefault.jpg",
+   "publishedAt": "2026-09-25T16:00:22Z",
+   "durationSeconds": 5408
+  },
+  {
+   "id": "GkXUeJLhg_Q",
+   "title": "«Есть только миг» (музыкальный фрагмент из к/ф \"Земля Санникова\")",
+   "channelId": "UCEK3tT7DcfWGWJpNEDBdWog",
+   "thumbnail": "https://i.ytimg.com/vi/GkXUeJLhg_Q/hqdefault.jpg",
+   "publishedAt": "2026-09-18T11:30:32Z",
+   "durationSeconds": 200
+  },
+  {
+   "id": "DCZJFydBMV4",
+   "title": "Гори, гори, моя звезда (1969) — Александр Митта | трагикомедия | Мосфильм 4K",
+   "channelId": "UCEK3tT7DcfWGWJpNEDBdWog",
+   "thumbnail": "https://i.ytimg.com/vi/DCZJFydBMV4/hqdefault.jpg",
+   "publishedAt": "2026-09-11T16:00:23Z",
+   "durationSeconds": 5643
+  },
+  {
+   "id": "6g39X1iLq2U",
+   "title": "Новая реконструкция фильма С.М. Эйзенштейна «Бежин луг»",
+   "channelId": "UCI0vmWwhBJL43NDhGyLiT4Q",
+   "thumbnail": "https://i.ytimg.com/vi/6g39X1iLq2U/hqdefault.jpg",
+   "publishedAt": "2024-09-05T08:00:29Z",
+   "durationSeconds": 350
+  },
+  {
+   "id": "IvexcgLPbqs",
+   "title": "Архивные находки. В мгновение ока / In the blink of an eye [SUB ENG]",
+   "channelId": "UCI0vmWwhBJL43NDhGyLiT4Q",
+   "thumbnail": "https://i.ytimg.com/vi/IvexcgLPbqs/hqdefault.jpg",
+   "publishedAt": "2024-08-05T09:10:46Z",
+   "durationSeconds": 420
+  },
+  {
+   "id": "BdCT-x2uePI",
+   "title": "«Черное лицо», 1921, реж. Франц Остен / «The Black Face», 1921, dir. Franz Osten",
+   "channelId": "UCI0vmWwhBJL43NDhGyLiT4Q",
+   "thumbnail": "https://i.ytimg.com/vi/BdCT-x2uePI/hqdefault.jpg",
+   "publishedAt": "2024-04-24T08:14:53Z",
+   "durationSeconds": 3022
+  },
+  {
+   "id": "kImmQ3eCt7I",
+   "title": "Сокровища Госфильмофонда (выпуск 4) — незавершенный фильм Динары Асановой «Незнакомка»",
+   "channelId": "UCI0vmWwhBJL43NDhGyLiT4Q",
+   "thumbnail": "https://i.ytimg.com/vi/kImmQ3eCt7I/hqdefault.jpg",
+   "publishedAt": "2024-04-09T07:38:48Z",
+   "durationSeconds": 931
+  },
+  {
+   "id": "UdaIHc-Of8g",
+   "title": "Сокровища Госфильмофонда (выпуск 3) — Кинопробы к картине Михаила Швейцера «Мичман Панин» (1960)",
+   "channelId": "UCI0vmWwhBJL43NDhGyLiT4Q",
+   "thumbnail": "https://i.ytimg.com/vi/UdaIHc-Of8g/hqdefault.jpg",
+   "publishedAt": "2024-03-26T06:58:09Z",
+   "durationSeconds": 485
+  },
+  {
+   "id": "PvJ_kkrjFUA",
+   "title": "Сокровища Госфильмофонда (выпуск 2) — Кинопробы к фильму Бориса Барнета «Полустанок» (1963)",
+   "channelId": "UCI0vmWwhBJL43NDhGyLiT4Q",
+   "thumbnail": "https://i.ytimg.com/vi/PvJ_kkrjFUA/hqdefault.jpg",
+   "publishedAt": "2024-03-12T09:22:12Z",
+   "durationSeconds": 368
+  },
+  {
+   "id": "P1LhelQUfKs",
+   "title": "Сокровища Госфильмофонда (выпуск 1) — История фильма «Одни»",
+   "channelId": "UCI0vmWwhBJL43NDhGyLiT4Q",
+   "thumbnail": "https://i.ytimg.com/vi/P1LhelQUfKs/hqdefault.jpg",
+   "publishedAt": "2024-02-27T07:57:19Z",
+   "durationSeconds": 216
+  },
+  {
+   "id": "WM5dG5khwkM",
+   "title": "ЭХО III МОСКОВСКОГО МЕЖДУНАРОДНОГО ФЕСТИВАЛЯ АРХИВНЫХ ФИЛЬМОВ",
+   "channelId": "UCI0vmWwhBJL43NDhGyLiT4Q",
+   "thumbnail": "https://i.ytimg.com/vi/WM5dG5khwkM/hqdefault.jpg",
+   "publishedAt": "2024-01-29T09:30:40Z",
+   "durationSeconds": 53
+  },
+  {
+   "id": "C4PC7oIOXvg",
+   "title": "Киноархив и зритель",
+   "channelId": "UCI0vmWwhBJL43NDhGyLiT4Q",
+   "thumbnail": "https://i.ytimg.com/vi/C4PC7oIOXvg/hqdefault.jpg",
+   "publishedAt": "2023-12-04T07:15:09Z",
+   "durationSeconds": 3661
+  },
+  {
+   "id": "KvgUCgixSyg",
+   "title": "Реконструкция фильма Эйзенштейна «Бежин луг»",
+   "channelId": "UCI0vmWwhBJL43NDhGyLiT4Q",
+   "thumbnail": "https://i.ytimg.com/vi/KvgUCgixSyg/hqdefault.jpg",
+   "publishedAt": "2023-11-20T12:41:42Z",
+   "durationSeconds": 331
+  },
+  {
+   "id": "11bnQGblVVI",
+   "title": "III Московский международный фестиваль архивных фильмов",
+   "channelId": "UCI0vmWwhBJL43NDhGyLiT4Q",
+   "thumbnail": "https://i.ytimg.com/vi/11bnQGblVVI/hqdefault.jpg",
+   "publishedAt": "2023-09-26T10:10:06Z",
+   "durationSeconds": 53
+  },
+  {
+   "id": "-D2dfuPVqls",
+   "title": "Иллюзион. История кинотеатра на Котельнической набережной",
+   "channelId": "UCI0vmWwhBJL43NDhGyLiT4Q",
+   "thumbnail": "https://i.ytimg.com/vi/-D2dfuPVqls/hqdefault.jpg",
+   "publishedAt": "2023-09-18T08:31:54Z",
+   "durationSeconds": 3980
+  },
+  {
+   "id": "U4ypVDNODTk",
+   "title": "«Серенада луне» / Aubade à la lune (Pathé Frères, 1902)",
+   "channelId": "UCI0vmWwhBJL43NDhGyLiT4Q",
+   "thumbnail": "https://i.ytimg.com/vi/U4ypVDNODTk/hqdefault.jpg",
+   "publishedAt": "2023-08-31T16:00:11Z",
+   "durationSeconds": 130
+  },
+  {
+   "id": "3kKH9eMlrP8",
+   "title": "#2 История Госфильмофонда: как создавали главный киноархив страны и кто за этим стоял",
+   "channelId": "UCI0vmWwhBJL43NDhGyLiT4Q",
+   "thumbnail": "https://i.ytimg.com/vi/3kKH9eMlrP8/hqdefault.jpg",
+   "publishedAt": "2023-08-14T14:23:01Z",
+   "durationSeconds": 2436
+  }
+ ]
+}
+</script>
+<script>
+(function(){
+  "use strict";
+  var data = JSON.parse(document.getElementById("catalog-data").textContent);
+  var ALLOWLIST = data.channels.map(function(c){ return c.channelId; });
+  var VIDEO_RE = /^[A-Za-z0-9_-]{11}$/;
+  var EMBED_HOST = "www.youtube-nocookie.com";
+  var grid = document.getElementById("catalog");
+  var empty = document.getElementById("empty");
+  var countEl = document.getElementById("count");
+  var dialog = document.getElementById("player");
+  var stage = document.getElementById("stage");
+  var lastFocus = null;
+  var activeChannel = "";
+
+  function fmtDuration(sec){
+    if(!(sec > 0)) return "";
+    var h = Math.floor(sec/3600), m = Math.floor((sec%3600)/60), s = sec%60;
+    return (h ? h + ":" + String(m).padStart(2,"0") : String(m)) + ":" + String(s).padStart(2,"0");
+  }
+  function fmtDate(iso){
+    try { return new Intl.DateTimeFormat("ru-RU",{day:"numeric",month:"long",year:"numeric"}).format(new Date(iso)); }
+    catch(e){ return iso.slice(0,10); }
+  }
+  function channelTitle(cid){
+    var ch = data.channels.filter(function(c){ return c.channelId === cid; })[0];
+    return ch ? ch.titleRu : "";
+  }
+  // Yandex/hostile elements: only allowlisted channel ids and well-formed video ids reach the player.
+  function embedUrl(videoId){
+    if(!VIDEO_RE.test(videoId)) throw new Error("bad videoId");
+    var u = "https://" + EMBED_HOST + "/embed/" + videoId + "?rel=0&enablejsapi=0";
+    if(/^https?:$/.test(location.protocol)) u += "&origin=" + encodeURIComponent(location.origin);
+    return u;
+  }
+  function watchUrl(videoId){
+    if(!VIDEO_RE.test(videoId)) throw new Error("bad videoId");
+    return "https://www.youtube.com/watch?v=" + videoId;
+  }
+
+  function clearPlayer(){
+    var f = stage.querySelector("iframe");
+    if(f) f.remove();
+    var l = document.getElementById("ploading");
+    if(!l){ l = document.createElement("div"); l.className = "loading"; l.id = "ploading"; stage.appendChild(l); }
+    l.hidden = false;
+  }
+  function openPlayer(item){
+    lastFocus = document.activeElement;
+    document.getElementById("ptitle").textContent = item.title;
+    document.getElementById("pchannel").textContent = channelTitle(item.channelId);
+    document.getElementById("pdate").textContent = fmtDate(item.publishedAt) + " · " + fmtDuration(item.durationSeconds) + " · " + data.items.length + " в снимке";
+    document.getElementById("pext").href = watchUrl(item.id);
+    clearPlayer();
+    // The official iframe is created ONLY here, inside a user click; no controls script is attached.
+    var iframe = document.createElement("iframe");
+    iframe.src = embedUrl(item.id);
+    iframe.title = item.title + " — YouTube";
+    iframe.allow = "encrypted-media; picture-in-picture; fullscreen";
+    iframe.allowFullscreen = true;
+    iframe.referrerPolicy = "strict-origin-when-cross-origin";
+    iframe.addEventListener("load", function(){ var l = document.getElementById("ploading"); if(l) l.hidden = true; });
+    stage.appendChild(iframe);
+    if(typeof dialog.showModal === "function"){ if(!dialog.open) dialog.showModal(); } else { dialog.setAttribute("open",""); }
+    document.getElementById("pclose").focus();
+  }
+  function closePlayer(){
+    clearPlayer();
+    if(typeof dialog.close === "function"){ if(dialog.open) dialog.close(); } else { dialog.removeAttribute("open"); }
+    if(lastFocus && lastFocus.focus) lastFocus.focus();
+  }
+  document.getElementById("pclose").addEventListener("click", closePlayer);
+  dialog.addEventListener("cancel", function(e){ e.preventDefault(); closePlayer(); });
+  dialog.addEventListener("click", function(e){ if(e.target === dialog) closePlayer(); });
+
+  function render(){
+    var items = data.items.filter(function(it){
+      return ALLOWLIST.indexOf(it.channelId) !== -1 && VIDEO_RE.test(it.id) && (!activeChannel || it.channelId === activeChannel);
+    });
+    grid.textContent = "";
+    empty.hidden = items.length > 0;
+    var label = activeChannel ? channelTitle(activeChannel) : "все каналы";
+    countEl.textContent = "Показано " + items.length + " из " + data.items.length + " · " + label + " · снимок " + data.snapshot.channels + " официальных каналов от " + data.source.fetchedAt;
+    items.forEach(function(it){
+      var card = document.createElement("article");
+      card.className = "card";
+      var thumb = document.createElement("div");
+      thumb.className = "thumb";
+      var img = document.createElement("img");
+      img.loading = "lazy"; img.decoding = "async"; img.alt = ""; img.width = 480; img.height = 360;
+      img.referrerPolicy = "strict-origin-when-cross-origin";
+      img.src = it.thumbnail;
+      img.addEventListener("error", function(){ img.remove(); var nb = document.createElement("div"); nb.className = "nothumb"; nb.textContent = "Превью недоступно в офлайне"; thumb.insertBefore(nb, thumb.firstChild); });
+      thumb.appendChild(img);
+      var dur = document.createElement("span"); dur.className = "dur"; dur.textContent = fmtDuration(it.durationSeconds); dur.setAttribute("aria-label","Длительность " + fmtDuration(it.durationSeconds)); thumb.appendChild(dur);
+      var meta = document.createElement("div"); meta.className = "meta";
+      var h2 = document.createElement("h2"); h2.textContent = it.title;
+      var line = document.createElement("div"); line.className = "ytline";
+      var badge = document.createElement("span"); badge.className = "ytbadge"; var dot = document.createElement("i"); badge.appendChild(dot); badge.appendChild(document.createTextNode("YouTube · официальный канал")); line.appendChild(badge);
+      var plus = document.createElement("span"); plus.className = "plus"; plus.textContent = "+"; plus.setAttribute("aria-hidden","true"); line.appendChild(plus);
+      var chn = document.createElement("span"); chn.textContent = channelTitle(it.channelId) + " · " + fmtDate(it.publishedAt); line.appendChild(chn);
+      var actions = document.createElement("div"); actions.className = "actions";
+      var play = document.createElement("button"); play.type = "button"; play.className = "btn primary"; play.textContent = "▶ Смотреть здесь"; play.setAttribute("aria-label","Смотреть здесь: " + it.title + " (откроет официальный плеер YouTube)");
+      play.addEventListener("click", function(){ openPlayer(it); });
+      var ext = document.createElement("a"); ext.className = "btn ext"; ext.href = watchUrl(it.id); ext.target = "_blank"; ext.rel = "noopener noreferrer"; ext.textContent = "Открыть на YouTube"; ext.setAttribute("aria-label","Открыть на YouTube: " + it.title);
+      actions.appendChild(play); actions.appendChild(ext);
+      meta.appendChild(h2); meta.appendChild(line); meta.appendChild(actions);
+      card.appendChild(thumb); card.appendChild(meta);
+      grid.appendChild(card);
+    });
+  }
+  Array.prototype.forEach.call(document.querySelectorAll(".chip"), function(chip){
+    chip.addEventListener("click", function(){
+      activeChannel = chip.getAttribute("data-channel") || "";
+      Array.prototype.forEach.call(document.querySelectorAll(".chip"), function(c){ c.setAttribute("aria-pressed", c === chip ? "true" : "false"); });
+      render();
+    });
+  });
+  document.getElementById("snapshotInfo").textContent = "офлайн-снимок от " + data.source.fetchedAt + " · " + data.items.length + " видео";
+  render();
+})();
+</script>
+</body>
+</html>

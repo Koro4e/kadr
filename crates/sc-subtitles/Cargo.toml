@@ -1,0 +1,20 @@
+[package]
+name = "sc-subtitles"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+chrono.workspace = true
+encoding_rs.workspace = true
+reqwest.workspace = true
+sc-core = { path = "../sc-core" }
+sc-store = { path = "../sc-store" }
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

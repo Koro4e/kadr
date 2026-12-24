@@ -1,0 +1,93 @@
+{
+  "schema_version": 1,
+  "id": "org.archive.publicdomain.films",
+  "name": "Internet Archive — общественное достояние",
+  "version": "1.0.0",
+  "description": {
+    "ru": "Демо-провайдер KADR (F0): общественное достояние и CC-фильмы из коллекции feature_films Internet Archive. Поток — прямой MP4 из официального API archive.org, без прокси и без DRM.",
+    "en": "KADR F0 demo provider: public-domain and CC films from the Internet Archive feature_films collection. The stream is a direct MP4 from the official archive.org API, no proxy and no DRM."
+  },
+  "author": "KADR demo",
+  "homepage": "https://archive.org/details/feature_films",
+  "capabilities": ["catalog", "search", "stream"],
+  "permissions": {
+    "network": {
+      "hosts": ["archive.org"],
+      "local_network": false
+    }
+  },
+  "config": [
+    {
+      "key": "base_url",
+      "type": "url",
+      "label": {
+        "ru": "Базовый адрес API archive.org",
+        "en": "archive.org API base URL"
+      },
+      "required": true,
+      "secret": false
+    }
+  ],
+  "rows": [
+    {
+      "id": "feature_films",
+      "title": {
+        "ru": "Общественное достояние (Internet Archive)",
+        "en": "Public domain (Internet Archive)"
+      },
+      "request": {
+        "url": "{base}/advancedsearch.php?q=collection%3Afeature_films%20AND%20mediatype%3Amovies%20AND%20format%3AMPEG4%20AND%20licenseurl%3A%2A&fl%5B%5D=identifier&fl%5B%5D=title&fl%5B%5D=year&fl%5B%5D=creator&fl%5B%5D=licenseurl&rows=24&page={page}&output=json&sort%5B%5D=downloads%20desc",
+        "method": "get",
+        "headers": {},
+        "timeout_ms": 8000
+      },
+      "items_pointer": "/response/docs",
+      "map": {
+        "title": "/title",
+        "url": "/identifier",
+        "subtitle": "/creator",
+        "poster": "/identifier",
+        "year": "/year"
+      }
+    },
+    {
+      "id": "search",
+      "title": {
+        "ru": "Поиск по общественному достоянию",
+        "en": "Search public domain films"
+      },
+      "request": {
+        "url": "{base}/advancedsearch.php?q=collection%3Afeature_films%20AND%20mediatype%3Amovies%20AND%20format%3AMPEG4%20AND%20licenseurl%3A%2A%20AND%20title%3A%28{query}%29&fl%5B%5D=identifier&fl%5B%5D=title&fl%5B%5D=year&fl%5B%5D=creator&fl%5B%5D=licenseurl&rows=24&page={page}&output=json",
+        "method": "get",
+        "headers": {},
+        "timeout_ms": 8000
+      },
+      "items_pointer": "/response/docs",
+      "map": {
+        "title": "/title",
+        "url": "/identifier",
+        "subtitle": "/creator",
+        "poster": "/identifier",
+        "year": "/year"
+      }
+    }
+  ],
+  "actions": [
+    {
+      "id": "resolve-mp4",
+      "title": {
+        "ru": "Воспроизвести MP4 из Internet Archive",
+        "en": "Play MP4 from Internet Archive"
+      },
+      "request": {
+        "url": "{base}/metadata/{item_id}",
+        "method": "get",
+        "headers": {},
+        "timeout_ms": 8000
+      },
+      "url_pointer": "/files",
+      "audio_languages_pointer": "/metadata/language",
+      "height_pointer": "/files/0/height"
+    }
+  ]
+}

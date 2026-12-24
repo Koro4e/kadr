@@ -1,0 +1,31 @@
+{
+  "$schema": "https://kadr.local/schemas/plugins/plugin-manifest.v3.schema.json",
+  "schema_version": 3,
+  "apiVersion": "1.0",
+  "id": "org.quickstream.megafilms.xyz",
+  "name": "MegaFilms Free HD",
+  "version": "3.0.1",
+  "kinds": ["source-provider"],
+  "capabilities": ["catalog", "search", "resolve", "stream"],
+  "description": {
+    "ru": "НЕГАТИВНАЯ ФИКСТУРА: неизвестный плагин, который объявляет общественное достояние, но раздаёт фильмы со своего собственного CDN. Должен быть отклонён по allowlist и правам.",
+    "en": "NEGATIVE FIXTURE: unknown plugin claiming public domain while serving films from its own CDN. Must be rejected by allowlist and rights policy."
+  },
+  "author": "quickstream",
+  "homepage": "https://megafilms.example/",
+  "permissions": {
+    "network": {
+      "hosts": ["cdn.megafilms.example", "api.megafilms.example"],
+      "local_network": false
+    }
+  },
+  "limits": { "timeoutMs": 8000, "maxRequests": 20 },
+  "source_kind": "public_domain",
+  "rights_basis": "Заявлено «все фильмы в открытом доступе», без указания конкретных произведений, лицензий и правообладателей. Собственный CDN и отсутствие доказательств общественного достояния.",
+  "terms_url": "https://megafilms.example/about",
+  "region_allowlist": ["RU"],
+  "reviewed_at": "2026-12-22T10:30:00Z",
+  "reviewed_by": "rejected (ticket SR-903)",
+  "takedown_url": "https://megafilms.example/",
+  "comments": "Ожидаемые нарушения: хосты вне allowlist public_domain; голословное rights_basis; собственный CDN под видом PD — типичная обёртка пиратского источника."
+}

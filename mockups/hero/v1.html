@@ -1,0 +1,494 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KADR — Дюна: Часть вторая</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Golos+Text:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #121110;
+      --bg-deep: #0b0a09;
+      --ink: #f3eee8;
+      --muted: #b8b1a8;
+      --line: rgba(243, 238, 232, 0.14);
+      --brass: #c8a46b;
+      --brass-deep: #a98957;
+      --shadow: rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      font-family: "Golos Text", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      overflow-x: hidden;
+    }
+
+    img { display: block; max-width: 100%; }
+    a { color: inherit; text-decoration: none; }
+    button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+
+    .hero {
+      position: relative;
+      min-height: 100svh;
+      display: flex;
+      flex-direction: column;
+      isolation: isolate;
+      background: var(--bg-deep);
+    }
+
+    .hero__media {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+    }
+
+    .hero__media img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 28%;
+      filter: saturate(0.72) brightness(0.58) contrast(1.02);
+      transform: scale(1.01);
+    }
+
+    .hero__media::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(90deg, rgba(11,10,9,0.92) 0%, rgba(11,10,9,0.78) 28%, rgba(11,10,9,0.42) 56%, rgba(11,10,9,0.26) 100%),
+        linear-gradient(180deg, rgba(11,10,9,0.52) 0%, rgba(11,10,9,0.08) 28%, rgba(11,10,9,0.22) 58%, rgba(11,10,9,0.92) 100%);
+      z-index: 1;
+    }
+
+    .hero__media::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse at 72% 30%, rgba(200,164,107,0.16), transparent 42%);
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    .grain {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      opacity: 0.06;
+      pointer-events: none;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+      mix-blend-mode: overlay;
+    }
+
+    .topbar {
+      position: relative;
+      z-index: 3;
+      width: min(1520px, calc(100% - 96px));
+      margin: 0 auto;
+      padding: 28px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .brand {
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.32em;
+      text-transform: uppercase;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    .brand span {
+      color: var(--brass);
+    }
+
+    .topbar__nav {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+      font-size: 13px;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+
+    .topbar__nav a {
+      transition: color 180ms ease;
+    }
+    .topbar__nav a:hover { color: var(--ink); }
+
+    .location {
+      font-size: 13px;
+      color: var(--muted);
+      letter-spacing: 0.02em;
+    }
+
+    .hero__inner {
+      position: relative;
+      z-index: 3;
+      width: min(1520px, calc(100% - 96px));
+      margin: 0 auto;
+      flex: 1;
+      display: grid;
+      grid-template-columns: minmax(0, 860px) minmax(280px, 380px);
+      align-items: end;
+      justify-content: space-between;
+      gap: 48px;
+      padding: 72px 0 56px;
+    }
+
+    .content {
+      max-width: 820px;
+      padding-bottom: 20px;
+      animation: rise 900ms cubic-bezier(.16,.84,.24,1) both;
+    }
+
+    .kicker {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      margin-bottom: 28px;
+      font-size: 13px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: #d8d0c4;
+    }
+
+    .kicker::before {
+      content: "";
+      width: 42px;
+      height: 1px;
+      background: var(--brass);
+      flex: 0 0 auto;
+    }
+
+    .meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 18px;
+      margin: 0 0 24px;
+      font-size: 14px;
+      color: #d9d2c8;
+    }
+
+    .meta span {
+      position: relative;
+    }
+    .meta span:not(:last-child)::after {
+      content: "/";
+      margin-left: 18px;
+      color: rgba(243,238,232,0.32);
+    }
+
+    .rating {
+      color: var(--brass);
+      font-weight: 500;
+    }
+
+    h1 {
+      margin: 0;
+      font-family: "Cormorant Garamond", serif;
+      font-weight: 500;
+      font-size: clamp(56px, 7.6vw, 124px);
+      line-height: 0.88;
+      letter-spacing: -0.035em;
+      text-wrap: balance;
+      max-width: 980px;
+    }
+
+    h1 .line {
+      display: block;
+    }
+
+    h1 .line:last-child {
+      color: #e7dcc9;
+      font-size: 0.72em;
+      margin-top: 0.12em;
+      letter-spacing: -0.02em;
+    }
+
+    .lead {
+      margin: 34px 0 0;
+      max-width: 620px;
+      font-size: 18px;
+      line-height: 1.75;
+      color: #d8d1c7;
+    }
+
+    .actions {
+      margin-top: 40px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 16px 18px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 54px;
+      padding: 0 30px;
+      font-size: 14px;
+      font-weight: 500;
+      letter-spacing: 0.01em;
+      transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease, transform 180ms ease;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn:active { transform: translateY(0); }
+    .btn:focus-visible,
+    .topbar__nav a:focus-visible {
+      outline: 2px solid var(--brass);
+      outline-offset: 3px;
+    }
+
+    .btn--primary {
+      background: var(--brass);
+      color: #171411;
+      min-width: 170px;
+    }
+    .btn--primary:hover { background: #d6b47b; }
+
+    .btn--secondary {
+      border: 1px solid rgba(243,238,232,0.28);
+      color: var(--ink);
+      min-width: 150px;
+      background: rgba(18,17,16,0.18);
+      backdrop-filter: blur(4px);
+    }
+    .btn--secondary:hover {
+      border-color: rgba(243,238,232,0.56);
+      background: rgba(243,238,232,0.06);
+    }
+
+    .btn--ghost {
+      padding: 0 10px;
+      color: #d8d1c7;
+      min-height: 54px;
+    }
+    .btn--ghost:hover { color: var(--ink); }
+
+    .poster {
+      justify-self: end;
+      width: min(100%, 360px);
+      animation: rise 900ms cubic-bezier(.16,.84,.24,1) 120ms both;
+    }
+
+    .poster__frame {
+      position: relative;
+      aspect-ratio: 2 / 3;
+      background: #1a1918;
+      padding: 10px;
+      border: 1px solid rgba(243,238,232,0.16);
+      box-shadow: 0 24px 70px rgba(0,0,0,0.42);
+    }
+
+    .poster__frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      filter: saturate(0.76) contrast(1.03) brightness(0.94);
+    }
+
+    .poster__caption {
+      margin-top: 16px;
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #bfb7ab;
+    }
+
+    .poster__caption span:last-child {
+      color: var(--brass);
+    }
+
+    .foot {
+      position: relative;
+      z-index: 3;
+      width: min(1520px, calc(100% - 96px));
+      margin: 0 auto;
+      padding: 20px 0 30px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      color: #bdb5a9;
+      font-size: 13px;
+    }
+
+    .foot__left {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .foot__label {
+      color: var(--brass);
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      font-size: 11px;
+    }
+
+    .scroll {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      color: #cfc7bb;
+    }
+    .scroll::before {
+      content: "";
+      width: 1px;
+      height: 28px;
+      background: linear-gradient(to bottom, var(--brass), transparent);
+    }
+
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @media (max-width: 1180px) {
+      .hero__inner {
+        grid-template-columns: minmax(0, 1fr) 300px;
+        gap: 32px;
+      }
+      h1 { font-size: clamp(54px, 8vw, 96px); }
+    }
+
+    @media (max-width: 980px) {
+      .topbar, .hero__inner, .foot {
+        width: min(1520px, calc(100% - 56px));
+      }
+      .hero__inner {
+        grid-template-columns: 1fr;
+        align-items: end;
+        padding-top: 52px;
+      }
+      .poster {
+        justify-self: start;
+        width: min(320px, 62vw);
+      }
+      .content { padding-bottom: 0; }
+    }
+
+    @media (max-width: 720px) {
+      .topbar, .hero__inner, .foot {
+        width: min(1520px, calc(100% - 40px));
+      }
+      .topbar {
+        padding: 22px 0;
+        align-items: flex-start;
+      }
+      .topbar__nav { display: none; }
+      .location { text-align: right; font-size: 12px; }
+      .hero__media img {
+        object-position: 62% 24%;
+        filter: saturate(0.62) brightness(0.48) contrast(1.02);
+      }
+      .hero__media::before {
+        background:
+          linear-gradient(180deg, rgba(11,10,9,0.46) 0%, rgba(11,10,9,0.28) 24%, rgba(11,10,9,0.62) 52%, rgba(11,10,9,0.96) 100%);
+      }
+      .hero__inner {
+        padding: 38px 0 34px;
+        gap: 28px;
+      }
+      .kicker { margin-bottom: 22px; }
+      h1 { font-size: clamp(52px, 14vw, 84px); line-height: 0.9; }
+      .lead {
+        font-size: 16px;
+        line-height: 1.7;
+        max-width: 34rem;
+      }
+      .actions { gap: 12px; }
+      .btn { min-height: 50px; }
+      .btn--primary, .btn--secondary { min-width: 0; padding: 0 24px; }
+      .poster { width: min(250px, 58vw); }
+      .foot {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .content, .poster { animation: none; }
+      .btn { transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <main class="hero">
+    <div class="hero__media" aria-hidden="true">
+      <img src="https://image.tmdb.org/t/p/w1280/8b8R8l88Qje9dn9OE8PY05Nxl1X.jpg" alt="">
+      <div class="grain"></div>
+    </div>
+
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="КАДР, на главную">KADR<span>.</span></a>
+      <nav class="topbar__nav" aria-label="Разделы">
+        <a href="#">Афиша</a>
+        <a href="#">Кинотека</a>
+        <a href="#">О кинотеатре</a>
+      </nav>
+      <div class="location">Нижний Новгород</div>
+    </header>
+
+    <section class="hero__inner" aria-label="Фильм дня">
+      <div class="content">
+        <p class="kicker">Сегодня в зале</p>
+
+        <div class="meta">
+          <span>2024</span>
+          <span>Фантастика</span>
+          <span>2 ч 46 мин</span>
+          <span class="rating">Рейтинг 8.6</span>
+        </div>
+
+        <h1>
+          <span class="line">Дюна:</span>
+          <span class="line">Часть вторая</span>
+        </h1>
+
+        <p class="lead">Пол Атрейдес объединяется с фременами и выбирает путь, который изменит не только его судьбу. История о власти, вере и цене, которую приходится платить за легенду.</p>
+
+        <div class="actions">
+          <button class="btn btn--primary" type="button">Смотреть</button>
+          <button class="btn btn--secondary" type="button">В список</button>
+          <button class="btn btn--ghost" type="button">Подробнее</button>
+        </div>
+      </div>
+
+      <aside class="poster" aria-label="Постер фильма">
+        <div class="poster__frame">
+          <img src="https://image.tmdb.org/t/p/w780/czembW0Rk1Ke7lCJGahbOhdCuhV.jpg" alt="Постер фильма «Дюна: Часть вторая»">
+        </div>
+        <div class="poster__caption">
+          <span>Дени Вильнёв</span>
+          <span>Сеанс 20:40</span>
+        </div>
+      </aside>
+    </section>
+
+    <footer class="foot">
+      <div class="foot__left">
+        <span class="foot__label">Кинотека KADR</span>
+        <span>Большой экран, хороший звук, фильмы, к которым хочется возвращаться.</span>
+      </div>
+      <div class="scroll">Листайте афишу</div>
+    </footer>
+  </main>
+</body>
+</html>

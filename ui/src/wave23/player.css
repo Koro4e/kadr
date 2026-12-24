@@ -1,0 +1,1536 @@
+/* KADR wave 2026-12-23 — player layer (owner: w23-player). Loaded after atelier.css.
+   «Стекло и титры»: угольная подложка OSD, слоновая кость и латунь, Prata в титрах.
+   Только CSS поверх существующей разметки App.tsx / PlayerTimeline / PlayerHooks:
+   никаких новых DOM-узлов, функции плеера (seek, volume, PiP, Cast, фокус) не тронуты.
+   Селекторы скоупнуты .player / .kadr-next* / .pp-* — остальные экраны не задеваются. */
+
+.player {
+  --w23-ink: #070708;
+  --w23-ivory: #f3efe7;
+  --w23-paper-2: #cfc9bd;
+  --w23-brass: #c7a468;
+  --w23-brass-2: #e0c48f;
+  --w23-brass-3: #f0dcb4;
+  --w23-ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --w23-dur: 180ms;
+}
+
+/* ==========================================================================
+   1. Верхняя строка — титры
+   ========================================================================== */
+.player .player-top.my-osd-top {
+  height: 128px;
+  align-items: flex-start;
+  gap: 18px;
+  padding: calc(22px + env(safe-area-inset-top, 0px)) calc(clamp(24px, 3vw, 44px) + env(safe-area-inset-right, 0px)) 0 calc(clamp(24px, 3vw, 44px) + env(safe-area-inset-left, 0px));
+  /* плотная чёрная вуаль под титрами (на белом кадре ivory держит ≥ 7:1), плавный сход к 128px */
+  background: linear-gradient(180deg,
+    rgba(5, 5, 7, 0.92) 0%,
+    rgba(5, 5, 7, 0.88) 30%,
+    rgba(5, 5, 7, 0.82) 55%,
+    rgba(5, 5, 7, 0.6) 76%,
+    rgba(5, 5, 7, 0.3) 90%,
+    rgba(5, 5, 7, 0) 100%);
+}
+.player .my-osd-top .player-title-top {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: none;
+  margin: 5px 0 0;
+  padding: 0;
+  text-align: left;
+  font-family: var(--my-serif, "Prata", "Playfair Display", Georgia, serif);
+  font-weight: 400;
+  font-size: clamp(23px, 1.5vw + 6px, 34px);
+  line-height: 1.18;
+  letter-spacing: 0.004em;
+  color: var(--w23-ivory);
+  text-wrap: balance;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.55), 0 2px 18px rgba(0, 0, 0, 0.55);
+  animation: w23-title-in 520ms var(--w23-ease) both;
+}
+@keyframes w23-title-in {
+  from { opacity: 0; transform: translateY(4px); letter-spacing: 0.03em; }
+  to { opacity: 1; transform: none; letter-spacing: 0.004em; }
+}
+.player .my-osd-top .my-osd-sub {
+  display: inline-block;
+  margin-left: 14px;
+  padding: 2px 0 2px 14px;
+  border-left: 1px solid rgba(199, 164, 104, 0.55);
+  vertical-align: 0.28em;
+  font-family: var(--my-sans, "Manrope", system-ui, sans-serif);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--w23-brass-2);
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.6);
+}
+.player .my-osd-top .player-badge {
+  position: relative;
+  flex: none;
+  align-self: flex-start;
+  margin: 12px 0 0;
+  padding: 5px 11px 5px 23px;
+  border: 1px solid rgba(243, 239, 231, 0.2);
+  border-radius: 2px;
+  background: rgba(7, 7, 8, 0.62);
+  color: rgba(243, 239, 231, 0.86);
+  font-family: var(--my-sans, "Manrope", system-ui, sans-serif);
+  font-size: 10.5px;
+  font-weight: 650;
+  letter-spacing: 0.16em;
+  line-height: 1.3;
+  text-transform: uppercase;
+  text-shadow: none;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+.player .my-osd-top .player-badge::before {
+  content: "";
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  width: 5px;
+  height: 5px;
+  margin-top: -2.5px;
+  border-radius: 50%;
+  background: var(--w23-brass);
+  box-shadow: 0 0 8px rgba(224, 196, 143, 0.55);
+}
+.player .my-osd-top .player-badge:empty { display: none; }
+
+/* ==========================================================================
+   2. Круглые кнопки: тёмное стекло, читаемое на белом кадре (≥ 3:1)
+   ========================================================================== */
+.player .player-top.my-osd-top .my-osd-icon,
+.player .player-bottom.my-osd-bottom .my-osd-btn,
+.player .player-center.my-osd-center .my-osd-play,
+.player .player-center.my-osd-center .my-osd-skip {
+  position: relative;
+  flex: none;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(243, 239, 231, 0.16);
+  border-radius: 50%;
+  background: rgba(12, 12, 15, 0.74);
+  color: rgba(243, 239, 231, 0.84);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  backdrop-filter: blur(16px) saturate(140%);
+  box-shadow: inset 0 1px 0 rgba(243, 239, 231, 0.08), 0 8px 20px rgba(0, 0, 0, 0.3);
+  cursor: pointer;
+  transition: background-color var(--w23-dur) var(--w23-ease), color var(--w23-dur) var(--w23-ease), border-color var(--w23-dur) var(--w23-ease), box-shadow var(--w23-dur) var(--w23-ease), transform var(--w23-dur) var(--w23-ease);
+}
+.player .player-top.my-osd-top .my-osd-icon { width: 44px; height: 44px; }
+.player .player-top.my-osd-top .my-osd-icon svg { width: 19px; height: 19px; stroke-width: 1.6; }
+.player .player-bottom.my-osd-bottom .my-osd-btn { width: 44px; height: 44px; }
+.player .player-bottom.my-osd-bottom .my-osd-btn svg { width: 20px; height: 20px; stroke-width: 1.65; }
+.player .player-bottom.my-osd-bottom .pe-osd-btn[hidden] { display: none !important; }
+.player .my-osd-btn:disabled { opacity: 0.42; cursor: default; }
+
+/* hover: слоновая кость + латунный ободок и мягкое свечение */
+.player .player-top.my-osd-top .my-osd-icon:hover,
+.player .player-bottom.my-osd-bottom .my-osd-btn:hover:not(:disabled),
+.player .player-center.my-osd-center .my-osd-play:hover,
+.player .player-center.my-osd-center .my-osd-skip:hover {
+  background: rgba(22, 19, 14, 0.84);
+  border-color: rgba(224, 196, 143, 0.7);
+  color: var(--w23-ivory);
+  box-shadow: inset 0 1px 0 rgba(243, 239, 231, 0.1), 0 0 0 3px rgba(199, 164, 104, 0.16), 0 10px 24px rgba(0, 0, 0, 0.36);
+}
+.player .player-top.my-osd-top .my-osd-icon:active,
+.player .player-bottom.my-osd-bottom .my-osd-btn:active:not(:disabled),
+.player .player-center.my-osd-center .my-osd-play:active,
+.player .player-center.my-osd-center .my-osd-skip:active {
+  transform: scale(0.94);
+  background: rgba(199, 164, 104, 0.22);
+  color: var(--w23-brass-3);
+  border-color: rgba(224, 196, 143, 0.8);
+}
+
+/* активная кнопка: латунная точка под иконкой */
+.player .player-bottom.my-osd-bottom .my-osd-btn.is-active,
+.player .player-top.my-osd-top .my-osd-icon.is-active {
+  background: rgba(30, 24, 14, 0.86);
+  border-color: rgba(224, 196, 143, 0.78);
+  color: var(--w23-brass-2);
+  box-shadow: inset 0 1px 0 rgba(243, 239, 231, 0.1), 0 0 0 3px rgba(199, 164, 104, 0.12), 0 8px 20px rgba(0, 0, 0, 0.32);
+}
+.player .player-bottom.my-osd-bottom .my-osd-btn.is-active::after,
+.player .player-top.my-osd-top .my-osd-icon.is-active::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 5px;
+  width: 4px;
+  height: 4px;
+  margin-left: -2px;
+  border-radius: 50%;
+  background: var(--w23-brass-2);
+  box-shadow: 0 0 7px rgba(224, 196, 143, 0.9);
+  pointer-events: none;
+}
+.player .player-bottom.my-osd-bottom .my-osd-btn.is-active:hover:not(:disabled),
+.player .player-top.my-osd-top .my-osd-icon.is-active:hover {
+  background: rgba(40, 31, 17, 0.86);
+  color: var(--w23-brass-3);
+  border-color: rgba(224, 196, 143, 0.9);
+}
+
+/* ==========================================================================
+   3. Центр: пауза/плей в латуни, ±10 с — тёмное стекло
+   ========================================================================== */
+.player .player-center.my-osd-center {
+  gap: clamp(22px, 4vw, 44px);
+  padding-bottom: 18px;
+}
+.player .player-center.my-osd-center .my-osd-play {
+  width: 84px;
+  height: 84px;
+  padding: 0 0 0 3px;
+  border-color: rgba(224, 196, 143, 0.75);
+  background: radial-gradient(120% 120% at 30% 18%, rgba(255, 240, 214, 0.26) 0%, rgba(255, 255, 255, 0) 46%), rgba(20, 16, 10, 0.88);
+  color: var(--w23-brass-2);
+  box-shadow: inset 0 1px 0 rgba(255, 240, 214, 0.24), 0 0 0 1px rgba(0, 0, 0, 0.35), 0 18px 44px rgba(0, 0, 0, 0.5), 0 0 34px rgba(199, 164, 104, 0.2);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  backdrop-filter: blur(22px) saturate(150%);
+  transition: background-color 200ms var(--w23-ease), color 200ms var(--w23-ease), border-color 200ms var(--w23-ease), box-shadow 200ms var(--w23-ease), transform 140ms var(--w23-ease);
+}
+.player .player-center.my-osd-center .my-osd-play svg { width: 30px; height: 30px; stroke-width: 1.8; }
+.player .player-center.my-osd-center .my-osd-play:hover {
+  background: radial-gradient(120% 120% at 30% 18%, rgba(255, 240, 214, 0.36) 0%, rgba(255, 255, 255, 0) 46%), rgba(38, 29, 15, 0.92);
+  border-color: var(--w23-brass-2);
+  color: var(--w23-brass-3);
+  box-shadow: inset 0 1px 0 rgba(255, 240, 214, 0.3), 0 0 0 1px rgba(0, 0, 0, 0.35), 0 18px 44px rgba(0, 0, 0, 0.5), 0 0 44px rgba(224, 196, 143, 0.34);
+}
+.player .player-center.my-osd-center .my-osd-skip {
+  width: 58px;
+  height: 58px;
+  color: rgba(243, 239, 231, 0.74);
+}
+.player .player-center.my-osd-center .my-osd-skip svg { width: 26px; height: 26px; stroke-width: 1.6; opacity: 0.95; }
+.player .player-center.my-osd-center .my-osd-skip span {
+  margin-top: 3px;
+  font-family: var(--my-sans, "Manrope", system-ui, sans-serif);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
+}
+
+/* ==========================================================================
+   4. Нижняя панель — глубокий градиент
+   ========================================================================== */
+.player .player-bottom.my-osd-bottom {
+  height: auto;
+  gap: 6px;
+  padding: 128px calc(clamp(24px, 3vw, 44px) + env(safe-area-inset-right, 0px)) calc(20px + env(safe-area-inset-bottom, 0px)) calc(clamp(24px, 3vw, 44px) + env(safe-area-inset-left, 0px));
+  /* глубокий уголь у нижней кромки: под таймрейлом (y≈808 из 900) альфа .82 — ivory/латунь читаются
+     даже на белом кадре; выше 128px остаётся чистый прозрачный градиент без ступеньки */
+  background: linear-gradient(0deg,
+    rgba(5, 5, 7, 0.96) 0%,
+    rgba(5, 5, 7, 0.92) 12%,
+    rgba(5, 5, 7, 0.86) 25%,
+    rgba(5, 5, 7, 0.82) 38%,
+    rgba(5, 5, 7, 0.72) 50%,
+    rgba(5, 5, 7, 0.52) 65%,
+    rgba(5, 5, 7, 0.28) 80%,
+    rgba(5, 5, 7, 0) 100%);
+}
+.player .player-bottom.my-osd-bottom .player-actions.my-osd-actions {
+  align-items: center;
+  gap: 10px 18px;
+  min-height: 44px;
+}
+.player .player-bottom.my-osd-bottom .player-actions-left { gap: 8px; min-width: 0; }
+.player .player-bottom.my-osd-bottom .player-actions-right { gap: 6px; margin-left: auto; }
+
+/* ==========================================================================
+   5. Таймлайн: 3px → 5px, буфер светлее, проигранное ivory→латунь, бегунок 12px
+   ========================================================================== */
+.player .my-seek.player-seek.pe-seek {
+  gap: 16px;
+  font-family: var(--my-sans, "Manrope", system-ui, sans-serif);
+  color: var(--w23-ivory);
+}
+.player .my-seek .my-seek-time {
+  flex: none;
+  min-width: 62px;
+  font-family: "SFMono-Regular", ui-monospace, "Cascadia Mono", "DejaVu Sans Mono", Consolas, "Liberation Mono", monospace;
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1, "zero" 0;
+  color: var(--w23-ivory);
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.75), 0 1px 10px rgba(0, 0, 0, 0.55);
+}
+.player .my-seek .my-seek-time:nth-of-type(2) { text-align: right; color: rgba(243, 239, 231, 0.74); }
+
+/* хит-зона 36px; видимая рельса — 3px, на hover/focus 4px × scaleY(1.25) = 5px */
+.player .seek-track.my-seek-track.pe-seek-track {
+  height: 36px;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+.player .pe-seek-track .seek-rail.my-seek-rail {
+  position: relative;
+  overflow: visible; /* player-extras давал hidden и клипал флаги A/B и метки закладок */
+  height: 3px;
+  border-radius: 999px;
+  background: rgba(243, 239, 231, 0.22);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.22);
+  transform-origin: center;
+  transition: background-color var(--w23-dur) var(--w23-ease), transform var(--w23-dur) var(--w23-ease);
+}
+.player .pe-seek-track:hover .seek-rail.my-seek-rail,
+.player .pe-seek-track:focus-visible .seek-rail.my-seek-rail {
+  height: 3px;
+  background: rgba(243, 239, 231, 0.28);
+  transform: scaleY(1.6667); /* 3px × 5/3 = 5px */
+}
+/* буфер — сегменты светлее дорожки, под будущей частью */
+.player .pe-seek-track .pe-buffer-layer {
+  top: 50%;
+  height: 3px;
+  margin-top: -1.5px;
+  border-radius: 999px;
+  overflow: hidden;
+  pointer-events: none;
+}
+.player .pe-seek-track .pe-buffer-seg {
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(243, 239, 231, 0.46) 0%, rgba(243, 239, 231, 0.34) 100%);
+  transition: background-color var(--w23-dur) var(--w23-ease);
+}
+.player .pe-seek-track:hover .pe-buffer-seg { background: rgba(243, 239, 231, 0.52); }
+/* проигранное */
+.player .pe-seek-track .seek-fill.my-seek-fill {
+  height: 100%;
+  border-radius: 999px;
+  background-color: var(--w23-brass-2); /* запасной сплошной цвет: forced-colors / старые движки без градиентов */
+  background-image: linear-gradient(90deg, var(--w23-ivory) 0%, var(--w23-brass-2) 62%, var(--w23-brass) 100%);
+  box-shadow: 0 0 10px rgba(224, 196, 143, 0.38);
+  transform-origin: left center;
+}
+.player .pe-seek-track .seek-fill.my-seek-fill::after { display: none; }
+.player .my-seek-rail .pe-chapters { pointer-events: none; }
+.player .pe-seek-track .pe-chapter-mark {
+  width: 2px;
+  border-radius: 0;
+  background: rgba(7, 7, 8, 0.72);
+  box-shadow: 0 0 0 1px rgba(243, 239, 231, 0.32);
+  transform: scaleY(0.6);
+  transform-origin: center;
+  transition: transform var(--w23-dur) var(--w23-ease);
+}
+.player .pe-seek-track:hover .pe-chapter-mark,
+.player .pe-seek-track:focus-visible .pe-chapter-mark { transform: scaleY(1); }
+
+/* бегунок 13px с латунным ядром и мягким свечением; компенсация scaleY(0.6) держит круг */
+.player .pe-seek-track .my-seek-knob {
+  top: 50%;
+  width: 13px;
+  height: 13px;
+  margin: -6.5px 0 0 -6.5px;
+  border: 2px solid var(--w23-brass-2);
+  border-radius: 50%;
+  background: var(--w23-ink);
+  box-shadow: 0 0 0 3px rgba(7, 7, 8, 0.55), 0 0 0 4px rgba(224, 196, 143, 0.32), 0 0 18px 4px rgba(224, 196, 143, 0.42), 0 2px 6px rgba(0, 0, 0, 0.6);
+  transform: translateX(0);
+  transition: box-shadow var(--w23-dur) var(--w23-ease), background-color var(--w23-dur) var(--w23-ease), border-color var(--w23-dur) var(--w23-ease);
+  will-change: transform;
+}
+.player .pe-seek-track:hover .my-seek-knob,
+.player .pe-seek-track:focus-visible .my-seek-knob {
+  transform: scaleY(0.6); /* 1 / 1.6667 — ручка остаётся 13×13 */
+  border-color: var(--w23-brass-3);
+  background: var(--w23-brass-2);
+  box-shadow: 0 0 0 3px rgba(7, 7, 8, 0.6), 0 0 0 5px rgba(224, 196, 143, 0.4), 0 0 24px 6px rgba(224, 196, 143, 0.6), 0 2px 6px rgba(0, 0, 0, 0.6);
+}
+.player .pe-seek-track:active .my-seek-knob {
+  background: var(--w23-ivory);
+  border-color: var(--w23-ivory);
+}
+
+/* главы под рельсой: читаемость на светлом кадре (тёмный ореол + ivory .92) */
+.player .pe-seek .pe-chapter-strip {
+  top: calc(50% + 12px); /* 786+22+12 = 820..834 — строка глав заканчивается до кнопок (y=836) */
+  height: 14px;
+  pointer-events: none;
+}
+.player .pe-chapter-strip .pe-chapter-tick {
+  padding: 0 3px;
+  border-radius: 2px;
+  font-family: var(--my-sans, "Manrope", system-ui, sans-serif);
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(243, 239, 231, 0.94);
+  background: rgba(7, 7, 8, 0.74);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.92);
+  transform: translateX(4px);
+}
+/* метки закладок-ромбы: латунь вместо жёлтого-неона, тот же rotate(45deg) */
+.player .my-seek-rail .kadr-seek-mark {
+  border-color: #17120a;
+  background: var(--w23-brass-2);
+  box-shadow: 0 0 0 1px rgba(199, 164, 104, 0.6), 0 2px 6px rgba(0, 0, 0, 0.5);
+}
+.player .my-seek-rail .kadr-seek-mark.is-near {
+  background: var(--w23-ivory);
+  box-shadow: 0 0 0 3px rgba(199, 164, 104, 0.5), 0 2px 8px rgba(0, 0, 0, 0.5);
+}
+.player .my-seek-rail .kadr-seek-mark:focus-visible {
+  outline: none !important;
+  box-shadow: 0 0 0 2px #0c0c0f, 0 0 0 4px var(--w23-brass-2), 0 2px 8px rgba(0, 0, 0, 0.5) !important;
+}
+
+/* ==========================================================================
+   6. Превью-капсула: тайл + моно-время в тёмном пилюльном мета
+   ========================================================================== */
+.player .pe-seek > .pe-seek-preview { z-index: 8; }
+.player .pe-preview-anchor {
+  bottom: 26px;
+  gap: 0;
+  filter: drop-shadow(0 18px 28px rgba(0, 0, 0, 0.55));
+}
+.player .pe-preview-tile {
+  position: relative;
+  z-index: 1;
+  width: 186px;
+  height: 104.6px;
+  border-radius: 10px 10px 3px 3px;
+  background-color: #14120f;
+  background-repeat: no-repeat;
+  box-shadow: 0 0 0 1px rgba(224, 196, 143, 0.42), 0 0 0 4px rgba(7, 7, 8, 0.72);
+  outline: 1px solid rgba(243, 239, 231, 0.08);
+  outline-offset: 1px;
+}
+.player .pe-preview-tile.pe-preview-empty {
+  display: flex;
+  color: rgba(243, 239, 231, 0.6);
+  background-image: linear-gradient(135deg, rgba(199, 164, 104, 0.1), rgba(243, 239, 231, 0.02));
+}
+.player .pe-preview-empty em {
+  font-family: var(--my-sans, "Manrope", system-ui, sans-serif);
+  letter-spacing: 0.16em;
+  opacity: 0.85;
+}
+.player .pe-seek-preview .pe-preview-meta {
+  position: relative;
+  z-index: 2;
+  flex-direction: row;
+  align-items: baseline;
+  justify-content: center;
+  gap: 8px;
+  margin-top: -13px;
+  padding: 6px 14px 6px;
+  max-width: 250px;
+  border: 1px solid rgba(224, 196, 143, 0.46);
+  border-radius: 999px;
+  background: rgba(10, 9, 8, 0.94);
+  box-shadow: inset 0 1px 0 rgba(243, 239, 231, 0.07), 0 8px 20px rgba(0, 0, 0, 0.5);
+  color: var(--w23-ivory);
+  font-family: "SFMono-Regular", ui-monospace, "Cascadia Mono", "DejaVu Sans Mono", Consolas, "Liberation Mono", monospace;
+}
+.player .pe-seek-preview .pe-preview-meta b {
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  line-height: 1.3;
+  color: var(--w23-brass-2);
+}
+.player .pe-seek-preview .pe-preview-meta i {
+  max-width: 170px;
+  font: 600 11.5px/1.3 var(--my-sans, "Manrope", system-ui, sans-serif);
+  letter-spacing: 0.03em;
+  color: rgba(243, 239, 231, 0.86);
+}
+.player .pe-seek-preview.is-keyboard .pe-preview-tile { box-shadow: 0 0 0 1px rgba(224, 196, 143, 0.85), 0 0 0 4px rgba(7, 7, 8, 0.72), 0 0 22px rgba(199, 164, 104, 0.32); }
+
+/* ==========================================================================
+   7. Пилюли «Субтитры» / «Источник» и слайдер громкости
+   ========================================================================== */
+.player .player-bottom.my-osd-bottom .player-label-btn.my-osd-pill {
+  position: relative;
+  gap: 8px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0 15px 0 13px;
+  border: 1px solid rgba(243, 239, 231, 0.16);
+  border-radius: 999px;
+  background: rgba(12, 12, 15, 0.74);
+  color: rgba(243, 239, 231, 0.9);
+  font-family: var(--my-sans, "Manrope", system-ui, sans-serif);
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  backdrop-filter: blur(16px) saturate(140%);
+  box-shadow: inset 0 1px 0 rgba(243, 239, 231, 0.06), 0 8px 20px rgba(0, 0, 0, 0.26);
+  transition: background-color var(--w23-dur) var(--w23-ease), color var(--w23-dur) var(--w23-ease), border-color var(--w23-dur) var(--w23-ease), box-shadow var(--w23-dur) var(--w23-ease);
+}
+.player .player-bottom.my-osd-bottom .player-label-btn.my-osd-pill svg { width: 17px; height: 17px; stroke-width: 1.65; }
+.player .player-bottom.my-osd-bottom .player-label-btn.my-osd-pill:hover {
+  background: rgba(22, 19, 14, 0.86);
+  border-color: rgba(224, 196, 143, 0.68);
+  color: var(--w23-ivory);
+  box-shadow: inset 0 1px 0 rgba(243, 239, 231, 0.1), 0 0 0 3px rgba(199, 164, 104, 0.14), 0 8px 20px rgba(0, 0, 0, 0.32);
+}
+.player .player-bottom.my-osd-bottom .player-label-btn.my-osd-pill:active { transform: scale(0.97); }
+/* активные субтитры: тёмное стекло, латунная надпись, точка и подчёркивание */
+.player .player-bottom.my-osd-bottom .player-label-btn.my-osd-pill.is-active {
+  background: rgba(30, 24, 14, 0.88);
+  border-color: rgba(224, 196, 143, 0.78);
+  color: var(--w23-brass-2);
+  box-shadow: inset 0 1px 0 rgba(243, 239, 231, 0.1), 0 0 0 3px rgba(199, 164, 104, 0.1), 0 8px 20px rgba(0, 0, 0, 0.32);
+}
+.player .player-bottom.my-osd-bottom .player-label-btn.my-osd-pill.is-active::after {
+  content: "";
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 5px;
+  height: 1px;
+  border-radius: 1px;
+  background: linear-gradient(90deg, rgba(224, 196, 143, 0), var(--w23-brass-2) 18%, var(--w23-brass-2) 82%, rgba(224, 196, 143, 0));
+  pointer-events: none;
+}
+/* точка — перед иконкой (padding-left 13px, иконка 17px), не залезая на глиф */
+.player .player-bottom.my-osd-bottom .player-label-btn.my-osd-pill.is-active::before {
+  content: "";
+  position: absolute;
+  left: 6px;
+  top: 50%;
+  width: 3px;
+  height: 3px;
+  margin-top: -1.5px;
+  border-radius: 50%;
+  background: var(--w23-brass-2);
+  box-shadow: 0 0 6px rgba(224, 196, 143, 0.9);
+  pointer-events: none;
+}
+.player .player-bottom.my-osd-bottom .player-label-btn.my-osd-pill.is-active:hover {
+  background: rgba(40, 31, 17, 0.88);
+  border-color: rgba(224, 196, 143, 0.9);
+  color: var(--w23-brass-3);
+}
+.player .player-bottom.my-osd-bottom .player-label-btn.my-osd-pill.is-open {
+  background: rgba(40, 31, 17, 0.88);
+  border-color: rgba(224, 196, 143, 0.9);
+  color: var(--w23-brass-3);
+}
+.player .kadr-subs-offset-chip {
+  height: 24px;
+  padding: 0 9px;
+  border: 1px solid rgba(224, 196, 143, 0.48);
+  border-radius: 999px;
+  background: rgba(24, 19, 10, 0.88);
+  color: var(--w23-brass-2);
+  font-family: "SFMono-Regular", ui-monospace, "Cascadia Mono", "DejaVu Sans Mono", Consolas, monospace;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/* громкость */
+.player .my-vol { gap: 4px; }
+.player .my-vol-bar {
+  width: 92px;
+  height: 44px;
+  margin: 0;
+  padding: 0 8px;
+  border-radius: 999px;
+}
+.player .my-vol-bar::before {
+  left: 8px;
+  right: 8px;
+  height: 3px;
+  margin-top: -1.5px;
+  border-radius: 999px;
+  background: rgba(243, 239, 231, 0.24);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.2);
+}
+.player .my-vol-bar i {
+  left: 8px;
+  right: 8px;
+  width: auto;
+  height: 3px;
+  margin-top: -1.5px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--w23-ivory) 0%, var(--w23-brass-2) 100%);
+  box-shadow: 0 0 8px rgba(224, 196, 143, 0.32);
+}
+.player .my-vol-bar:hover::before,
+.player .my-vol-bar.is-dragging::before { background: rgba(243, 239, 231, 0.36); }
+.player .my-vol-bar:hover i,
+.player .my-vol-bar.is-dragging i { height: 4px; margin-top: -2px; }
+
+/* ==========================================================================
+   8. Фокус-кольцо: светлая латунь + тёмный ореол, видно на белом кадре
+   ========================================================================== */
+/* !important нужен: базовые правила кнопок (.player .player-top.my-osd-top .my-osd-icon и т.п.)
+   специфичнее по классам (4 против 3), чем :focus-visible-правило коллекции .my-osd */
+.player .my-osd :focus-visible,
+.player .my-osd button:focus-visible,
+.player .my-osd [role="slider"]:focus-visible {
+  outline: none !important;
+  box-shadow: 0 0 0 2px var(--w23-ink, #0c0c0f), 0 0 0 4px var(--w23-brass-2, #e0c48f) !important;
+}
+.player .my-osd .my-osd-pill:focus-visible { border-color: rgba(224, 196, 143, 0.9); }
+.player .my-osd .my-seek-time { outline: none; }
+.player .seek-track.my-seek-track:focus-visible {
+  outline: none;
+  box-shadow: none;
+  border: 0;
+}
+.player .pe-seek-track:focus-visible .seek-rail.my-seek-rail {
+  outline: none;
+  box-shadow: 0 0 0 2px #0c0c0f, 0 0 0 4px var(--w23-brass-2), 0 0 0 7px rgba(7, 7, 8, 0.55);
+}
+.player .pe-seek-track:focus-visible .pe-buffer-seg { background: rgba(243, 239, 231, 0.52); }
+
+/* ==========================================================================
+   9. Тикер следующей серии: карточка-полоска, латунная риска, крупная кнопка
+   ========================================================================== */
+.player .kadr-next,
+.kadr-next.pe-next-banner {
+  position: absolute;
+  left: auto;
+  right: calc(clamp(24px, 3vw, 44px) + env(safe-area-inset-right, 0px));
+  bottom: var(--pe-next-bottom, calc(112px + 44px + 12px));
+  z-index: 23;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 18px;
+  width: auto;
+  max-width: min(640px, calc(100% - 48px));
+  padding: 16px 16px 18px 28px;
+  border: 1px solid rgba(224, 196, 143, 0.28);
+  border-radius: 6px;
+  background: linear-gradient(120deg, rgba(20, 17, 12, 0.94) 0%, rgba(11, 10, 9, 0.95) 56%, rgba(9, 9, 10, 0.95) 100%);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  backdrop-filter: blur(20px) saturate(140%);
+  color: var(--w23-ivory);
+  font-family: var(--my-sans, "Manrope", system-ui, sans-serif);
+  box-shadow: inset 0 1px 0 rgba(243, 239, 231, 0.07), 0 24px 54px -10px rgba(0, 0, 0, 0.66), 0 2px 10px rgba(0, 0, 0, 0.38);
+  overflow: hidden;
+  pointer-events: none;
+  animation: w23-next-in 300ms var(--w23-ease) both;
+}
+@keyframes w23-next-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+.player .kadr-next::before,
+.kadr-next.pe-next-banner::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 16px;
+  bottom: 16px;
+  width: 3px;
+  border-radius: 0 2px 2px 0;
+  background: linear-gradient(180deg, var(--w23-brass-2) 0%, var(--w23-brass) 55%, #8f7343 100%);
+  box-shadow: 0 0 12px rgba(199, 164, 104, 0.5);
+  pointer-events: none;
+}
+.player .kadr-next .kadr-next-copy,
+.player .kadr-next .pe-next-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.player .kadr-next .kadr-next-label {
+  font-family: var(--my-sans, "Manrope", system-ui, sans-serif);
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.24;
+  letter-spacing: 0.002em;
+  color: var(--w23-ivory);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.player .kadr-next .kadr-next-label b { font-weight: 700; color: var(--w23-brass-2); }
+.player .kadr-next .pe-next-kicker {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  line-height: 1.4;
+  text-transform: uppercase;
+  color: var(--w23-brass-2);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+.player .kadr-next .kadr-next-title,
+.player .kadr-next .pe-next-title {
+  font-family: var(--my-sans, "Manrope", system-ui, sans-serif);
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 0.01em;
+  color: rgba(243, 239, 231, 0.9);
+  text-shadow: none;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.player .kadr-next .pe-next-ep { color: var(--w23-paper-2); }
+.player .kadr-next .pe-next-meta {
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.45;
+  color: rgba(243, 239, 231, 0.8);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.player .kadr-next .kadr-next-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  margin-left: auto;
+  pointer-events: auto;
+}
+.player .kadr-next .kadr-next-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 46px;
+  min-height: 46px;
+  padding: 0 20px;
+  border: 1px solid rgba(243, 239, 231, 0.22);
+  border-radius: 3px;
+  background: rgba(243, 239, 231, 0.04);
+  color: var(--w23-ivory);
+  font-family: var(--my-sans, "Manrope", system-ui, sans-serif);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.025em;
+  white-space: nowrap;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: background-color var(--w23-dur) var(--w23-ease), color var(--w23-dur) var(--w23-ease), border-color var(--w23-dur) var(--w23-ease), transform 140ms var(--w23-ease);
+}
+.player .kadr-next .kadr-next-watch {
+  order: 0;
+  height: 46px;
+  padding: 0 16px 0 20px;
+  border-color: transparent;
+  background: transparent;
+  color: rgba(243, 239, 231, 0.78);
+}
+.player .kadr-next .kadr-next-watch::after {
+  content: "";
+  width: 17px;
+  height: 10px;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 17 10'%3E%3Cpath d='M0 5h15M11 1l4 4-4 4' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 17 10'%3E%3Cpath d='M0 5h15M11 1l4 4-4 4' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+  transition: transform var(--w23-dur) var(--w23-ease);
+}
+.player .kadr-next .kadr-next-watch:hover {
+  background: rgba(199, 164, 104, 0.1);
+  border-color: rgba(199, 164, 104, 0.3);
+  color: var(--w23-brass-2);
+}
+.player .kadr-next .kadr-next-watch:hover::after { transform: translateX(3px); }
+.player .kadr-next .kadr-next-btn.is-primary {
+  order: -1;
+  height: 46px;
+  min-width: 148px;
+  padding: 0 28px;
+  border-color: transparent;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #ecd5a3 0%, #d5b47b 48%, #bf9c62 100%);
+  color: #1a140a;
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: 0.075em;
+  text-transform: uppercase;
+  box-shadow: inset 0 1px 0 rgba(255, 248, 232, 0.5), 0 8px 20px -6px rgba(199, 164, 104, 0.55);
+}
+.player .kadr-next .kadr-next-btn.is-primary:hover {
+  background: linear-gradient(180deg, #f6e3b8 0%, #e0c48f 48%, #c7a468 100%);
+  color: #17110a;
+  box-shadow: inset 0 1px 0 rgba(255, 248, 232, 0.6), 0 10px 26px -6px rgba(224, 196, 143, 0.65);
+}
+.player .kadr-next .kadr-next-btn:active { transform: scale(0.975); }
+.player .kadr-next .kadr-next-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--w23-ink, #0c0c0f), 0 0 0 4px var(--w23-ivory, #f3efe7);
+}
+.player .kadr-next .kadr-next-btn.is-primary:focus-visible {
+  box-shadow: 0 0 0 2px var(--w23-ink, #0c0c0f), 0 0 0 4px var(--w23-ivory, #f3efe7), 0 8px 20px -6px rgba(199, 164, 104, 0.55);
+}
+.player .kadr-next .kadr-next-timer {
+  left: 28px;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: rgba(243, 239, 231, 0.08);
+  pointer-events: none;
+}
+.player .kadr-next .kadr-next-timer i {
+  background: linear-gradient(90deg, var(--w23-brass) 0%, var(--w23-brass-2) 70%, var(--w23-brass-3) 100%);
+}
+
+/* ==========================================================================
+   10. Панель хуков: тихая латунь, над таймлайном и вне тизера
+   ========================================================================== */
+.player .kadr-hooks {
+  --kh-accent: var(--w23-brass-2);
+  --kh-a: var(--w23-brass-2);
+  --kh-b: var(--w23-ivory);
+  top: calc(136px + env(safe-area-inset-top, 0px));
+  right: calc(clamp(24px, 3vw, 44px) + env(safe-area-inset-right, 0px));
+  gap: 6px;
+  z-index: 2;
+  max-width: calc(100% - 48px);
+  font-family: var(--my-sans, "Manrope", system-ui, sans-serif);
+}
+.player .kadr-hooks .kadr-hooks-group,
+.player .kadr-hooks .kadr-hooks-btn:not(.is-accent) {
+  border-color: rgba(243, 239, 231, 0.12);
+  background: rgba(10, 10, 12, 0.62);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  backdrop-filter: blur(14px) saturate(140%);
+}
+.player .kadr-hooks .kadr-hooks-group {
+  padding: 3px 4px 3px 11px;
+  gap: 2px;
+  border-radius: 4px;
+}
+.player .kadr-hooks .kadr-hooks-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: var(--w23-paper-2);
+  margin-right: 4px;
+}
+.player .kadr-hooks .kadr-hooks-btn {
+  font-family: var(--my-sans, "Manrope", system-ui, sans-serif);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  transition: background-color var(--w23-dur) var(--w23-ease), border-color var(--w23-dur) var(--w23-ease), color var(--w23-dur) var(--w23-ease), transform 120ms var(--w23-ease);
+}
+.player .kadr-hooks .kadr-hooks-group .kadr-hooks-btn {
+  height: 32px;
+  min-height: 32px;
+  border-color: transparent;
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border-radius: 3px;
+  padding: 0 8px;
+}
+.player .kadr-hooks .kadr-hooks-group .kadr-hooks-btn:hover:not(:disabled) {
+  background: rgba(199, 164, 104, 0.12);
+  border-color: transparent;
+  color: var(--w23-ivory);
+}
+.player .kadr-hooks .kadr-hooks-dot { width: 6px; height: 6px; background: rgba(243, 239, 231, 0.28); }
+.player .kadr-hooks .kadr-hooks-btn-name { font-weight: 700; letter-spacing: 0.06em; }
+.player .kadr-hooks .kadr-hooks-btn-val {
+  font-family: "SFMono-Regular", ui-monospace, "Cascadia Mono", "DejaVu Sans Mono", Consolas, monospace;
+  font-size: 11px;
+  font-weight: 500;
+  color: rgba(243, 239, 231, 0.62);
+}
+.player .kadr-hooks .kadr-hooks-btn.is-set-a,
+.player .kadr-hooks .kadr-hooks-btn.is-set-b { color: var(--w23-brass-2); }
+.player .kadr-hooks .kadr-hooks-btn.is-set-a .kadr-hooks-dot,
+.player .kadr-hooks .kadr-hooks-btn.is-set-b .kadr-hooks-dot {
+  background: var(--w23-brass-2);
+  box-shadow: 0 0 0 3px rgba(199, 164, 104, 0.2);
+}
+.player .kadr-hooks .kadr-hooks-btn.is-set-a .kadr-hooks-btn-val,
+.player .kadr-hooks .kadr-hooks-btn.is-set-b .kadr-hooks-btn-val { color: var(--w23-brass-3); opacity: 0.9; }
+.player .kadr-hooks .kadr-hooks-btn.is-reset { color: rgba(243, 239, 231, 0.66); font-size: 11.5px; }
+.player .kadr-hooks .kadr-hooks-btn:disabled { opacity: 0.4; }
+.player .kadr-hooks .kadr-hooks-loop {
+  height: 22px;
+  border-color: rgba(199, 164, 104, 0.42);
+  background: rgba(199, 164, 104, 0.13);
+  color: var(--w23-brass-2);
+  font: 600 11px/1 "SFMono-Regular", ui-monospace, Consolas, monospace;
+}
+.player .kadr-hooks .kadr-hooks-sep { height: 18px; background: rgba(243, 239, 231, 0.16); margin: 0 1px; }
+.player .kadr-hooks .kadr-hooks-btn.is-accent {
+  height: 36px;
+  min-height: 36px;
+  padding: 0 14px 0 10px;
+  border-color: rgba(199, 164, 104, 0.5);
+  border-radius: 4px;
+  background: rgba(24, 19, 10, 0.78);
+  color: var(--w23-brass-2);
+}
+.player .kadr-hooks .kadr-hooks-btn.is-accent:hover {
+  background: rgba(199, 164, 104, 0.2);
+  border-color: rgba(224, 196, 143, 0.78);
+  color: var(--w23-brass-3);
+}
+.player .kadr-hooks .kadr-hooks-btn.is-accent .kadr-hooks-plus { color: var(--w23-brass-2); }
+.player .kadr-hooks .kadr-hooks-btn:not(.is-accent) {
+  height: 36px;
+  min-height: 36px;
+  padding: 0 12px 0 10px;
+  border-radius: 4px;
+  color: rgba(243, 239, 231, 0.86);
+}
+.player .kadr-hooks .kadr-hooks-btn:not(.is-accent):hover {
+  background: rgba(24, 21, 16, 0.86);
+  border-color: rgba(224, 196, 143, 0.42);
+  color: var(--w23-ivory);
+}
+.player .kadr-hooks .kadr-hooks-btn.is-open {
+  background: rgba(30, 24, 14, 0.88);
+  border-color: rgba(224, 196, 143, 0.7);
+  color: var(--w23-brass-2);
+}
+.player .kadr-hooks .kadr-hooks-count {
+  min-width: 17px;
+  height: 17px;
+  border-radius: 2px;
+  background: rgba(199, 164, 104, 0.18);
+  color: var(--w23-brass-2);
+  font: 700 10px/1 "SFMono-Regular", ui-monospace, Consolas, monospace;
+}
+.player .kadr-hooks .kadr-hooks-notice {
+  border-radius: 3px;
+  border-color: rgba(199, 164, 104, 0.34);
+  background: rgba(14, 12, 9, 0.94);
+  color: var(--w23-brass-3);
+  font-size: 11.5px;
+  letter-spacing: 0.01em;
+}
+.player .kadr-ab-chip {
+  top: calc(136px + env(safe-area-inset-top, 0px));
+  left: calc(clamp(24px, 3vw, 44px) + env(safe-area-inset-left, 0px));
+  height: 24px;
+  padding: 0 10px;
+  gap: 6px;
+  border-radius: 3px;
+  border-color: rgba(199, 164, 104, 0.42);
+  background: rgba(14, 12, 9, 0.86);
+  color: var(--w23-brass-2);
+  font: 600 11px/1 "SFMono-Regular", ui-monospace, Consolas, monospace;
+}
+.player .kadr-ab-chip-a { color: var(--w23-brass-2); }
+.player .kadr-ab-chip-b { color: var(--w23-ivory); }
+.player .kadr-ab-chip-arrow { color: var(--w23-brass); }
+
+/* тёмные списки закладок/статистики — та же бумага и латунь */
+.kadr-bm,
+.kadr-stats {
+  --kh-text: #f3efe7;
+  --kh-text-2: rgba(243, 239, 231, 0.76);
+  --kh-text-3: rgba(243, 239, 231, 0.56);
+  --kh-line: rgba(243, 239, 231, 0.1);
+  --kh-line-strong: rgba(199, 164, 104, 0.32);
+  --kh-surface: rgba(12, 11, 10, 0.94);
+  --kh-hover: rgba(199, 164, 104, 0.1);
+  --kh-accent: #e0c48f;
+  font-family: var(--my-sans, "Manrope", system-ui, sans-serif);
+}
+.kadr-bm,
+.kadr-stats { border-radius: 6px; }
+.kadr-bm .kadr-bm-kicker,
+.kadr-stats .kadr-stats-title { letter-spacing: 0.12em; text-transform: uppercase; font-size: 11px; }
+.kadr-bm .kadr-bm-title { font-family: var(--my-serif, "Prata", Georgia, serif); font-weight: 400; font-size: 21px; color: var(--w23-ivory, #f3efe7); }
+.kadr-bm .kadr-bm-total,
+.kadr-stats .kadr-stats-badge {
+  border-radius: 2px;
+  border-color: rgba(199, 164, 104, 0.4);
+  background: rgba(199, 164, 104, 0.12);
+  color: #e0c48f;
+}
+.kadr-bm .kadr-bm-time { color: #e0c48f; font-family: "SFMono-Regular", ui-monospace, Consolas, monospace; font-weight: 500; }
+.kadr-bm .kadr-bm-marker { background: #e0c48f; box-shadow: 0 0 0 1px rgba(199, 164, 104, 0.5); border-radius: 1px; }
+.kadr-bm .kadr-bm-item.is-near { background: rgba(199, 164, 104, 0.09); }
+.kadr-bm .kadr-bm-line { border-radius: 3px; }
+.kadr-bm .kadr-bm-close,
+.kadr-stats .kadr-stats-close { border-radius: 3px; }
+.kadr-bm .kadr-bm-close:focus-visible,
+.kadr-stats .kadr-stats-close:focus-visible,
+.kadr-bm .kadr-bm-line:focus-visible,
+.kadr-bm .kadr-bm-del:focus-visible { outline: none; box-shadow: 0 0 0 2px #0c0c0f, 0 0 0 4px #e0c48f; }
+
+/* ==========================================================================
+   11. HUD, глава, «Пропустить интро», «Параметры»
+   ========================================================================== */
+.player .pe-hud,
+.player .pe-chapter-hud {
+  border-color: rgba(199, 164, 104, 0.3);
+  border-radius: 4px;
+  background: rgba(12, 11, 10, 0.86);
+  color: var(--w23-ivory);
+  font-family: var(--my-sans, "Manrope", system-ui, sans-serif);
+  letter-spacing: 0.03em;
+  box-shadow: inset 0 1px 0 rgba(243, 239, 231, 0.06), 0 18px 44px rgba(0, 0, 0, 0.5);
+}
+.player .pe-hud b { color: var(--w23-brass-2); }
+.player .pe-hud-sub { color: var(--w23-paper-2); }
+.player .pe-hud svg { color: var(--w23-brass-2); }
+.player .pe-chapter-hud {
+  top: calc(138px + env(safe-area-inset-top, 0px));
+  left: calc(clamp(24px, 3vw, 44px) + env(safe-area-inset-left, 0px));
+  padding: 8px 14px;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--w23-brass-2);
+}
+.player .pe-chapter-hud::before { background: var(--w23-brass-2); box-shadow: 0 0 8px rgba(224, 196, 143, 0.7); }
+/* HUD в углу (если включён классом pe-hud-corner) не ложится на тизер: тизер уходит выше */
+.player:has(.pe-hud-corner) .kadr-next {
+  bottom: calc(var(--pe-next-bottom, 168px) + 70px);
+  z-index: 23;
+}
+.player .pe-skip-row { gap: 10px 14px; }
+.player .polish-skip-intro {
+  min-height: 42px;
+  padding: 0 12px 0 18px;
+  border-color: rgba(224, 196, 143, 0.46);
+  border-radius: 3px;
+  background: rgba(14, 12, 9, 0.84);
+  color: var(--w23-ivory);
+  font-family: var(--my-sans, "Manrope", system-ui, sans-serif);
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.36);
+  transition: background-color var(--w23-dur) var(--w23-ease), border-color var(--w23-dur) var(--w23-ease), color var(--w23-dur) var(--w23-ease);
+}
+.player .polish-skip-intro kbd {
+  padding: 4px 7px;
+  border: 1px solid rgba(199, 164, 104, 0.34);
+  border-radius: 2px;
+  background: rgba(199, 164, 104, 0.12);
+  color: var(--w23-brass-2);
+  font-family: "SFMono-Regular", ui-monospace, Consolas, monospace;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+.player .polish-skip-intro:hover {
+  border-color: var(--w23-brass-2);
+  background: rgba(40, 31, 17, 0.92);
+  color: var(--w23-brass-3);
+}
+.player .polish-skip-intro:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--w23-ink, #0c0c0f), 0 0 0 4px var(--w23-brass-2, #e0c48f);
+}
+.player .polish-skip-notice { color: rgba(243, 239, 231, 0.9); letter-spacing: 0.03em; }
+
+/* «Параметры»: один лист вместо вложенных меню скорости/качества/аудио/субтитров */
+.player .pp-scrim {
+  padding: calc(clamp(16px, 3vw, 40px) + env(safe-area-inset-top, 0px)) calc(clamp(16px, 3vw, 44px) + env(safe-area-inset-right, 0px)) calc(clamp(104px, 13vh, 140px) + env(safe-area-inset-bottom, 0px)) calc(clamp(16px, 3vw, 44px) + env(safe-area-inset-left, 0px));
+  background: linear-gradient(180deg, rgba(5, 5, 7, 0) 0%, rgba(5, 5, 7, 0.56) 100%);
+  color: var(--w23-ivory);
+  font-family: var(--my-sans, "Manrope", system-ui, sans-serif);
+}
+.player .pp-panel {
+  width: min(372px, 100%);
+  max-height: min(72vh, 560px);
+  padding: 14px 12px 12px;
+  border: 1px solid rgba(224, 196, 143, 0.26);
+  border-radius: 6px;
+  background: linear-gradient(180deg, rgba(22, 19, 14, 0.96) 0%, rgba(12, 11, 10, 0.97) 100%);
+  -webkit-backdrop-filter: blur(24px) saturate(140%);
+  backdrop-filter: blur(24px) saturate(140%);
+  color: var(--w23-ivory);
+  box-shadow: inset 0 1px 0 rgba(243, 239, 231, 0.07), 0 30px 70px -10px rgba(0, 0, 0, 0.7);
+  animation: w23-pp-in 220ms var(--w23-ease) both;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(199, 164, 104, 0.4) transparent;
+}
+@keyframes w23-pp-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+.player .pp-head {
+  gap: 10px;
+  padding: 2px 8px 12px 12px;
+  min-height: 44px;
+  border-bottom: 1px solid rgba(243, 239, 231, 0.08);
+  margin-bottom: 8px;
+}
+.player .pp-title {
+  font-family: var(--my-serif, "Prata", Georgia, serif);
+  font-size: 21px;
+  font-weight: 400;
+  line-height: 1.2;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  color: var(--w23-ivory);
+}
+.player .pp-hint {
+  padding: 3px 7px;
+  border: 1px solid rgba(243, 239, 231, 0.16);
+  border-radius: 2px;
+  color: var(--w23-paper-2);
+  font-family: "SFMono-Regular", ui-monospace, Consolas, monospace;
+  font-size: 10.5px;
+  font-weight: 500;
+}
+.player .pp-back {
+  width: 44px;
+  height: 44px;
+  margin-left: -6px;
+  border: 1px solid rgba(243, 239, 231, 0.14);
+  border-radius: 50%;
+  background: rgba(12, 12, 15, 0.5);
+  color: var(--w23-ivory);
+  transition: background-color var(--w23-dur) var(--w23-ease), border-color var(--w23-dur) var(--w23-ease), color var(--w23-dur) var(--w23-ease);
+}
+.player .pp-back:hover { background: rgba(22, 19, 14, 0.8); border-color: rgba(224, 196, 143, 0.62); color: var(--w23-brass-2); }
+.player .pp-list { gap: 2px; }
+.player .pp-row {
+  gap: 14px;
+  min-height: 46px;
+  padding: 0 12px 0 14px;
+  border-radius: 3px;
+  color: rgba(243, 239, 231, 0.9);
+  font-family: var(--my-sans, "Manrope", system-ui, sans-serif);
+  font-size: 14px;
+  font-weight: 550;
+  letter-spacing: 0.01em;
+  transition: background-color 140ms var(--w23-ease), color 140ms var(--w23-ease);
+}
+.player .pp-row:hover { background: rgba(199, 164, 104, 0.1); color: var(--w23-ivory); }
+.player .pp-row.is-on {
+  background: rgba(199, 164, 104, 0.12);
+  color: var(--w23-brass-2);
+  font-weight: 650;
+  box-shadow: inset 2px 0 0 var(--w23-brass-2);
+}
+.player .pp-row.is-on svg { color: var(--w23-brass-2); }
+.player .pp-row-value {
+  color: rgba(243, 239, 231, 0.68);
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+.player .pp-row.is-on .pp-row-value { color: var(--w23-brass-2); }
+.player .pp-choice { min-height: 44px; }
+.player .pp-note {
+  margin: 8px 6px 4px;
+  padding: 10px 8px 4px;
+  border-top: 1px solid rgba(243, 239, 231, 0.08);
+  color: rgba(243, 239, 231, 0.68);
+  font-size: 12px;
+  line-height: 1.5;
+  letter-spacing: 0.01em;
+}
+.player .pp-note svg { color: var(--w23-brass); }
+.player .pp-row:focus-visible,
+.player .pp-back:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px #0c0c0f, 0 0 0 4px var(--w23-brass-2);
+}
+
+/* ==========================================================================
+   12. Субтитры: читаемые титры поверх любого кадра
+   ========================================================================== */
+.player .kadr-subs-layer {
+  z-index: 19; /* под OSD (20): при скраббинге превью-капсула и меню всегда поверх реплик */
+  padding: 0 clamp(16px, 6vw, 96px);
+  transition: bottom 260ms var(--w23-ease), opacity 160ms linear;
+}
+/* while the OSD is visible the panel occupies the bottom 236px (128 fade + 36 seek + 6 + 44 actions + 20 + 2);
+   captions rise above it instead of sitting on the buttons; with a hidden OSD they drop to the classic spot */
+.player .kadr-subs-layer.is-ready { bottom: calc(clamp(150px, 17vh, 190px) + env(safe-area-inset-bottom, 0px)); }
+.player:not(.osd-hidden) .kadr-subs-layer.is-ready { bottom: calc(236px + env(safe-area-inset-bottom, 0px)); }
+.player.osd-hidden .kadr-subs-layer.is-ready { bottom: max(clamp(32px, 6vh, 64px), calc(env(safe-area-inset-bottom, 0px) + 24px)); }
+.player .kadr-subs-layer .kadr-subs-text {
+  max-width: min(1060px, 100%);
+  padding: 0.2em 0.7em 0.3em;
+  border-radius: 4px;
+  font-family: var(--my-sans, "Manrope Variable", "Manrope", system-ui, sans-serif);
+  font-size: clamp(19px, 0.42vw + 17px, 26px);
+  font-weight: 600;
+  line-height: 1.42;
+  letter-spacing: 0.008em;
+  color: #fbf8f1;
+  text-wrap: balance;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.96), 0 0 12px rgba(0, 0, 0, 0.78), 0 2px 22px rgba(0, 0, 0, 0.72);
+  -webkit-text-stroke: 0.15px rgba(0, 0, 0, 0.28);
+  -webkit-font-smoothing: antialiased;
+}
+.player .kadr-subs-layer .kadr-subs-text:not(:empty) {
+  background: rgba(7, 7, 8, 0.62);
+  -webkit-backdrop-filter: blur(10px) saturate(120%);
+  backdrop-filter: blur(10px) saturate(120%);
+  box-shadow: inset 3px 0 0 rgba(199, 164, 104, 0.78), 0 12px 34px rgba(0, 0, 0, 0.4);
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.7);
+  -webkit-text-stroke: 0;
+}
+/* пользователь выбрал «без подложки» / «сплошная» в настройках */
+html[data-subtitle-bg="none"] .player .kadr-subs-layer .kadr-subs-text:not(:empty) {
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.98), 0 0 14px rgba(0, 0, 0, 0.82), 0 2px 26px rgba(0, 0, 0, 0.74);
+}
+/* тизер следующей серии (.kadr-next) живёт вне OSD и может висеть над таймлайном ~122–132px:
+   реплики поднимаются над ним, чтобы не тонуть под карточкой (правило после osd-hidden — при равной
+   специфичности побеждает по порядку) */
+.player:has(.kadr-next) .kadr-subs-layer.is-ready,
+.player:has(.kadr-next):not(.osd-hidden) .kadr-subs-layer.is-ready,
+.player.osd-hidden:has(.kadr-next) .kadr-subs-layer.is-ready { bottom: calc(330px + env(safe-area-inset-bottom, 0px)); }
+html[data-subtitle-bg="solid"] .player .kadr-subs-layer .kadr-subs-text:not(:empty) {
+  background: rgba(7, 7, 8, 0.96);
+  box-shadow: inset 3px 0 0 rgba(199, 164, 104, 0.78);
+}
+.player-video::cue {
+  font-family: var(--my-sans, "Manrope Variable", "Manrope", system-ui, sans-serif);
+  font-weight: 600;
+  color: #fbf8f1;
+  background-color: rgba(7, 7, 8, 0.62);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+}
+
+/* ==========================================================================
+   13. Адаптив: 1440×900 — база выше; 390×844 — без наездов и перекрытий
+   ========================================================================== */
+@media (max-width: 760px) {
+  .player .player-top.my-osd-top {
+    height: auto;
+    min-height: 84px;
+    padding: calc(14px + env(safe-area-inset-top, 0px)) calc(14px + env(safe-area-inset-right, 0px)) 0 calc(14px + env(safe-area-inset-left, 0px));
+    gap: 12px;
+  }
+  .player .my-osd-top .player-title-top {
+    margin-top: 8px;
+    font-size: 20px;
+    line-height: 1.2;
+  }
+  .player .my-osd-top .my-osd-sub {
+    margin-left: 0;
+    padding-left: 0;
+    border-left: 0;
+    display: block;
+    margin-top: 4px;
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    vertical-align: 0;
+  }
+  .player .my-osd-top .player-badge { display: none; }
+
+  .player .player-center.my-osd-center {
+    gap: 22px;
+    padding-bottom: 28px;
+  }
+  .player .player-center.my-osd-center .my-osd-play { width: 72px; height: 72px; }
+  .player .player-center.my-osd-center .my-osd-skip { width: 52px; height: 52px; }
+  .player .player-center.my-osd-center .my-osd-skip svg { width: 25px; height: 25px; }
+
+  .player .player-bottom.my-osd-bottom {
+    gap: 2px;
+    padding: 84px calc(14px + env(safe-area-inset-right, 0px)) calc(12px + env(safe-area-inset-bottom, 0px)) calc(14px + env(safe-area-inset-left, 0px));
+  }
+  .player .my-seek.player-seek.pe-seek { gap: 10px; }
+  .player .my-seek .my-seek-time {
+    min-width: 48px;
+    font-size: 12px;
+    letter-spacing: 0.02em;
+  }
+  .player .seek-track.my-seek-track.pe-seek-track { height: 34px; }
+
+  .player .player-bottom.my-osd-bottom .player-actions.my-osd-actions {
+    flex-wrap: nowrap;
+    gap: 6px;
+    min-height: 44px;
+  }
+  .player .player-bottom.my-osd-bottom .player-actions-left { gap: 2px; }
+  .player .player-bottom.my-osd-bottom .player-actions-left .my-vol-bar { display: none; }
+  .player .player-bottom.my-osd-bottom .player-actions-right { gap: 2px; }
+  .player .player-bottom.my-osd-bottom .my-osd-pill {
+    width: 44px;
+    height: 44px;
+    min-height: 44px;
+    padding: 0;
+    gap: 0;
+    justify-content: center;
+  }
+  .player .player-bottom.my-osd-bottom .my-osd-pill span { display: none; }
+  /* компактная пилюля 44×44: только иконка по центру, активность — латунное подчёркивание под ней */
+  .player .player-bottom.my-osd-bottom .my-osd-pill.is-active::after { left: 11px; right: 11px; bottom: 7px; }
+  .player .player-bottom.my-osd-bottom .my-osd-pill.is-active::before { display: none; }
+
+  /* хуки: одна строка с горизонтальным скроллом под шапкой, не касается таймлайна */
+  .player .kadr-hooks {
+    top: calc(92px + env(safe-area-inset-top, 0px));
+    left: calc(14px + env(safe-area-inset-left, 0px));
+    right: calc(14px + env(safe-area-inset-right, 0px));
+    max-width: none;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    gap: 5px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 20px), transparent 100%);
+    mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 20px), transparent 100%);
+  }
+  .player .kadr-hooks::-webkit-scrollbar { display: none; }
+  .player .kadr-hooks > * { flex: none; }
+  .player .kadr-hooks .kadr-hooks-sep { display: none; }
+  .player .kadr-hooks .kadr-hooks-btn,
+  .player .kadr-hooks .kadr-hooks-btn:not(.is-accent),
+  .player .kadr-hooks .kadr-hooks-btn.is-accent {
+    height: 34px;
+    min-height: 34px;
+    padding: 0 10px;
+    font-size: 11.5px;
+  }
+  .player .kadr-hooks .kadr-hooks-group { padding: 3px 3px 3px 9px; }
+  .player .kadr-hooks .kadr-hooks-group .kadr-hooks-btn { height: 32px; min-height: 32px; padding: 0 7px; }
+  .player .kadr-ab-chip { top: calc(92px + env(safe-area-inset-top, 0px)); left: calc(14px + env(safe-area-inset-left, 0px)); }
+  .player .pe-chapter-hud { top: calc(134px + env(safe-area-inset-top, 0px)); left: calc(14px + env(safe-area-inset-left, 0px)); }
+
+  /* превью-капсула на узком экране: тайл 186×104.6 (геометрию спрайта считает PlayerTimeline.PREVIEW_W,
+     JS центрирует и зажимает капсулу в края трека), компактнее только мета-пилюля */
+  .player .pe-seek-preview .pe-preview-meta { padding: 5px 12px; max-width: 210px; }
+  .player .pe-seek-preview .pe-preview-meta b { font-size: 12.5px; }
+  .player .pe-seek-preview .pe-preview-meta i { max-width: 128px; font-size: 11px; }
+
+  /* тизер: карточка на всю ширину над таймлайном, крупная латунная кнопка справа */
+  .player .kadr-next,
+  .kadr-next.pe-next-banner {
+    left: calc(14px + env(safe-area-inset-left, 0px));
+    right: calc(14px + env(safe-area-inset-right, 0px));
+    bottom: var(--pe-next-bottom, calc(108px + 44px + 10px));
+    max-width: none;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    gap: 12px;
+    padding: 14px 14px 16px 22px;
+    border-radius: 5px;
+  }
+  .player .kadr-next::before,
+  .kadr-next.pe-next-banner::before { top: 14px; bottom: 14px; }
+  .player .kadr-next .kadr-next-label { font-size: 16px; white-space: normal; line-height: 1.25; }
+  .player .kadr-next .kadr-next-title { font-size: 12.5px; }
+  .player .kadr-next .pe-next-meta { font-size: 11px; }
+  .player .kadr-next .kadr-next-actions {
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: center;
+    gap: 6px;
+    width: auto;
+    flex: none;
+  }
+  .player .kadr-next .kadr-next-btn.is-primary {
+    order: -1;
+    width: 100%;
+    min-width: 132px;
+    height: 46px;
+    padding: 0 18px;
+    font-size: 12.5px;
+    letter-spacing: 0.06em;
+  }
+  .player .kadr-next .kadr-next-watch {
+    width: 100%;
+    height: 40px;
+    min-height: 40px;
+    padding: 0 14px;
+    font-size: 12px;
+  }
+  .player .kadr-next .kadr-next-timer { left: 22px; }
+
+  /* HUD в правом нижнем углу (bottom 150, высота 44) живёт вне OSD и остаётся поверх:
+     при нём тизер поднимается на 92px — его низ на 10px выше HUD, кнопки не перекрываются */
+  .player:has(.pe-hud-corner) .kadr-next { bottom: calc(var(--pe-next-bottom, 162px) + 92px); }
+  .player .pe-hud,
+  .player .pe-hud.pe-hud-corner {
+    min-height: 44px;
+    padding: 8px 16px;
+    border-radius: 4px;
+    font-size: 15px;
+  }
+  .player .pe-hud.pe-hud-corner { right: calc(14px + env(safe-area-inset-right, 0px)); bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }
+
+  .player .pp-scrim {
+    align-items: flex-end;
+    justify-content: center;
+    padding: 14px 12px calc(14px + env(safe-area-inset-bottom, 0px)) 12px;
+  }
+  .player .pp-panel { width: 100%; max-height: min(68vh, 520px); }
+  .player .pp-row { min-height: 48px; }
+
+  .player .kadr-bm {
+    left: calc(14px + env(safe-area-inset-left, 0px));
+    right: calc(14px + env(safe-area-inset-right, 0px));
+    bottom: calc(160px + env(safe-area-inset-bottom, 0px));
+    max-height: min(56vh, calc(100% - 340px));
+  }
+  .player .kadr-stats {
+    top: calc(140px + env(safe-area-inset-top, 0px));
+    left: calc(14px + env(safe-area-inset-left, 0px));
+    right: calc(14px + env(safe-area-inset-right, 0px));
+  }
+  .player .kadr-subs-menu { bottom: calc(112px + env(safe-area-inset-bottom, 0px)); }
+  .player .kadr-subs-layer .kadr-subs-text { font-size: 18px; line-height: 1.4; }
+  .player:not(.osd-hidden) .kadr-subs-layer.is-ready { bottom: calc(180px + env(safe-area-inset-bottom, 0px)); }
+  .player.osd-hidden .kadr-subs-layer.is-ready { bottom: max(28px, calc(env(safe-area-inset-bottom, 0px) + 22px)); }
+  /* мобильный тизер: bottom ≈ 112px + высота ~132px → верх на ~244px от низа; реплики над ним */
+  .player:has(.kadr-next) .kadr-subs-layer.is-ready,
+  .player:has(.kadr-next):not(.osd-hidden) .kadr-subs-layer.is-ready,
+  .player.osd-hidden:has(.kadr-next) .kadr-subs-layer.is-ready { bottom: calc(264px + env(safe-area-inset-bottom, 0px)); }
+}
+@media (max-width: 380px) {
+  .player .kadr-next .kadr-next-btn.is-primary { min-width: 112px; padding: 0 14px; }
+  .player .my-seek .my-seek-time { min-width: 46px; font-size: 11.5px; }
+  .player .kadr-next .kadr-next-title { display: none; }
+}
+/* короткие/широкие экраны (ландшафт телефона): меньше вертикальных отступов */
+@media (max-height: 520px) {
+  .player .player-bottom.my-osd-bottom { padding-top: 64px; }
+  .player .player-top.my-osd-top { height: auto; padding-bottom: 12px; }
+  .player .my-osd-top .player-title-top { font-size: 21px; }
+  .player .kadr-hooks { top: calc(88px + env(safe-area-inset-top, 0px)); }
+  .player:not(.osd-hidden) .kadr-subs-layer.is-ready { bottom: calc(172px + env(safe-area-inset-bottom, 0px)); }
+  .player:has(.kadr-next) .kadr-subs-layer.is-ready,
+  .player:has(.kadr-next):not(.osd-hidden) .kadr-subs-layer.is-ready,
+  .player.osd-hidden:has(.kadr-next) .kadr-subs-layer.is-ready { bottom: calc(262px + env(safe-area-inset-bottom, 0px)); }
+}
+
+/* ==========================================================================
+   14. Reduced motion (система или ручной класс html.kadr-reduced-motion)
+   ========================================================================== */
+/* !important: базовые правила кнопок выше по специфичности (4 класса), чем список ниже;
+   без него ручной класс html.kadr-reduced-motion не гасил transition у .my-osd-play / .my-osd-btn */
+@media (prefers-reduced-motion: reduce) {
+  .player .my-osd-top .player-title-top { animation: none !important; }
+  .player .kadr-next,
+  .kadr-next.pe-next-banner { animation: none !important; }
+  .player .kadr-next .kadr-next-timer i { animation: none !important; transform: none !important; }
+  .player .pp-panel { animation: none !important; }
+  .player .my-osd-icon,
+  .player .my-osd-btn,
+  .player .player-label-btn.my-osd-pill,
+  .player .my-osd-play,
+  .player .my-osd-skip,
+  .player .seek-rail.my-seek-rail,
+  .player .my-seek-knob,
+  .player .pe-chapter-mark,
+  .player .pe-buffer-seg,
+  .player .my-vol-bar::before,
+  .player .my-vol-bar i,
+  .player .kadr-hooks .kadr-hooks-btn,
+  .player .kadr-next .kadr-next-btn,
+  .player .kadr-next .kadr-next-watch::after,
+  .player .polish-skip-intro,
+  .player .pp-row,
+  .player .pp-back,
+  .player .kadr-subs-layer { transition: none !important; animation: none !important; }
+  .player .my-osd-icon:active,
+  .player .my-osd-btn:active,
+  .player .my-osd-play:active,
+  .player .my-osd-skip:active,
+  .player .player-label-btn.my-osd-pill:active,
+  .player .kadr-next .kadr-next-btn:active { transform: none !important; }
+  .player .kadr-next .kadr-next-watch:hover::after { transform: none !important; }
+}
+html.kadr-reduced-motion .player .my-osd-top .player-title-top { animation: none !important; }
+html.kadr-reduced-motion .player .kadr-next,
+html.kadr-reduced-motion .kadr-next.pe-next-banner { animation: none !important; }
+html.kadr-reduced-motion .player .kadr-next .kadr-next-timer i { animation: none !important; transform: none !important; }
+html.kadr-reduced-motion .player .pp-panel { animation: none !important; }
+html.kadr-reduced-motion .player .my-osd-icon,
+html.kadr-reduced-motion .player .my-osd-btn,
+html.kadr-reduced-motion .player .player-label-btn.my-osd-pill,
+html.kadr-reduced-motion .player .my-osd-play,
+html.kadr-reduced-motion .player .my-osd-skip,
+html.kadr-reduced-motion .player .seek-rail.my-seek-rail,
+html.kadr-reduced-motion .player .my-seek-knob,
+html.kadr-reduced-motion .player .pe-chapter-mark,
+html.kadr-reduced-motion .player .pe-buffer-seg,
+html.kadr-reduced-motion .player .my-vol-bar::before,
+html.kadr-reduced-motion .player .my-vol-bar i,
+html.kadr-reduced-motion .player .kadr-hooks .kadr-hooks-btn,
+html.kadr-reduced-motion .player .kadr-next .kadr-next-btn,
+html.kadr-reduced-motion .player .kadr-next .kadr-next-watch::after,
+html.kadr-reduced-motion .player .polish-skip-intro,
+html.kadr-reduced-motion .player .pp-row,
+html.kadr-reduced-motion .player .pp-back,
+html.kadr-reduced-motion .player .kadr-subs-layer { transition: none !important; animation: none !important; }
+html.kadr-reduced-motion .player .my-osd-icon:active,
+html.kadr-reduced-motion .player .my-osd-btn:active,
+html.kadr-reduced-motion .player .my-osd-play:active,
+html.kadr-reduced-motion .player .my-osd-skip:active,
+html.kadr-reduced-motion .player .player-label-btn.my-osd-pill:active,
+html.kadr-reduced-motion .player .kadr-next .kadr-next-btn:active { transform: none !important; }
+html.kadr-reduced-motion .player .kadr-next .kadr-next-watch:hover::after { transform: none !important; }
+
+/* ==========================================================================
+   15. Reduced transparency / forced colors: сплошное тёмное стекло
+   ========================================================================== */
+@media (prefers-reduced-transparency: reduce) {
+  .player .my-osd-icon,
+  .player .my-osd-btn,
+  .player .my-osd-pill,
+  .player .my-osd-play,
+  .player .my-osd-skip {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  .player .kadr-subs-layer .kadr-subs-text:not(:empty) {
+    background: rgba(7, 7, 8, 0.94);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* ==========================================================================
+   16. Совместимость: visual.css (task-76, !important) грузится раньше wave23.
+   Перекрываем только радиусы/латунь для reduced-transparency и high-contrast,
+   чтобы «сильная тема» осталась контрастной, но в палитре «Ателье».
+   ========================================================================== */
+@media (prefers-reduced-transparency: reduce) {
+  .player .player-bottom.my-osd-bottom .my-osd-btn,
+  .player .player-top.my-osd-top .my-osd-icon { background: #15130f !important; border-color: rgba(224, 196, 143, 0.42) !important; color: #f3efe7 !important; }
+  .player .player-bottom.my-osd-bottom .my-osd-btn:hover:not(:disabled),
+  .player .player-top.my-osd-top .my-osd-icon:hover { background: #262015 !important; border-color: #e0c48f !important; color: #e0c48f !important; }
+  .player .player-center.my-osd-center .my-osd-play { background: #1c160d !important; border-color: #e0c48f !important; color: #e0c48f !important; }
+  .player .player-center.my-osd-center .my-osd-skip { background: #15130f !important; border-color: rgba(224, 196, 143, 0.42) !important; color: #f3efe7 !important; }
+  .player .player-bottom.my-osd-bottom .player-label-btn.my-osd-pill { background: rgba(243, 239, 231, 0.1) !important; color: #f3efe7 !important; border-color: rgba(224, 196, 143, 0.34) !important; }
+  .player .player-bottom.my-osd-bottom .player-label-btn.my-osd-pill.is-active { background: #2a2113 !important; color: #e0c48f !important; border-color: #e0c48f !important; }
+  .player .kadr-next,
+  .kadr-next.pe-next-banner { background: #100e0b !important; border-color: rgba(224, 196, 143, 0.42) !important; }
+  .player .pe-seek-preview .pe-preview-meta { background: #100e0b !important; }
+  .player .pe-seek-track .seek-fill.my-seek-fill { background: #e0c48f; }
+}
+@media (forced-colors: active) {
+  .player .my-seek-rail,
+  .player .seek-fill.my-seek-fill { forced-color-adjust: none; }
+  .player .my-osd :focus-visible,
+  .player .my-osd button:focus-visible,
+  .player .kadr-next .kadr-next-btn:focus-visible { outline: 3px solid Highlight; outline-offset: 2px; box-shadow: none; }
+}

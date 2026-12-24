@@ -1,0 +1,531 @@
+﻿/* ==========================================================================
+   KADR v9 · FINAL POLISH LAYER
+   Один типографический голос на всех экранах: Manrope (variable 200–800)
+   для всего, JetBrains Mono — только для служебных меток и времени.
+   Этот слой перекрывает legacy-шрифты (Unbounded / Prata / Golos), чтобы
+   старые «журнальные» и «плакатные» правила больше не прорывались наружу.
+   ========================================================================== */
+
+html.v9 {
+  --v9-sans: "Manrope Variable", "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --v9-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --n-display: var(--v9-sans);
+  --n-sans: var(--v9-sans);
+  --n-mono: var(--v9-mono);
+  --my-serif: var(--v9-sans);
+  --my-sans: var(--v9-sans);
+  --font-serif: var(--v9-sans);
+  --font-sans: var(--v9-sans);
+  --font-display: var(--v9-sans);
+  --font-edit: var(--v9-sans);
+  --hm-display: var(--v9-sans);
+  --hm-serif: var(--v9-sans);
+  --hm-sans: var(--v9-sans);
+}
+
+/* --------------------------------------------------------------------------
+   1. Атмосфера: глубина фона вместо плоской заливки
+   -------------------------------------------------------------------------- */
+html.v9 .main-pane {
+  background:
+    radial-gradient(1300px 560px at 78% -12%, rgba(150, 176, 200, 0.11), transparent 62%),
+    radial-gradient(900px 520px at 8% 105%, rgba(120, 140, 165, 0.07), transparent 60%),
+    var(--v9-bg) !important;
+  background-attachment: local !important;
+}
+html.v9 .main-pane::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 0 var(--v9-side);
+  pointer-events: none;
+  z-index: 0;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='120' height='120' filter='url(%23n)' opacity='0.55'/></svg>");
+  opacity: 0.045;
+  mix-blend-mode: soft-light;
+}
+html.v9 .main-pane > * { position: relative; z-index: 1; }
+
+/* тонкий верхний блик на сцене */
+html.v9 .home-view > .nx-hero::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35) 30%, rgba(255, 255, 255, 0.12) 70%, transparent);
+  z-index: 4;
+  pointer-events: none;
+}
+
+/* --------------------------------------------------------------------------
+   2. Типографика: единая система
+   -------------------------------------------------------------------------- */
+html.v9 .rail-title,
+html.v9 .nx-rail-title,
+html.v9 .nx-chapter__title,
+html.v9 .collection-title,
+html.v9 .editorial-title,
+html.v9 .page-discovery .rail-title,
+html.v9 .search-view .rail-wrap .rail-title,
+html.v9 .mood-launch-title,
+html.v9 .mood-title,
+html.v9 .cal-name,
+html.v9 .cal-ep-name,
+html.v9 .cal-date,
+html.v9 .kcol-detail-title,
+html.v9 .kcol-empty-title,
+html.v9 .pl-group-title,
+html.v9 .pl-item-name,
+html.v9 .sheet-top h2,
+html.v9 .detail-title,
+html.v9 .nx-detail h1,
+html.v9 .dv-title {
+  font-family: var(--v9-sans) !important;
+  font-weight: 300 !important;
+  letter-spacing: -0.025em !important;
+}
+
+html.v9 .rail-title,
+html.v9 .nx-rail-title,
+html.v9 .nx-chapter__title {
+  font-size: clamp(24px, 1.85vw, 32px) !important;
+  line-height: 1.08 !important;
+}
+
+html.v9 .rail-kicker,
+html.v9 .nx-kicker,
+html.v9 .nx-chapter__kicker {
+  font-family: var(--v9-mono) !important;
+  font-weight: 500 !important;
+  font-size: 10.5px !important;
+  letter-spacing: 0.24em !important;
+  color: rgba(238, 241, 244, 0.42) !important;
+}
+html.v9 .nx-rail-wrap .nx-kicker.rail-kicker {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  font-family: var(--v9-mono) !important;
+  font-weight: 500 !important;
+  font-size: 10.5px !important;
+  letter-spacing: 0.24em !important;
+  color: rgba(238, 241, 244, 0.42) !important;
+}
+html.v9 .nx-rail-wrap .nx-kicker.rail-kicker::before {
+  content: "" !important;
+  display: block !important;
+  width: 18px !important;
+  height: 1px !important;
+  margin: 0 !important;
+  background: rgba(238, 241, 244, 0.5) !important;
+  opacity: 1 !important;
+}
+
+html.v9 .rail-note,
+html.v9 .nx-rail-note,
+html.v9 .rail-why,
+html.v9 .nx-rail-why,
+html.v9 .nx-chapter__note {
+  font-family: var(--v9-sans) !important;
+  font-weight: 400 !important;
+  font-size: 13.5px !important;
+  line-height: 1.5 !important;
+  color: rgba(238, 241, 244, 0.4) !important;
+  letter-spacing: 0 !important;
+}
+
+/* карточки: названия и метаданные */
+html.v9 .pcard-title,
+html.v9 .scard-title,
+html.v9 .tcard-title,
+html.v9 .srail-title,
+html.v9 .pcard-info .nx-stub__title,
+html.v9 .pcard-info b,
+html.v9 .scard-info b,
+html.v9 .tcard-body b,
+html.v9 .srail-body b {
+  font-family: var(--v9-sans) !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.01em !important;
+}
+html.v9 .pcard-meta,
+html.v9 .scard-meta,
+html.v9 .tcard-meta,
+html.v9 .pcard-rate,
+html.v9 .srail-ep,
+html.v9 .srail-action {
+  font-family: var(--v9-mono) !important;
+  font-weight: 500 !important;
+  letter-spacing: 0.02em !important;
+}
+html.v9 .pcard-meta-text { opacity: 0.55; }
+html.v9 .pcard-rate { color: #f5f7f9 !important; }
+html.v9 .pcard-rate::before {
+  content: "★ ";
+  font-size: 0.86em;
+  color: rgba(238, 241, 244, 0.5);
+}
+
+html.v9 .tcard-rank {
+  font-family: var(--v9-sans) !important;
+  font-weight: 200 !important;
+  font-size: 64px !important;
+  letter-spacing: -0.06em !important;
+  color: rgba(245, 247, 249, 0.9) !important;
+  text-shadow: 0 6px 30px rgba(0, 0, 0, 0.75) !important;
+  line-height: 0.8 !important;
+}
+html.v9 .nx-ticker__item,
+html.v9 .nx-ticker { font-family: var(--v9-sans) !important; }
+html.v9 .nx-hero__meta li.hero-rating { font-family: var(--v9-mono) !important; font-weight: 500 !important; }
+
+/* --------------------------------------------------------------------------
+   3. Плитки коллекций и «вечер в KADR»
+   -------------------------------------------------------------------------- */
+html.v9 .nx-tiles { gap: 16px !important; }
+html.v9 .nx-tile {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0.03) 60%, rgba(255, 255, 255, 0.045)) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  border-radius: 22px !important;
+  padding: 24px 26px !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 24px 60px -36px rgba(0, 0, 0, 0.9) !important;
+  position: relative;
+  overflow: hidden;
+}
+html.v9 .nx-tile::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(420px 200px at 92% 0%, rgba(207, 226, 240, 0.14), transparent 70%);
+  opacity: 0;
+  transition: opacity 0.3s var(--v9-ease);
+  pointer-events: none;
+}
+html.v9 .nx-tile:hover {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.04) 60%, rgba(255, 255, 255, 0.06)) !important;
+  border-color: rgba(255, 255, 255, 0.3) !important;
+}
+html.v9 .nx-tile:hover::before { opacity: 1; }
+html.v9 .nx-tile__kicker {
+  font-family: var(--v9-mono) !important;
+  font-size: 10px !important;
+  letter-spacing: 0.22em !important;
+  color: rgba(238, 241, 244, 0.42) !important;
+}
+html.v9 .nx-tile__title {
+  font-family: var(--v9-sans) !important;
+  font-weight: 300 !important;
+  font-size: 26px !important;
+  letter-spacing: -0.02em !important;
+  margin: 8px 0 14px !important;
+  color: #f5f7f9 !important;
+}
+html.v9 .nx-tile__go {
+  font-family: var(--v9-mono) !important;
+  font-size: 10.5px !important;
+  letter-spacing: 0.16em !important;
+  text-transform: uppercase;
+  color: rgba(238, 241, 244, 0.55) !important;
+  transition: color 0.2s, gap 0.2s;
+}
+html.v9 .nx-tile:hover .nx-tile__go { color: #f5f7f9 !important; gap: 10px !important; }
+
+/* Mood launcher — единый стеклянный блок */
+html.v9 .mood-launcher {
+  background:
+    linear-gradient(120deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.025) 55%, rgba(207, 226, 240, 0.06)) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  border-radius: 24px !important;
+  padding: 26px 28px !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 30px 70px -40px rgba(0, 0, 0, 0.9) !important;
+  position: relative;
+  overflow: hidden;
+}
+html.v9 .mood-launcher::after {
+  content: "";
+  position: absolute;
+  right: -80px;
+  top: -120px;
+  width: 360px;
+  height: 360px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(207, 226, 240, 0.14), transparent 65%);
+  pointer-events: none;
+}
+html.v9 .mood-launch-kicker,
+html.v9 .mood-kicker {
+  font-family: var(--v9-mono) !important;
+  font-size: 10.5px !important;
+  letter-spacing: 0.24em !important;
+  text-transform: uppercase;
+  color: rgba(238, 241, 244, 0.45) !important;
+}
+html.v9 .mood-launch-title,
+html.v9 .mood-title {
+  font-family: var(--v9-sans) !important;
+  font-weight: 300 !important;
+  font-size: clamp(26px, 2vw, 36px) !important;
+  letter-spacing: -0.025em !important;
+  line-height: 1.1 !important;
+  color: #f5f7f9 !important;
+  margin: 8px 0 10px !important;
+}
+html.v9 .mood-launch-note,
+html.v9 .mood-sub {
+  font-family: var(--v9-sans) !important;
+  font-size: 14px !important;
+  line-height: 1.55 !important;
+  color: rgba(238, 241, 244, 0.5) !important;
+  max-width: 52ch;
+}
+html.v9 .mood-btn {
+  font-family: var(--v9-sans) !important;
+  font-weight: 600 !important;
+  font-size: 14px !important;
+  height: 46px !important;
+  padding: 0 22px !important;
+  border-radius: 99px !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  background: rgba(255, 255, 255, 0.06) !important;
+  color: #eef2f6 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  transition: background 0.2s, transform 0.2s var(--v9-ease), border-color 0.2s;
+}
+html.v9 .mood-btn:hover { background: rgba(255, 255, 255, 0.12) !important; border-color: rgba(255, 255, 255, 0.3) !important; transform: translateY(-1px); }
+html.v9 .mood-btn.is-primary {
+  background: linear-gradient(180deg, #ffffff 0%, #e9eef2 48%, #c3ccd5 100%) !important;
+  color: #0c0e11 !important;
+  border-color: transparent !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 16px 36px -14px rgba(0, 0, 0, 0.8), 0 0 44px -16px rgba(205, 226, 242, 0.5) !important;
+}
+html.v9 .mood-btn.is-primary svg { color: #0c0e11 !important; }
+
+/* --------------------------------------------------------------------------
+   4. Прочие экраны: заголовки, счётчики, календарь, плагины
+   -------------------------------------------------------------------------- */
+html.v9 .editorial-title,
+html.v9 .editorial-count {
+  font-family: var(--v9-sans) !important;
+  font-weight: 200 !important;
+  letter-spacing: -0.04em !important;
+}
+html.v9 .cal-name { font-family: var(--v9-sans) !important; font-weight: 600 !important; font-size: 15px !important; letter-spacing: -0.01em !important; color: #f2f5f8 !important; }
+html.v9 .cal-ep-name { font-family: var(--v9-sans) !important; font-weight: 400 !important; font-size: 13px !important; letter-spacing: 0 !important; color: rgba(238, 241, 244, 0.55) !important; }
+html.v9 .cal-date, html.v9 .cal-time { font-family: var(--v9-mono) !important; font-weight: 500 !important; font-size: 11px !important; letter-spacing: 0.1em !important; color: rgba(238, 241, 244, 0.5) !important; }
+html.v9 .cal-poster-fallback { font-family: var(--v9-sans) !important; font-weight: 300 !important; }
+html.v9 .pl-group-title { font-family: var(--v9-sans) !important; font-weight: 300 !important; font-size: 24px !important; letter-spacing: -0.02em !important; }
+html.v9 .pl-item-name, html.v9 .pl-item-title { font-family: var(--v9-sans) !important; font-weight: 600 !important; letter-spacing: -0.01em !important; }
+
+/* --------------------------------------------------------------------------
+   5. Микро-штрихи: фокус, разделители, выделение
+   -------------------------------------------------------------------------- */
+html.v9 :focus-visible {
+  outline: 2px solid rgba(238, 242, 246, 0.9) !important;
+  outline-offset: 3px !important;
+  border-radius: 14px;
+}
+html.v9 .nx-foot { border-top: 1px solid rgba(255, 255, 255, 0.06) !important; }
+
+/* Появление секций при скролле — мягко, без резкости */
+@media (prefers-reduced-motion: no-preference) {
+  html.v9 .home-view .nx-chapter { animation: v9-rise 0.6s var(--v9-ease) both; }
+}
+@keyframes v9-rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* --------------------------------------------------------------------------
+   6. Повышенная специфичность для правил, перебитых «Афишей» (!important)
+   -------------------------------------------------------------------------- */
+html.v9 .home-view .nx-rail-wrap .rail-heading .nx-rail-title.rail-title,
+html.v9 .home-view .nx-rail-wrap .rail-head .nx-rail-title.rail-title,
+html.v9 .nx-rail-wrap .rail-heading .nx-rail-title.rail-title,
+html.v9 .nx-rail-wrap .rail-head .nx-rail-title.rail-title {
+  font-family: var(--v9-sans) !important;
+  font-weight: 300 !important;
+  font-size: clamp(24px, 1.85vw, 32px) !important;
+  line-height: 1.08 !important;
+  letter-spacing: -0.025em !important;
+  color: #f5f7f9 !important;
+  text-wrap: balance;
+}
+html.v9 .home-view .nx-rail-wrap .nx-kicker.rail-kicker,
+html.v9 .nx-rail-wrap .nx-kicker.rail-kicker {
+  font-family: var(--v9-mono) !important;
+  font-weight: 500 !important;
+  font-size: 10.5px !important;
+  letter-spacing: 0.24em !important;
+  color: rgba(238, 241, 244, 0.42) !important;
+}
+html.v9 .nx-rail-wrap .nx-kicker.rail-kicker::before { content: "" !important; display: block !important; width: 18px !important; height: 1px !important; margin: 0 !important; background: rgba(238, 241, 244, 0.5) !important; opacity: 1 !important; }
+html.v9 .nx-rail-wrap .nx-rail-note.rail-note,
+html.v9 .nx-rail-wrap .nx-rail-why.rail-why {
+  font-family: var(--v9-sans) !important;
+  font-weight: 400 !important;
+  font-size: 13.5px !important;
+  line-height: 1.5 !important;
+  color: rgba(238, 241, 244, 0.4) !important;
+  letter-spacing: 0 !important;
+}
+html.v9 .tcard .tcard-rank,
+html.v9 .nx-tcard .nx-tcard__rank,
+html.v9 .nx-tcard__rank {
+  font-family: var(--v9-sans) !important;
+  font-weight: 200 !important;
+  font-size: 62px !important;
+  line-height: 0.8 !important;
+  letter-spacing: -0.06em !important;
+  color: rgba(245, 247, 249, 0.9) !important;
+  text-shadow: 0 6px 30px rgba(0, 0, 0, 0.75) !important;
+  opacity: 1 !important;
+}
+html.v9 .pcard .pcard-title,
+html.v9 .tcard .tcard-title,
+html.v9 .scard .scard-title,
+html.v9 .srail-card .srail-title,
+html.v9 .home-view .nx-pcard .pcard-title,
+html.v9 .home-view .nx-tcard .tcard-title,
+html.v9 .home-view .nx-scard .scard-title {
+  font-family: var(--v9-sans) !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.01em !important;
+}
+html.v9 .home-view .mood-launcher .mood-launch-title,
+html.v9 .nx-mood .mood-launch-title {
+  font-family: var(--v9-sans) !important;
+  font-weight: 300 !important;
+  font-size: clamp(26px, 2vw, 34px) !important;
+  letter-spacing: -0.025em !important;
+  line-height: 1.1 !important;
+  color: #f5f7f9 !important;
+  margin: 8px 0 10px !important;
+}
+html.v9 .home-view .nx-mood .mood-launch-note { font-family: var(--v9-sans) !important; font-size: 14px !important; line-height: 1.55 !important; color: rgba(238, 241, 244, 0.5) !important; }
+html.v9 .home-view .mood-launcher .mood-btn,
+html.v9 .nx-mood .mood-btn {
+  font-family: var(--v9-sans) !important;
+  font-weight: 600 !important;
+  font-size: 14px !important;
+  height: 46px !important;
+  padding: 0 22px !important;
+  border-radius: 99px !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  background: rgba(255, 255, 255, 0.06) !important;
+  color: #eef2f6 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  width: auto !important;
+  margin-top: 0 !important;
+  letter-spacing: 0 !important;
+  box-shadow: none !important;
+  text-transform: none !important;
+}
+html.v9 .home-view .mood-launcher .mood-btn.is-primary,
+html.v9 .nx-mood .mood-btn.is-primary {
+  background: linear-gradient(180deg, #ffffff 0%, #e9eef2 48%, #c3ccd5 100%) !important;
+  color: #0c0e11 !important;
+  border-color: transparent !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 16px 36px -14px rgba(0, 0, 0, 0.8), 0 0 44px -16px rgba(205, 226, 242, 0.5) !important;
+}
+html.v9 .home-view .mood-launcher .mood-btn.is-primary svg { color: #0c0e11 !important; }
+html.v9 .home-view .mood-launcher .mood-btn:hover { background: rgba(255, 255, 255, 0.12) !important; border-color: rgba(255, 255, 255, 0.3) !important; }
+html.v9 .home-view .mood-launcher .mood-btn.is-primary:hover { background: linear-gradient(180deg, #ffffff 0%, #eef2f6 48%, #cfd7de 100%) !important; border-color: transparent !important; }
+/* --------------------------------------------------------------------------
+   7. «Вечер в KADR» — реальный класс .mood-launch
+   -------------------------------------------------------------------------- */
+html.v9 .home-view .nx-mood .mood-launch,
+html.v9 .nx-mood .mood-launch {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  flex-wrap: wrap !important;
+  gap: 20px 32px !important;
+  padding: 26px 30px !important;
+  border-radius: 24px !important;
+  background:
+    linear-gradient(120deg, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0.028) 55%, rgba(207, 226, 240, 0.07)) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 30px 70px -40px rgba(0, 0, 0, 0.9) !important;
+  position: relative;
+  overflow: hidden;
+  color: var(--v9-ink) !important;
+}
+html.v9 .mood-launch::after {
+  content: "";
+  position: absolute;
+  right: -90px;
+  top: -150px;
+  width: 420px;
+  height: 420px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(207, 226, 240, 0.16), transparent 65%);
+  pointer-events: none;
+}
+html.v9 .mood-launch-copy { position: relative; z-index: 1; min-width: 0; flex: 1 1 420px; }
+html.v9 .mood-launch-actions {
+  position: relative;
+  z-index: 1;
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  flex-wrap: wrap !important;
+}
+html.v9 .mood-launch .mood-launch-kicker {
+  font-family: var(--v9-mono) !important;
+  font-size: 10.5px !important;
+  letter-spacing: 0.24em !important;
+  text-transform: uppercase;
+  color: rgba(238, 241, 244, 0.45) !important;
+}
+html.v9 .mood-launch .mood-launch-title {
+  font-family: var(--v9-sans) !important;
+  font-weight: 300 !important;
+  font-size: clamp(26px, 2vw, 34px) !important;
+  letter-spacing: -0.025em !important;
+  line-height: 1.1 !important;
+  color: #f5f7f9 !important;
+  margin: 8px 0 10px !important;
+  text-wrap: balance;
+}
+html.v9 .mood-launch .mood-launch-note {
+  font-family: var(--v9-sans) !important;
+  font-size: 14px !important;
+  line-height: 1.55 !important;
+  color: rgba(238, 241, 244, 0.5) !important;
+  max-width: 56ch;
+  margin: 0 !important;
+}
+html.v9 .mood-launch .mood-btn {
+  font-family: var(--v9-sans) !important;
+  font-weight: 600 !important;
+  font-size: 14px !important;
+  height: 46px !important;
+  min-height: 46px !important;
+  padding: 0 22px !important;
+  border-radius: 99px !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  background: rgba(255, 255, 255, 0.06) !important;
+  color: #eef2f6 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  width: auto !important;
+  margin-top: 0 !important;
+  letter-spacing: 0 !important;
+  box-shadow: none !important;
+  text-transform: none !important;
+  transition: background 0.2s, border-color 0.2s, transform 0.2s var(--v9-ease) !important;
+}
+html.v9 .mood-launch .mood-btn.is-primary {
+  background: linear-gradient(180deg, #ffffff 0%, #e9eef2 48%, #c3ccd5 100%) !important;
+  color: #0c0e11 !important;
+  border-color: transparent !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 16px 36px -14px rgba(0, 0, 0, 0.8), 0 0 44px -16px rgba(205, 226, 242, 0.5) !important;
+}
+html.v9 .mood-launch .mood-btn.is-primary svg { color: #0c0e11 !important; }
+html.v9 .mood-launch .mood-btn:hover { background: rgba(255, 255, 255, 0.12) !important; border-color: rgba(255, 255, 255, 0.3) !important; transform: translateY(-1px); }
+html.v9 .mood-launch .mood-btn.is-primary:hover { background: linear-gradient(180deg, #ffffff 0%, #eef2f6 48%, #cfd7de 100%) !important; border-color: transparent !important; }

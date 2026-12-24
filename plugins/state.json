@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "plugins": {
+    "org.kadr.kinobase": {
+      "enabled": true,
+      "quarantined": false
+    },
+    "org.kadr.watch-availability.tmdb": {
+      "enabled": false,
+      "quarantined": false
+    }
+  }
+}

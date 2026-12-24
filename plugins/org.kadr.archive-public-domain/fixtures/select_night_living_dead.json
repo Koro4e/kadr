@@ -1,0 +1,103 @@
+{
+ "_fixture": {
+  "source": "https://archive.org/metadata/Night_Of_The_Living_Dead_raw_HD_WS",
+  "fetched_at": "2026-12-22T16:42:48Z",
+  "checked": "2026-12-22",
+  "note": "три h.264 MPEG4-оригинала: 1024x768, 1024x576, 640x480 — движок должен выбрать RemasteredHD 1024x768"
+ },
+ "metadata": {
+  "identifier": "Night_Of_The_Living_Dead_raw_HD_WS",
+  "uploader": "video_cellar@yahoo.com.au",
+  "addeddate": "2013-01-19 21:27:20",
+  "title": "Night Of The Living Dead",
+  "creator": "Russell Streiner; Karl Hardman",
+  "mediatype": "movies",
+  "collection": [
+   "TheVideoCellarCollection",
+   "feature_films",
+   "moviesandfilms"
+  ],
+  "description": "Some different prints of the all-time classic.\n\n1. Raw untouched video master - how the film has been seen on late night TV and PD video's and DVDs for years.\n\n2. A remastered version of the film presented in HD.\n\n3. Rare international widescreen theatrical release print presented 16:9 enhanced.\n\nCopyright Status: PUBLIC DOMAIN\n\nPublished without a valid Copyright Notice.\n\nType of Work: \tCancelled Registration\nCancelled Registration Number: \tPA0000046101 PA reg. cancelled. Published pre ’78 without copyright notice.\nTitle: \tNight of the living dead / an Image Ten production ; produced by Russell W. Streiner, Karl Hardiman ; directed by George A. Romero.",
+  "date": "1968",
+  "year": "1968",
+  "subject": "horror; zombie; low budget; independent;",
+  "licenseurl": "http://creativecommons.org/publicdomain/mark/1.0/",
+  "sponsor": "The Video Cellar Collection",
+  "director": "George A Romero",
+  "publisher": "Image Ten",
+  "sound": "sound",
+  "color": "b/w",
+  "runtime": "1:35:40",
+  "contact": "www.thevideocellar.com",
+  "rights": "CAST\nDuane Jones as Ben\nJudith O'Dea as Barbra\nKarl Hardman as Harry\nMarilyn Eastman as Helen\nKeith Wayne as Tom\nJudith Ridley as Judy\nKyra Schon as Karen Cooper\nRussell Streiner as Jonny\n\nDirected by George A. Romero\nProduced by Karl Hardman & Russell Streiner\nWritten by George A. Romero & John A. Russo\nCinematography George A. Romero\nEdited by George A. Romero & John A. Russo",
+  "language": "English",
+  "publicdate": "2013-01-20 07:34:13",
+  "backup_location": "ia905605_5"
+ },
+ "files": [
+  {
+   "name": "NightOfTheLivingDeadRawUnrestored.mp4",
+   "format": "h.264 MPEG4",
+   "width": "640",
+   "height": "480",
+   "size": "815842023",
+   "length": "5740.74",
+   "source": "original",
+   "md5": "08d0ad4e7a9fb1bf49eca67d1f16a832"
+  },
+  {
+   "name": "NightOfTheLivingDeadRawUnrestored.ogv",
+   "format": "Ogg Video",
+   "width": "400",
+   "height": "300",
+   "size": "436778768",
+   "length": "5740.74",
+   "source": "derivative",
+   "md5": "8279ca5388385be6cc1e3671aa42292f",
+   "original": "NightOfTheLivingDeadRawUnrestored.mp4"
+  },
+  {
+   "name": "NightOfTheLivingDeadRemasteredHD.mp4",
+   "format": "h.264 MPEG4",
+   "width": "1024",
+   "height": "768",
+   "size": "1902907166",
+   "length": "5738.63",
+   "source": "original",
+   "md5": "3acabf3c85d9a93695b75499dbc3647e"
+  },
+  {
+   "name": "NightOfTheLivingDeadRemasteredHD.ogv",
+   "format": "Ogg Video",
+   "width": "400",
+   "height": "300",
+   "size": "432709556",
+   "length": "5738.63",
+   "source": "derivative",
+   "md5": "3a49fce02b5bcb0a42bdf8e5bf8e1208",
+   "original": "NightOfTheLivingDeadRemasteredHD.mp4"
+  },
+  {
+   "name": "NightOfTheLivingDeadWSInternationalPrint.mp4",
+   "format": "h.264 MPEG4",
+   "width": "1024",
+   "height": "576",
+   "size": "817380054",
+   "length": "5742.44",
+   "source": "original",
+   "md5": "08fe84fb4b9634d0db9a3fc40749fe2f"
+  },
+  {
+   "name": "NightOfTheLivingDeadWSInternationalPrint.ogv",
+   "format": "Ogg Video",
+   "width": "534",
+   "height": "300",
+   "size": "434989945",
+   "length": "5742.43",
+   "source": "derivative",
+   "md5": "6f129c0361b4d849e66ebf7a8c481903",
+   "original": "NightOfTheLivingDeadWSInternationalPrint.mp4"
+  }
+ ],
+ "files_total": 302
+}

@@ -1,0 +1,55 @@
+{
+  "$schema": "https://kadr.local/schemas/plugins/plugin-manifest.v3.schema.json",
+  "schema_version": 3,
+  "apiVersion": "1.0",
+  "id": "org.kadr.watch-availability.tmdb",
+  "name": "Где официально смотреть (TMDB / JustWatch)",
+  "version": "0.1.0",
+  "kinds": ["availability"],
+  "capabilities": ["availability.query"],
+  "description": {
+    "ru": "Показывает, где официально доступен тайтл в регионе пользователя (данные TMDB Watch Providers, источник — JustWatch), и ведёт внешней ссылкой на страницу TMDB. Не воспроизводит и не отдаёт медиапотоки.",
+    "en": "Shows where a title is officially available in the user's region (TMDB Watch Providers data, provided by JustWatch) and links out to the TMDB watch page. It never plays or returns media streams."
+  },
+  "author": "KADR",
+  "homepage": "https://www.themoviedb.org/documentation/api",
+  "license": "MIT (glue); TMDB API Terms of Use apply",
+  "entry": { "runtime": "declarative" },
+  "permissions": {
+    "network": { "hosts": ["api.themoviedb.org", "image.tmdb.org"], "local_network": false }
+  },
+  "configSchema": {
+    "type": "object",
+    "properties": {
+      "region": {
+        "type": "string",
+        "pattern": "^[A-Z]{2}$"
+      },
+      "language": { "type": "string", "enum": ["ru-RU", "en-US"] }
+    },
+    "required": ["region"]
+  },
+  "limits": { "timeoutMs": 8000, "maxRequests": 1, "maxResponseBytes": 524288 },
+  "source_kind": "availability_only",
+  "rights_basis": "TMDB Watch Providers API (данные партнёрства TMDB с JustWatch) с обязательной атрибуцией JustWatch. Возвращает только сведения о доступности и ссылку на страницу TMDB watch; медиапотоки, m3u8/mpd, iframe и HTML-страницы провайдеров плагин не получает и не отдаёт.",
+  "terms_url": "https://www.themoviedb.org/documentation/api/terms-of-use",
+  "region_allowlist": [],
+  "reviewed_at": "2026-12-22T10:30:00Z",
+  "reviewed_by": "KADR reviewing team (sources-review, ticket SR-0004)",
+  "takedown_url": "https://kadr.local/registry/takedown",
+  "evidence_urls": [
+    "https://developer.themoviedb.org/reference/movie-watch-providers",
+    "https://developer.themoviedb.org/reference/tv-series-watch-providers"
+  ],
+  "availability": {
+    "dataset": "tmdb_watch_providers",
+    "region_source": "user_settings",
+    "link_policy": "tmdb_watch_page_only",
+    "attribution": {
+      "provider": "JustWatch",
+      "via": "TMDB",
+      "label": "Данные о доступности: JustWatch / TMDB"
+    }
+  },
+  "comments": "region_allowlist пуст намеренно: регион задаёт пользователь; справочник провайдеров по региону формирует сам TMDB."
+}

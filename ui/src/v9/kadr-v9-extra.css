@@ -1,0 +1,251 @@
+﻿/* ==========================================================================
+   KADR v9 · extra overrides: old paper "paper" widgets that survived the skin
+   (card inner panels, calendar, collections, plugins). Keeps everything on
+   graphite glass with silver accents.
+   ========================================================================== */
+
+/* — карточки: внутренние панели и бейджи — */
+html.v9 .pcard-info,
+html.v9 .scard-info,
+html.v9 .tcard-body,
+html.v9 .srail-body,
+html.v9 .nx-stub,
+html.v9 .nx-card .pcard-info,
+html.v9 .nx-card .scard-info,
+html.v9 .nx-card .tcard-body {
+  background: #14171c !important;
+  color: #eef2f6 !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+}
+html.v9 .pcard-info b,
+html.v9 .scard-info b,
+html.v9 .tcard-body b,
+html.v9 .srail-body b,
+html.v9 .pcard-info strong,
+html.v9 .scard-info strong { color: #f2f5f8 !important; }
+html.v9 .pcard-info small,
+html.v9 .scard-info small,
+html.v9 .tcard-body small,
+html.v9 .srail-body small,
+html.v9 .pcard-info span,
+html.v9 .scard-info span { color: rgba(238, 241, 244, 0.5) !important; }
+
+html.v9 .pcard-fresh,
+html.v9 .nx-stamp,
+html.v9 .tcard-tag,
+html.v9 .srail-badge,
+html.v9 .pcard-badge,
+html.v9 .scard-episode {
+  background: linear-gradient(180deg, #ffffff 0%, #dbe3ea 55%, #b8c3cf 100%) !important;
+  color: #0c0e11 !important;
+  border: 0 !important;
+  border-radius: 99px !important;
+  font: 700 9.5px/1 "JetBrains Mono", ui-monospace, monospace !important;
+  letter-spacing: 0.1em !important;
+  text-transform: uppercase !important;
+  padding: 5px 9px !important;
+  box-shadow: 0 6px 16px -6px rgba(0, 0, 0, 0.7) !important;
+}
+html.v9 .scard-play,
+html.v9 .srail-playbutton {
+  background: linear-gradient(180deg, #ffffff 0%, #e2e8ee 52%, #c3ccd5 100%) !important;
+  color: #0c0e11 !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  box-shadow: 0 12px 26px -10px rgba(0, 0, 0, 0.8), 0 0 30px -8px rgba(205, 226, 242, 0.5) !important;
+}
+html.v9 .scard-play svg,
+html.v9 .srail-playbutton svg { fill: #0c0e11 !important; color: #0c0e11 !important; }
+html.v9 .srail-art { background: #0f1115 !important; color: #f2f5f8 !important; }
+html.v9 .pcard-progress,
+html.v9 .scard-progress,
+html.v9 .scard-bar { background: rgba(255, 255, 255, 0.16) !important; }
+html.v9 .pcard-progress i,
+html.v9 .scard-progress i,
+html.v9 .scard-bar i { background: linear-gradient(90deg, #ffffff, #cfe2f0) !important; }
+
+/* — MoodLauncher (тёмная кнопка) — */
+html.v9 .mood-launch,
+html.v9 .mood-launcher,
+html.v9 .nx-mood button {
+  background: rgba(255, 255, 255, 0.05) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  color: #eef2f6 !important;
+  border-radius: 20px !important;
+}
+html.v9 .mood-launch *,
+html.v9 .mood-launcher * { color: #eef2f6 !important; border-color: rgba(255, 255, 255, 0.12) !important; }
+html.v9 .mood-launch small,
+html.v9 .mood-launcher small { color: rgba(238, 241, 244, 0.5) !important; }
+
+/* — Коллекции (.kcol) — */
+html.v9 .kcol-section,
+html.v9 .kcol-card,
+html.v9 .kcol-bar {
+  background: rgba(255, 255, 255, 0.045) !important;
+  color: #eef2f6 !important;
+  border: 1px solid rgba(255, 255, 255, 0.09) !important;
+  border-radius: 20px !important;
+  box-shadow: none !important;
+}
+html.v9 .kcol-section h2,
+html.v9 .kcol-section h3,
+html.v9 .kcol-section label,
+html.v9 .kcol-section span,
+html.v9 .kcol-section b { color: #f2f5f8 !important; }
+html.v9 .kcol-input {
+  background: rgba(255, 255, 255, 0.06) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  color: #f2f5f8 !important;
+  border-radius: 12px !important;
+}
+html.v9 .kcol-empty,
+html.v9 .kcol-status { background: transparent !important; color: rgba(238, 241, 244, 0.5) !important; }
+html.v9 .kcol-section button:not(.kcol-chip):not(.kcol-remove),
+html.v9 .kcol-btn,
+html.v9 .kcol-add {
+  background: linear-gradient(180deg, #ffffff 0%, #e2e8ee 52%, #c3ccd5 100%) !important;
+  color: #0c0e11 !important;
+  border: 0 !important;
+  border-radius: 99px !important;
+  font-weight: 700 !important;
+}
+
+/* — Календарь (.cal) — */
+html.v9 .cal,
+html.v9 .cal-section,
+html.v9 .calendar-section {
+  background: rgba(255, 255, 255, 0.045) !important;
+  color: #eef2f6 !important;
+  border: 1px solid rgba(255, 255, 255, 0.09) !important;
+  border-radius: 22px !important;
+  box-shadow: none !important;
+}
+html.v9 .cal *,
+html.v9 .cal-section * { color: #eef2f6 !important; }
+html.v9 .cal h2, html.v9 .cal h3, html.v9 .cal strong, html.v9 .cal b { color: #f5f7f9 !important; }
+html.v9 .cal small, html.v9 .cal .cal-muted { color: rgba(238, 241, 244, 0.5) !important; }
+html.v9 .cal-card {
+  background: rgba(255, 255, 255, 0.05) !important;
+  border: 1px solid rgba(255, 255, 255, 0.09) !important;
+  color: #eef2f6 !important;
+  border-radius: 16px !important;
+}
+html.v9 .cal-card:hover { background: rgba(255, 255, 255, 0.09) !important; border-color: rgba(255, 255, 255, 0.24) !important; }
+html.v9 .cal-remind-toggle {
+  background: rgba(255, 255, 255, 0.06) !important;
+  color: #eef2f6 !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  border-radius: 99px !important;
+}
+html.v9 .cal-remind-toggle.is-on {
+  background: linear-gradient(180deg, #ffffff 0%, #e2e8ee 52%, #c3ccd5 100%) !important;
+  color: #0c0e11 !important;
+  border-color: transparent !important;
+  font-weight: 700 !important;
+}
+
+/* — Плагины (.pl-*) — */
+html.v9 .plugins-view { color: #eef2f6 !important; }
+html.v9 .pl-counter,
+html.v9 .pl-card,
+html.v9 .pl-item {
+  background: rgba(255, 255, 255, 0.045) !important;
+  color: #eef2f6 !important;
+  border: 1px solid rgba(255, 255, 255, 0.09) !important;
+  border-radius: 20px !important;
+  box-shadow: none !important;
+}
+html.v9 .pl-item--ok { border-color: rgba(255, 255, 255, 0.14) !important; }
+html.v9 .pl-item--idle { opacity: 1 !important; }
+html.v9 .pl-item h2, html.v9 .pl-item h3, html.v9 .pl-item b, html.v9 .pl-item strong,
+html.v9 .pl-counter b, html.v9 .pl-counter strong, html.v9 .pl-counter span, html.v9 .pl-card h2, html.v9 .pl-card h3 {
+  color: #f5f7f9 !important;
+}
+html.v9 .pl-item p, html.v9 .pl-item small, html.v9 .pl-card p, html.v9 .pl-card small { color: rgba(238, 241, 244, 0.55) !important; }
+html.v9 .pl-card-icon { background: rgba(255, 255, 255, 0.07) !important; color: #cfe2f0 !important; border-radius: 14px !important; }
+html.v9 .pl-filter-count { background: rgba(255, 255, 255, 0.1) !important; color: #eef2f6 !important; }
+html.v9 .pl-version { background: rgba(255, 255, 255, 0.07) !important; color: #c6cdd5 !important; border-radius: 99px !important; }
+html.v9 .pl-state, html.v9 .pl-badge { background: rgba(255, 255, 255, 0.08) !important; color: #cfe2f0 !important; border: 1px solid rgba(255, 255, 255, 0.1) !important; border-radius: 99px !important; }
+html.v9 .pl-toggle {
+  background: rgba(255, 255, 255, 0.07) !important;
+  color: #eef2f6 !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  border-radius: 99px !important;
+}
+html.v9 .pl-toggle.is-on {
+  background: linear-gradient(180deg, #ffffff 0%, #e2e8ee 52%, #c3ccd5 100%) !important;
+  color: #0c0e11 !important;
+  border-color: transparent !important;
+  font-weight: 700 !important;
+}
+html.v9 .pl-toggle-track { background: rgba(255, 255, 255, 0.2) !important; }
+html.v9 .pl-soon { background: rgba(255, 255, 255, 0.08) !important; color: rgba(238, 241, 244, 0.6) !important; }
+
+/* — общие светлые кнопки/поля старых экранов — */
+html.v9 .browse-view button:not([class*="browse-tab"]):not([class*="my-tab"]):not(.pcard):not(.scard):not(.tcard),
+html.v9 .mine-view button:not([class*="browse-tab"]):not([class*="my-tab"]):not(.pcard):not(.scard):not(.tcard):not(.cal-card):not(.kcol-add) {
+  color: inherit;
+}
+html.v9 .browse-view select,
+html.v9 .mine-view select,
+html.v9 .plugins-view select {
+  background: rgba(255, 255, 255, 0.06) !important;
+  color: #f2f5f8 !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  border-radius: 12px !important;
+}
+html.v9 .browse-view option,
+html.v9 .mine-view option { background: #14171c !important; color: #f2f5f8 !important; }
+
+/* — финальная добивка: перебиваем старые !important-правила — */
+html.v9 .home-view .scard-episode,
+html.v9 .mine-view .scard-episode,
+html.v9 .scard .scard-episode {
+  background: linear-gradient(180deg, #ffffff 0%, #dbe3ea 55%, #b8c3cf 100%) !important;
+  background-color: transparent !important;
+  color: #0c0e11 !important;
+}
+html.v9 .kcol-input,
+html.v9 .kcol-status,
+html.v9 .kcol-empty,
+html.v9 .kcol-section .kcol-status,
+html.v9 .kcol-section .kcol-empty,
+html.v9 .kcol-section input {
+  background: rgba(255, 255, 255, 0.06) !important;
+  background-color: rgba(255, 255, 255, 0.06) !important;
+  color: #f2f5f8 !important;
+}
+html.v9 .kcol-empty,
+html.v9 .kcol-status { background: transparent !important; color: rgba(238, 241, 244, 0.5) !important; }
+html.v9 .home-view .scard-info,
+html.v9 .mine-view .scard-info {
+  background: #14171c !important;
+  color: #eef2f6 !important;
+}
+html.v9 .kcol-new,
+html.v9 form.kcol-new {
+  background: rgba(255, 255, 255, 0.05) !important;
+  background-color: rgba(255, 255, 255, 0.05) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  border-radius: 16px !important;
+}
+html.v9 .kcol-new input { background: transparent !important; }
+html.v9 .pl-filter.is-active {
+  background: linear-gradient(180deg, #ffffff 0%, #e2e8ee 52%, #c3ccd5 100%) !important;
+  color: #0c0e11 !important;
+  border-color: transparent !important;
+  font-weight: 700 !important;
+}
+html.v9 .home-view .scard-episode,
+html.v9 .mine-view .scard-episode,
+html.v9 .home-view .scard-play,
+html.v9 .mine-view .scard-play {
+  border: 0 !important;
+  border-radius: 99px !important;
+  color: #0c0e11 !important;
+  background: linear-gradient(180deg, #ffffff 0%, #dbe3ea 55%, #b8c3cf 100%) !important;
+  font-weight: 700 !important;
+}
+html.v9 .home-view .scard-play,
+html.v9 .mine-view .scard-play { border-radius: 50% !important; }

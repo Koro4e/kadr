@@ -1,0 +1,84 @@
+{
+  "$schema": "https://kadr.local/schemas/plugins/plugin-manifest.v3.schema.json",
+  "schema_version": 3,
+  "apiVersion": "1.0",
+  "id": "org.kadr.youtube.official",
+  "name": "KADR · Официальные YouTube-каналы правообладателей",
+  "version": "1.0.0",
+  "kinds": ["embed"],
+  "capabilities": ["catalog", "search", "embed.official"],
+  "description": {
+    "ru": "Каталог и поиск по официальным YouTube-каналам правообладателей (allowlist channelId: Мосфильм, Госфильмофонд России). Данные — только через YouTube Data API v3 с ключом пользователя, который хост выдаёт из своего хранилища секретов. Просмотр — исключительно официальным IFrame-плеером YouTube (youtube-nocookie.com) или внешней ссылкой youtube.com. KADR не получает, не кэширует, не проксирует и не извлекает аудио/видео и потоки; реклама, брендирование и ограничения плеера остаются внутри YouTube.",
+    "en": "Catalog and search over official rights-holder YouTube channels (channelId allowlist: Mosfilm, Gosfilmofond of Russia). Data comes only from YouTube Data API v3 with a user key supplied by the host secret store. Playback happens only in the official YouTube IFrame player (youtube-nocookie.com) or via an external youtube.com link. KADR never obtains, caches, proxies or extracts media or streams; ads, branding and playback restrictions stay inside YouTube."
+  },
+  "author": "KADR media integrations (task-57)",
+  "homepage": "https://developers.google.com/youtube/iframe_api_reference",
+  "license": "KADR-owned plugin resources; YouTube API Services Terms and Policies apply to all use of YouTube data and playback",
+  "permissions": {
+    "network": {
+      "hosts": [
+        "www.googleapis.com",
+        "www.youtube.com",
+        "www.youtube-nocookie.com",
+        "youtube.com",
+        "i.ytimg.com"
+      ],
+      "local_network": false
+    },
+    "storage": {
+      "kv": true,
+      "quotaKb": 1024
+    }
+  },
+  "configSchema": {
+    "type": "object",
+    "properties": {
+      "channels": {
+        "type": "array",
+        "description": "Allowlist проверенных channelId правообладателей (кураторский список, см. allowlist.json). Пользователь может только отключить канал; добавление произвольного channelId запрещено. Сверку выбора с allowlist.json выполняет код плагина/движка (эталон — validate.py); ядро хоста каналы не читает и не фильтрует.",
+        "default": ["UCEK3tT7DcfWGWJpNEDBdWog", "UCI0vmWwhBJL43NDhGyLiT4Q"]
+      },
+      "privacy_enhanced": {
+        "type": "boolean",
+        "description": "true — встроенный плеер с домена www.youtube-nocookie.com (режим privacy-enhanced, по умолчанию); false — www.youtube.com/embed. Оба варианта — официальный IFrame-плеер.",
+        "default": true
+      },
+      "cache_ttl_hours": {
+        "type": "integer",
+        "description": "Срок хранения метаданных каталога (id, title, thumbnail, publishedAt, duration) в KV-кэше хоста. Не более 24 часов; видеоконтент не кэшируется никогда.",
+        "minimum": 1,
+        "maximum": 24,
+        "default": 6
+      }
+    },
+    "required": ["channels"]
+  },
+  "limits": {
+    "timeoutMs": 8000,
+    "maxRequests": 4,
+    "maxMemoryMb": 32,
+    "maxResponseBytes": 524288,
+    "maxOutputBytes": 262144
+  },
+  "source_kind": "official_embed",
+  "rights_basis": "Воспроизведение только официальным встроенным IFrame-плеером YouTube или внешней ссылкой youtube.com; KADR не выдаёт StreamCandidate и не проксирует медиа. Каналы в allowlist — официальные каналы правообладателей, подтверждённые ссылками с их официальных сайтов: Киноконцерн «Мосфильм» — UCEK3tT7DcfWGWJpNEDBdWog (mosfilm.ru → youtube.com/user/mosfilm → @MosfilmRuOfficial), Госфильмофонд России — UCI0vmWwhBJL43NDhGyLiT4Q (gosfilmofond.ru → футер «Госфильмофонд в Youtube»). Правообладателем контента остаётся вещатель; реклама и брендирование YouTube не вырезаются, ограничения по возрасту и региону обрабатывает официальный плеер.",
+  "terms_url": "https://developers.google.com/youtube/terms/developer-policies",
+  "region_allowlist": ["RU", "DE"],
+  "reviewed_at": "2026-12-22T17:20:00Z",
+  "reviewed_by": "KADR media integrations (plugins-media-dev), task-57",
+  "takedown_url": "https://kadr.local/registry/takedown",
+  "evidence_urls": [
+    "https://developers.google.com/youtube/terms/api-services-terms-of-service",
+    "https://developers.google.com/youtube/terms/developer-policies",
+    "https://developers.google.com/youtube/terms/required-minimum-functionality",
+    "https://developers.google.com/youtube/terms/branding-guidelines",
+    "https://developers.google.com/youtube/iframe_api_reference",
+    "https://developers.google.com/youtube/v3/determine_quota_cost",
+    "https://www.mosfilm.ru/",
+    "https://www.youtube.com/channel/UCEK3tT7DcfWGWJpNEDBdWog",
+    "https://gosfilmofond.ru/",
+    "https://gosfilmofond.ru/multfilmy-onlajn-na-youtube-kanale-gosfilmofonda-rossii/",
+    "https://www.youtube.com/channel/UCI0vmWwhBJL43NDhGyLiT4Q"
+  ],
+  "comments": "task-57. Allowlist: 2 активных официальных канала (24 видео в офлайн-фикстуре; shorts исключены). Кандидат «Диафильмы Госфильмофонда России» (UCScACCeknTggPjw8DfMZ4dQ) проверен, но отложен: ссылка на сайте закомментирована, канал не обновлялся с 2020-02. Ключ YouTube Data API v3 в манифесте не хранится и в configSchema не описывается: его выдаёт хост из своего хранилища секретов (source_kind=official_embed не запрашивает secrets.read; манифест v3 запрещает секретоподобные поля). Без ключа хост показывает пустое состояние YOUTUBE_KEY_MISSING и не обращается к HTML-страницам YouTube. Кэш — только метаданные (JSON Data API), TTL ≤ 24 ч. Кнопка «Смотреть здесь» создаёт iframe только по клику; исходный код и идентификаторы видео проходят allowlist до сборки URL плеера. Контракт с ядром (plugin-host-dev, 22.12.2026): v3 читается декларативно — trust='community', runtime='declarative', executionMode='none' (регистрация и настройки); configSchema ядро отдаёт в API как есть; ключ API в MVP ядро не выдаёт, поэтому обновление каталога через Data API в host-рантайме пока не выполняется."
+}

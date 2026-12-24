@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KADR — Hero v2</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=Literata:opsz,wght@7..72,500;7..72,600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0a0b0d;
+      --text: #f1efea;
+      --muted: #b9babd;
+      --dim: #86888d;
+      --line: rgba(255,255,255,0.11);
+      --gold: #d8c6a0;
+      --sand: #efe6d3;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; }
+    body {
+      font-family: "Golos Text", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      overflow-x: hidden;
+    }
+    img { display: block; }
+    button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+    a { color: inherit; text-decoration: none; }
+
+    .frame {
+      position: relative;
+      min-height: 100vh;
+      padding: 28px 44px 40px;
+      display: flex;
+      flex-direction: column;
+      isolation: isolate;
+      overflow: clip;
+      background: #0a0b0d;
+    }
+
+    /* Atmosphere */
+    .bg {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+    }
+    .bg img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: 58% 35%;
+      filter: saturate(0.58) brightness(0.54) contrast(1.04);
+      transform: scale(1.015);
+    }
+    .bg::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 70% 65% at 70% 40%, rgba(186, 150, 96, 0.16), transparent 62%),
+        linear-gradient(90deg, rgba(8,9,11,0.88) 0%, rgba(8,9,11,0.72) 28%, rgba(8,9,11,0.42) 52%, rgba(8,9,11,0.28) 72%, rgba(8,9,11,0.56) 100%);
+      z-index: 1;
+    }
+    .bg::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(180deg, rgba(8,9,11,0.62) 0%, rgba(8,9,11,0.06) 18%, rgba(8,9,11,0.10) 46%, rgba(8,9,11,0.72) 78%, rgba(10,11,13,1) 100%);
+      z-index: 2;
+    }
+    .vignette {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      pointer-events: none;
+      box-shadow: inset 0 0 220px rgba(0,0,0,0.58);
+    }
+
+    /* Header */
+    .topbar {
+      position: relative;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      min-height: 54px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 40px;
+    }
+    .logo {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: 0.34em;
+      padding-left: 0.34em;
+      color: #f5f2ec;
+    }
+    .menu {
+      display: flex;
+      gap: 28px;
+      font-size: 14px;
+      color: #c8c8c6;
+    }
+    .menu a { transition: color .2s ease; }
+    .menu a:hover { color: #fff; }
+    .menu a.active { color: #f3f1ec; }
+    .tools {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      color: #d2d2cf;
+    }
+    .tool {
+      width: 42px; height: 42px;
+      display: inline-flex; align-items: center; justify-content: center;
+      border-radius: 12px;
+      border: 1px solid transparent;
+      transition: all .2s ease;
+    }
+    .tool:hover { background: rgba(255,255,255,0.06); border-color: rgba(255,255,255,0.08); color: #fff; }
+    .profile {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-left: 6px;
+      padding: 5px 12px 5px 5px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.1);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+    .profile-pic {
+      width: 30px; height: 30px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #8a7660 0%, #4a3f38 100%);
+    }
+    .profile span { font-size: 13px; color: #dddcda; font-weight: 500; }
+
+    /* Main */
+    .hero {
+      position: relative;
+      z-index: 5;
+      flex: 1;
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(320px, 420px);
+      gap: 48px;
+      align-items: end;
+      padding: 72px 10px 10px;
+      max-width: 1520px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .copy {
+      max-width: 760px;
+      padding-bottom: 18px;
+    }
+    .kicker {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 24px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: #ddd8ce;
+    }
+    .kicker-line {
+      width: 46px;
+      height: 1px;
+      background: var(--gold);
+    }
+    .kicker em {
+      font-style: normal;
+      color: var(--gold);
+    }
+
+    h1 {
+      margin: 0;
+      font-family: "Literata", Georgia, serif;
+      font-size: clamp(52px, 6.4vw, 96px);
+      line-height: 0.95;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: #f6f3ed;
+      text-wrap: balance;
+    }
+    h1 .sub {
+      display: block;
+      margin-top: 16px;
+      font-family: "Golos Text", sans-serif;
+      font-size: clamp(14px, 1.35vw, 18px);
+      line-height: 1.3;
+      font-weight: 500;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #c7c2b8;
+    }
+
+    .facts {
+      margin-top: 28px;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px 18px;
+      font-size: 14px;
+      color: #d4d2cd;
+    }
+    .facts .score {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      color: #f3efe7;
+    }
+    .facts .score .star {
+      color: #e3c98a;
+      font-size: 15px;
+      line-height: 1;
+    }
+    .sep {
+      width: 3px; height: 3px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.3);
+    }
+    .tag {
+      padding: 4px 10px;
+      border: 1px solid rgba(255,255,255,0.18);
+      border-radius: 999px;
+      font-size: 12px;
+      color: #d8d6d1;
+      background: rgba(255,255,255,0.03);
+    }
+
+    .lead {
+      margin: 26px 0 0;
+      max-width: 620px;
+      font-size: 16px;
+      line-height: 1.85;
+      color: #d2d1cd;
+      text-wrap: pretty;
+    }
+
+    .cta-row {
+      margin-top: 36px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      min-height: 52px;
+      padding: 0 28px;
+      border-radius: 14px;
+      font-size: 15px;
+      font-weight: 600;
+      transition: transform .18s ease, background-color .2s ease, border-color .2s ease, box-shadow .2s ease;
+      white-space: nowrap;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn-watch {
+      background: #efe8da;
+      color: #161513;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.24);
+      padding: 0 30px;
+    }
+    .btn-watch:hover { background: #f8f3e8; }
+    .btn-list {
+      background: rgba(20, 21, 24, 0.42);
+      color: #f0eeea;
+      border: 1px solid rgba(255,255,255,0.2);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+    .btn-list:hover { background: rgba(35, 37, 42, 0.6); border-color: rgba(255,255,255,0.34); }
+    .btn-more {
+      padding: 0 10px;
+      color: #d8d6d1;
+      gap: 10px;
+    }
+    .btn-more:hover { color: #fff; }
+    .btn-more .arrow {
+      width: 34px; height: 34px;
+      border-radius: 50%;
+      border: 1px solid rgba(255,255,255,0.18);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform .2s ease, border-color .2s ease;
+    }
+    .btn-more:hover .arrow { transform: translateX(3px); border-color: rgba(255,255,255,0.34); }
+
+    /* Right card */
+    .side {
+      justify-self: end;
+      width: min(420px, 100%);
+      padding-bottom: 18px;
+    }
+    .poster-card {
+      position: relative;
+      border-radius: 20px;
+      padding: 18px;
+      background: linear-gradient(180deg, rgba(28, 29, 32, 0.52) 0%, rgba(16, 17, 20, 0.62) 100%);
+      border: 1px solid rgba(255,255,255,0.12);
+      backdrop-filter: blur(18px) saturate(0.7);
+      -webkit-backdrop-filter: blur(18px) saturate(0.7);
+      box-shadow: 0 24px 70px rgba(0,0,0,0.42);
+    }
+    .poster-wrap {
+      position: relative;
+      aspect-ratio: 0.72;
+      border-radius: 14px;
+      overflow: hidden;
+      background: #1a1a1a;
+    }
+    .poster-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      filter: saturate(0.78) brightness(0.9) contrast(1.02);
+    }
+    .poster-wrap::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, transparent 58%, rgba(10,10,10,0.55) 100%);
+    }
+    .poster-badge {
+      position: absolute;
+      top: 16px;
+      left: 16px;
+      z-index: 2;
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: rgba(12, 12, 13, 0.52);
+      border: 1px solid rgba(255,255,255,0.14);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #efeade;
+    }
+    .poster-caption {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 18px;
+      margin-top: 16px;
+      padding: 2px 2px 0;
+    }
+    .poster-caption .label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: #a9a9a8;
+      margin-bottom: 6px;
+    }
+    .poster-caption .name {
+      font-size: 16px;
+      font-weight: 600;
+      color: #f1efea;
+    }
+    .poster-caption .small {
+      font-size: 13px;
+      color: #b9b8b5;
+      margin-top: 4px;
+    }
+    .quality {
+      text-align: right;
+      flex-shrink: 0;
+    }
+    .quality .q {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: #efe8d8;
+    }
+    .quality .q span { font-size: 11px; color: #bdbab4; font-weight: 600; vertical-align: top; margin-left: 2px; }
+
+    /* Continue strip */
+    .continue-strip {
+      position: relative;
+      z-index: 5;
+      margin-top: 34px;
+      max-width: 1520px;
+      width: 100%;
+      margin-left: auto;
+      margin-right: auto;
+      padding: 20px 10px 0;
+      border-top: 1px solid rgba(255,255,255,0.1);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+    }
+    .continue-left {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      min-width: 0;
+    }
+    .continue-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: #a8a8a7;
+      white-space: nowrap;
+    }
+    .continue-item {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      min-width: 0;
+      padding: 8px 16px 8px 8px;
+      border-radius: 14px;
+      transition: background .2s ease;
+    }
+    .continue-item:hover { background: rgba(255,255,255,0.04); }
+    .continue-thumb {
+      position: relative;
+      width: 112px;
+      aspect-ratio: 16/9;
+      border-radius: 9px;
+      overflow: hidden;
+      flex-shrink: 0;
+      background: #222;
+    }
+    .continue-thumb img {
+      width: 100%; height: 100%;
+      object-fit: cover;
+      object-position: center 30%;
+      filter: brightness(0.8) saturate(0.7);
+    }
+    .continue-thumb::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: rgba(0,0,0,0.18);
+    }
+    .mini-play {
+      position: absolute;
+      left: 50%; top: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 2;
+      width: 30px; height: 30px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.18);
+      border: 1px solid rgba(255,255,255,0.34);
+      display: flex; align-items: center; justify-content: center;
+      backdrop-filter: blur(4px);
+    }
+    .continue-meta { min-width: 0; }
+    .continue-meta .t {
+      font-size: 14px;
+      font-weight: 600;
+      color: #efeeea;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .continue-meta .s {
+      font-size: 12px;
+      color: #aeb0b3;
+      margin-top: 4px;
+    }
+    .continue-progress {
+      width: 180px;
+      flex-shrink: 0;
+    }
+    .continue-progress .bar {
+      height: 3px;
+      background: rgba(255,255,255,0.12);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .continue-progress .bar span {
+      display: block;
+      width: 34%;
+      height: 100%;
+      background: #dccb9e;
+      border-radius: 99px;
+    }
+    .continue-progress .time {
+      margin-top: 8px;
+      font-size: 11px;
+      color: #9b9c9f;
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .scroll-hint {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      color: #94969a;
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-left: auto;
+    }
+    .scroll-hint .wheel {
+      width: 22px; height: 34px;
+      border-radius: 11px;
+      border: 1px solid rgba(255,255,255,0.22);
+      position: relative;
+    }
+    .scroll-hint .wheel::before {
+      content: "";
+      position: absolute;
+      top: 7px; left: 50%;
+      width: 2px; height: 5px;
+      margin-left: -1px;
+      border-radius: 2px;
+      background: rgba(255,255,255,0.55);
+    }
+
+    @media (max-width: 1180px) {
+      .hero {
+        grid-template-columns: 1fr;
+        gap: 28px;
+        padding-top: 56px;
+      }
+      .side { justify-self: start; width: min(380px, 100%); }
+      .copy { padding-bottom: 0; }
+    }
+    @media (max-width: 800px) {
+      .frame { padding: 22px 20px 28px; }
+      .menu { display: none; }
+      .profile span { display: none; }
+      .profile { padding: 4px; }
+      .hero { padding: 42px 0 0; }
+      h1 { font-size: 58px; }
+      .lead { font-size: 15px; line-height: 1.75; }
+      .continue-strip { flex-direction: column; align-items: flex-start; padding: 18px 0 0; }
+      .continue-left { flex-direction: column; align-items: flex-start; gap: 10px; width: 100%; }
+      .continue-item { padding: 0; width: 100%; }
+      .continue-progress { width: 100%; max-width: 320px; }
+      .scroll-hint { display: none; }
+    }
+    @media (max-width: 560px) {
+      .cta-row { flex-direction: column; align-items: stretch; }
+      .btn { justify-content: center; }
+      .btn-more { justify-content: flex-start; padding: 6px 0; }
+      .side { width: 100%; }
+      .poster-wrap { aspect-ratio: 0.82; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <div class="bg" aria-hidden="true">
+      <img src="https://image.tmdb.org/t/p/w1280/24Ov8wnusgnzXwjV1eDm0Lzo5da.jpg" alt="">
+      <div class="vignette"></div>
+    </div>
+
+    <header class="topbar">
+      <div class="brand">
+        <a class="logo" href="#" aria-label="KADR">KADR</a>
+        <nav class="menu" aria-label="Разделы">
+          <a class="active" href="#">Главная</a>
+          <a href="#">Каталог</a>
+          <a href="#">Фильмы</a>
+          <a href="#">Сериалы</a>
+          <a href="#">Моё</a>
+        </nav>
+      </div>
+      <div class="tools">
+        <button class="tool" aria-label="Поиск">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <circle cx="11" cy="11" r="7"></circle>
+            <path d="M20 20l-3.5-3.5"></path>
+          </svg>
+        </button>
+        <button class="tool" aria-label="Коллекция">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <path d="M6 4h9a2 2 0 0 1 2 2v14l-6.5-3.5L4 20V6a2 2 0 0 1 2-2Z"></path>
+          </svg>
+        </button>
+        <div class="profile">
+          <div class="profile-pic"></div>
+          <span>Профиль</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="hero">
+      <section class="copy" aria-label="Выбранный фильм">
+        <div class="kicker">
+          <span class="kicker-line"></span>
+          <span><em>Главное</em> на этой неделе</span>
+        </div>
+
+        <h1>
+          Дюна: Часть вторая
+          <span class="sub">Dune: Part Two</span>
+        </h1>
+
+        <div class="facts">
+          <span class="score"><span class="star">★</span> 8.1</span>
+          <span class="sep"></span>
+          <span>2024</span>
+          <span class="sep"></span>
+          <span>2 ч 46 мин</span>
+          <span class="sep"></span>
+          <span>Фантастика, приключения</span>
+          <span class="tag">4K</span>
+        </div>
+
+        <p class="lead">
+          Пол Атрейдес объединяется с фрименами Арракиса, чтобы отомстить заговорщикам, разрушившим его семью. На пути к власти ему предстоит выбрать между любовью и судьбой, от которой зависит будущее всей вселенной.
+        </p>
+
+        <div class="cta-row">
+          <button class="btn btn-watch">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5L8 5.5Z"/></svg>
+            Смотреть
+          </button>
+          <button class="btn btn-list">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            В список
+          </button>
+          <button class="btn btn-more">
+            Подробнее
+            <span class="arrow">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </span>
+          </button>
+        </div>
+      </section>
+
+      <aside class="side" aria-label="Постер фильма">
+        <div class="poster-card">
+          <div class="poster-wrap">
+            <span class="poster-badge">В коллекции</span>
+            <img src="https://image.tmdb.org/t/p/w500/3aLghRkuJc9cs770fxo4a6YWht3.jpg" alt="Постер фильма Дюна: Часть вторая">
+          </div>
+          <div class="poster-caption">
+            <div>
+              <div class="label">Режиссёр</div>
+              <div class="name">Дени Вильнёв</div>
+              <div class="small">Эпическая сага о выборе и власти</div>
+            </div>
+            <div class="quality">
+              <div class="q">HDR<span>10</span></div>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <div class="continue-strip" aria-label="Продолжить просмотр">
+      <div class="continue-left">
+        <div class="continue-label">Продолжить просмотр</div>
+        <a class="continue-item" href="#">
+          <div class="continue-thumb">
+            <img src="https://image.tmdb.org/t/p/w500/8sNiAPPYU14PUepFNeSNGUTiHW.jpg" alt="Интерстеллар">
+            <div class="mini-play">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M8 5.5v13l11-6.5L8 5.5Z"/></svg>
+            </div>
+          </div>
+          <div class="continue-meta">
+            <div class="t">Интерстеллар</div>
+            <div class="s">Фильм · остановились на 58:12</div>
+          </div>
+          <div class="continue-progress">
+            <div class="bar" aria-label="Просмотрено 34 процента"><span></span></div>
+            <div class="time"><span>58:12</span><span>осталось 1:50:48</span></div>
+          </div>
+        </a>
+      </div>
+      <div class="scroll-hint" aria-hidden="true">
+        <span>Листайте вниз</span>
+        <span class="wheel"></span>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

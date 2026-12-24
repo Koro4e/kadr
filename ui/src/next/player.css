@@ -1,0 +1,1928 @@
+/* ==========================================================================
+   KADR · «Афиша и Зал» — nx-player / тёплый эфирный OSD (owner: nx-player)
+   Последний слой каскада: перебивает wave23/player.css (латунь, стекло, пилюли,
+   Prata/Manrope) и !important из visual.css (prefers-contrast / reduced-transparency).
+   Только CSS поверх реальной разметки App.tsx / PlayerParams / PlayerHooks / SubtitleMenu.
+   Палитра: уголь --n-hall-*, слоновая кость --n-on-hall*, один сигнал --n-signal-hall.
+   Форма: прямые углы 2–4px, без glass/blur-пилюль.
+   ========================================================================== */
+
+.player {
+  --nxp-signal: var(--n-signal-hall, #ec5a42);
+  --nxp-ink: #17140f;
+  --nxp-ivory: var(--n-on-hall, #f4eee3);
+  --nxp-soft: var(--n-on-hall-soft, #bfb5a5);
+  --nxp-faint: var(--n-on-hall-faint, #8d8476);
+  --nxp-surface: rgba(16, 15, 14, 0.78);
+  --nxp-surface-hi: var(--n-hall-hi, #26231f);
+  --nxp-border: rgba(244, 238, 227, 0.16);
+  --nxp-border-hi: rgba(244, 238, 227, 0.52);
+  --nxp-hover: rgba(244, 238, 227, 0.14);
+  --nxp-rule: var(--n-rule-dark, #332f29);
+  --nxp-raised: var(--n-hall-raised, #1b1916);
+  --nxp-pad: clamp(16px, 3vw, 40px);
+  background: var(--n-hall, #100f0e);
+  color: var(--nxp-ivory);
+}
+
+/* --------------------------------------------------------------------------
+   1. Верхняя строка — титры: градиент 80px, Golos 600 16–17px + моно-подпись
+   -------------------------------------------------------------------------- */
+.player .player-top.my-osd-top {
+  height: auto;
+  min-height: 80px;
+  align-items: center;
+  gap: 14px;
+  padding: calc(18px + env(safe-area-inset-top, 0px)) calc(var(--nxp-pad) + env(safe-area-inset-right, 0px)) 30px
+    calc(var(--nxp-pad) + env(safe-area-inset-left, 0px));
+  background: linear-gradient(180deg, rgba(16, 15, 14, 0.86) 0%, rgba(16, 15, 14, 0.62) 48%, rgba(16, 15, 14, 0) 100%);
+}
+
+.player .my-osd-top .player-title-top {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  text-align: left;
+  font-family: var(--n-sans, "Golos Text", system-ui, sans-serif);
+  font-weight: 600;
+  font-size: 17px;
+  line-height: 1.22;
+  letter-spacing: -0.005em;
+  color: var(--nxp-ivory);
+  text-wrap: nowrap;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.55);
+  animation: none;
+}
+.player .my-osd-top .my-osd-sub {
+  display: block;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  vertical-align: baseline;
+  font-family: var(--n-mono, "JetBrains Mono", ui-monospace, Consolas, monospace);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--nxp-soft);
+  text-shadow: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.player .my-osd-top .player-badge {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  align-self: center;
+  margin: 0;
+  min-height: 24px;
+  padding: 0 9px;
+  border: 1px solid var(--nxp-border);
+  border-radius: var(--n-r-1, 2px);
+  background: rgba(16, 15, 14, 0.6);
+  color: var(--nxp-soft);
+  font-family: var(--n-mono, "JetBrains Mono", ui-monospace, Consolas, monospace);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  text-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+.player .my-osd-top .player-badge::before {
+  display: none;
+}
+.player .my-osd-top .player-badge:empty {
+  display: none;
+}
+
+/* --------------------------------------------------------------------------
+   2. Кнопки OSD: квадрат 44×44, r=3px, тёплый уголь + тонкая рамка
+   -------------------------------------------------------------------------- */
+.player .player-top.my-osd-top .my-osd-icon,
+.player .player-bottom.my-osd-bottom .my-osd-btn,
+.player .player-bottom.my-osd-bottom .player-label-btn.my-osd-pill {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  flex: none;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  border: 1px solid var(--nxp-border);
+  border-radius: 3px;
+  background: var(--nxp-surface);
+  color: var(--nxp-ivory);
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  cursor: pointer;
+  transform: none;
+  transition: background-color var(--n-dur-fast, 160ms) var(--n-ease-standard, ease),
+    border-color var(--n-dur-fast, 160ms) var(--n-ease-standard, ease),
+    color var(--n-dur-fast, 160ms) var(--n-ease-standard, ease);
+}
+.player .player-top.my-osd-top .my-osd-icon svg,
+.player .player-bottom.my-osd-bottom .my-osd-btn svg,
+.player .player-bottom.my-osd-bottom .player-label-btn.my-osd-pill svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  stroke-width: 1.7;
+  color: var(--nxp-ivory);
+  transition: color var(--n-dur-fast, 160ms) var(--n-ease-standard, ease);
+}
+.player .player-bottom.my-osd-bottom .pe-osd-btn[hidden],
+.player .my-osd-btn[hidden] {
+  display: none !important;
+}
+.player .player-top.my-osd-top .my-osd-icon:hover,
+.player .player-bottom.my-osd-bottom .my-osd-btn:hover:not(:disabled),
+.player .player-bottom.my-osd-bottom .player-label-btn.my-osd-pill:hover {
+  background: var(--nxp-hover);
+  border-color: var(--nxp-border-hi);
+  color: var(--nxp-ivory);
+  box-shadow: none;
+  transform: none;
+}
+.player .player-top.my-osd-top .my-osd-icon:active,
+.player .player-bottom.my-osd-bottom .my-osd-btn:active:not(:disabled),
+.player .player-bottom.my-osd-bottom .player-label-btn.my-osd-pill:active {
+  background: var(--nxp-surface-hi);
+  border-color: var(--nxp-border-hi);
+  color: var(--nxp-ivory);
+  transform: translateY(1px);
+  box-shadow: none;
+}
+.player .player-bottom.my-osd-bottom .my-osd-btn.is-active,
+.player .player-bottom.my-osd-bottom .player-label-btn.my-osd-pill.is-active,
+.player .player-bottom.my-osd-bottom .player-label-btn.my-osd-pill.is-open,
+.player .player-bottom.my-osd-bottom .player-label-btn.my-osd-pill[aria-expanded="true"] {
+  background: var(--nxp-surface-hi);
+  border-color: var(--nxp-border-hi);
+  color: var(--nxp-ivory);
+  box-shadow: none;
+}
+.player .player-bottom.my-osd-bottom .my-osd-btn.is-active:hover:not(:disabled),
+.player .player-bottom.my-osd-bottom .player-label-btn.my-osd-pill.is-active:hover,
+.player .player-bottom.my-osd-bottom .player-label-btn.my-osd-pill.is-open:hover {
+  background: #302c26;
+  border-color: rgba(244, 238, 227, 0.72);
+  color: var(--nxp-ivory);
+  transform: none;
+}
+/* активная риска — сигнальная, снизу внутри квадрата */
+.player .player-bottom.my-osd-bottom .my-osd-btn.is-active::after,
+.player .player-bottom.my-osd-bottom .player-label-btn.my-osd-pill.is-active::after,
+.player .player-bottom.my-osd-bottom .player-label-btn.my-osd-pill.is-open::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  right: auto;
+  bottom: 5px;
+  width: 14px;
+  height: 2px;
+  margin-left: -7px;
+  border-radius: 0;
+  background: var(--nxp-signal);
+  box-shadow: none;
+  pointer-events: none;
+}
+.player .player-bottom.my-osd-bottom .my-osd-btn.is-active::before,
+.player .player-bottom.my-osd-bottom .player-label-btn.my-osd-pill.is-active::before,
+.player .player-bottom.my-osd-bottom .player-label-btn.my-osd-pill.is-open::before {
+  content: none;
+  display: none;
+}
+.player .my-osd-btn:disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+
+/* --------------------------------------------------------------------------
+   3. Центр: Play/Pause — сигнальный квадрат 56×56; ±10 с — квадраты 44×44
+   -------------------------------------------------------------------------- */
+.player .player-center.my-osd-center {
+  gap: clamp(16px, 2.4vw, 28px);
+  padding-bottom: 24px;
+}
+.player .player-center.my-osd-center .my-osd-play {
+  position: relative;
+  width: 56px;
+  height: 56px;
+  min-width: 56px;
+  min-height: 56px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--nxp-signal);
+  border-radius: 4px;
+  background: var(--nxp-signal);
+  color: var(--nxp-ink);
+  box-shadow: 0 14px 34px -10px rgba(0, 0, 0, 0.6);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  cursor: pointer;
+  transition: background-color var(--n-dur-fast, 160ms) var(--n-ease-standard, ease),
+    border-color var(--n-dur-fast, 160ms) var(--n-ease-standard, ease),
+    transform var(--n-dur-tick, 120ms) var(--n-ease-standard, ease);
+}
+.player .player-center.my-osd-center .my-osd-play svg {
+  width: 22px;
+  height: 22px;
+  stroke-width: 2;
+  fill: currentColor;
+  color: var(--nxp-ink);
+  transition: color var(--n-dur-fast, 160ms) var(--n-ease-standard, ease);
+}
+.player .player-center.my-osd-center .my-osd-play:hover {
+  background: #f06c56;
+  border-color: #f06c56;
+  color: var(--nxp-ink);
+  box-shadow: 0 14px 34px -10px rgba(0, 0, 0, 0.6);
+  transform: none;
+}
+.player .player-center.my-osd-center .my-osd-play:active {
+  background: var(--nxp-ivory);
+  border-color: var(--nxp-ivory);
+  color: var(--nxp-ink);
+  transform: translateY(1px);
+}
+.player .player-center.my-osd-center .my-osd-skip {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--nxp-border);
+  border-radius: 3px;
+  background: var(--nxp-surface);
+  color: var(--nxp-ivory);
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  cursor: pointer;
+  transition: background-color var(--n-dur-fast, 160ms) var(--n-ease-standard, ease),
+    border-color var(--n-dur-fast, 160ms) var(--n-ease-standard, ease),
+    transform var(--n-dur-tick, 120ms) var(--n-ease-standard, ease);
+}
+.player .player-center.my-osd-center .my-osd-skip svg {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 24px;
+  height: 24px;
+  margin: -12px 0 0 -12px;
+  stroke-width: 1.7;
+  opacity: 1;
+  color: var(--nxp-ivory);
+  transition: color var(--n-dur-fast, 160ms) var(--n-ease-standard, ease);
+}
+.player .player-center.my-osd-center .my-osd-skip span {
+  position: relative;
+  margin: 11px 0 0;
+  font-family: var(--n-mono, "JetBrains Mono", ui-monospace, Consolas, monospace);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+  color: var(--nxp-ivory);
+  text-shadow: none;
+}
+.player .player-center.my-osd-center .my-osd-skip:hover {
+  background: var(--nxp-hover);
+  border-color: var(--nxp-border-hi);
+  color: var(--nxp-ivory);
+  box-shadow: none;
+  transform: none;
+}
+.player .player-center.my-osd-center .my-osd-skip:active {
+  background: var(--nxp-surface-hi);
+  color: var(--nxp-ivory);
+  transform: translateY(1px);
+}
+
+/* --------------------------------------------------------------------------
+   4. Нижняя панель: градиент снизу, без ступеньки; таймкоды — JetBrains Mono
+   -------------------------------------------------------------------------- */
+.player .player-bottom.my-osd-bottom {
+  height: auto;
+  gap: 6px;
+  padding: 120px calc(var(--nxp-pad) + env(safe-area-inset-right, 0px))
+    calc(20px + env(safe-area-inset-bottom, 0px)) calc(var(--nxp-pad) + env(safe-area-inset-left, 0px));
+  background: linear-gradient(
+    0deg,
+    rgba(16, 15, 14, 0.94) 0%,
+    rgba(16, 15, 14, 0.84) 24%,
+    rgba(16, 15, 14, 0.56) 50%,
+    rgba(16, 15, 14, 0.24) 76%,
+    rgba(16, 15, 14, 0) 100%
+  );
+}
+.player .player-bottom.my-osd-bottom .player-actions.my-osd-actions {
+  align-items: center;
+  gap: 8px 12px;
+  min-height: 44px;
+}
+.player .player-bottom.my-osd-bottom .player-actions-left {
+  gap: 8px;
+  min-width: 0;
+}
+.player .player-bottom.my-osd-bottom .player-actions-right {
+  gap: 8px;
+  margin-left: auto;
+}
+
+/* --------------------------------------------------------------------------
+   5. Таймлайн: трек 4px, заполнение сигналом, бегунок 16px → 20px, буфер .4
+   -------------------------------------------------------------------------- */
+.player .player-seek.my-seek.player-seek.pe-seek {
+  gap: 14px;
+  font-family: var(--n-mono, "JetBrains Mono", ui-monospace, Consolas, monospace);
+  color: var(--nxp-ivory);
+}
+.player .my-seek .my-seek-time {
+  flex: none;
+  min-width: 58px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  font-family: var(--n-mono, "JetBrains Mono", ui-monospace, Consolas, monospace);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  color: var(--nxp-ivory);
+  text-shadow: none;
+}
+.player .my-seek .my-seek-time:last-child {
+  justify-content: flex-end;
+  text-align: right;
+  color: var(--nxp-soft);
+  min-width: 52px;
+}
+.player .seek-track.my-seek-track.pe-seek-track {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.player .pe-seek-track .seek-rail.my-seek-rail {
+  position: relative;
+  width: 100%;
+  height: 4px;
+  overflow: visible;
+  border-radius: 2px;
+  background: rgba(244, 238, 227, 0.22);
+  box-shadow: none;
+  transform-origin: center;
+  transition: background-color var(--n-dur-fast, 160ms) var(--n-ease-standard, ease);
+  will-change: auto;
+}
+.player .pe-seek-track:hover .seek-rail.my-seek-rail,
+.player .pe-seek-track:focus-visible .seek-rail.my-seek-rail {
+  height: 4px;
+  background: rgba(244, 238, 227, 0.28);
+  transform: none;
+}
+.player .pe-seek-track .pe-buffer-layer {
+  top: 50%;
+  height: 4px;
+  margin-top: -2px;
+  border-radius: 2px;
+  overflow: hidden;
+  pointer-events: none;
+}
+.player .pe-seek-track .pe-buffer-layer .pe-buffer-seg,
+.player .pe-seek-track:hover .pe-buffer-layer .pe-buffer-seg {
+  top: 0;
+  bottom: 0;
+  border-radius: 2px;
+  background: rgba(244, 238, 227, 0.4);
+  transition: background-color var(--n-dur-fast, 160ms) var(--n-ease-standard, ease);
+}
+.player .pe-seek-track:hover .pe-buffer-layer .pe-buffer-seg {
+  background: rgba(244, 238, 227, 0.48);
+}
+.player .pe-seek-track .seek-rail.my-seek-rail .seek-fill.my-seek-fill {
+  height: 100%;
+  border-radius: 2px;
+  background: var(--nxp-signal);
+  background-color: var(--nxp-signal);
+  background-image: none;
+  box-shadow: none;
+  transform-origin: left center;
+}
+.player .pe-seek-track .seek-fill.my-seek-fill::after {
+  display: none;
+}
+.player .pe-seek-track .my-seek-rail .pe-chapters {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.player .pe-seek-track .my-seek-rail .pe-chapter-mark {
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 0;
+  background: rgba(16, 15, 14, 0.8);
+  box-shadow: none;
+  transform: none;
+  transition: none;
+}
+.player .pe-seek-track:hover .my-seek-rail .pe-chapter-mark,
+.player .pe-seek-track:focus-visible .my-seek-rail .pe-chapter-mark {
+  transform: none;
+}
+.player .pe-seek-track .my-seek-knob {
+  position: absolute;
+  top: 50%;
+  width: 16px;
+  height: 16px;
+  margin: -8px 0 0 -8px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--nxp-ivory);
+  box-shadow: 0 0 0 2px var(--nxp-signal), 0 2px 8px rgba(0, 0, 0, 0.6);
+  transform: none;
+  transition: width var(--n-dur-fast, 160ms) var(--n-ease-standard, ease),
+    height var(--n-dur-fast, 160ms) var(--n-ease-standard, ease),
+    margin var(--n-dur-fast, 160ms) var(--n-ease-standard, ease),
+    background-color var(--n-dur-fast, 160ms) var(--n-ease-standard, ease);
+  will-change: auto;
+  pointer-events: none;
+}
+.player .pe-seek-track:hover .my-seek-knob,
+.player .pe-seek-track:focus-visible .my-seek-knob {
+  width: 20px;
+  height: 20px;
+  margin: -10px 0 0 -10px;
+  border: 0;
+  background: var(--nxp-ivory);
+  box-shadow: 0 0 0 2px var(--nxp-signal), 0 2px 8px rgba(0, 0, 0, 0.6);
+  transform: none;
+}
+.player .pe-seek-track:active .my-seek-knob {
+  background: var(--nxp-ivory);
+  border: 0;
+}
+/* подписи глав на рельсе (если показаны) — по полу 12.5px, моно-капс */
+.player .pe-seek .pe-chapter-strip {
+  top: calc(50% + 12px);
+  height: 16px;
+  pointer-events: none;
+}
+.player .pe-chapter-strip .pe-chapter-tick {
+  padding: 0 4px;
+  border-radius: 2px;
+  background: rgba(16, 15, 14, 0.82);
+  color: var(--nxp-soft);
+  font-family: var(--n-mono, "JetBrains Mono", ui-monospace, Consolas, monospace);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 16px;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  text-shadow: none;
+}
+/* закладки на рельсе */
+.player .my-seek-rail .kadr-seek-mark {
+  border-color: var(--n-hall, #100f0e);
+  background: var(--nxp-ivory);
+  box-shadow: 0 0 0 1px rgba(16, 15, 14, 0.7);
+}
+.player .my-seek-rail .kadr-seek-mark.is-near {
+  background: var(--nxp-signal);
+  box-shadow: 0 0 0 2px rgba(236, 90, 66, 0.4);
+}
+
+/* --------------------------------------------------------------------------
+   6. Превью перемотки: тёплая подложка, моно-время, миниатюра r=2px
+   -------------------------------------------------------------------------- */
+.player .pe-seek > .pe-seek-preview {
+  z-index: 8;
+}
+.player .pe-preview-anchor {
+  bottom: 26px;
+  gap: 0;
+  filter: none;
+}
+.player .pe-preview-tile {
+  position: relative;
+  z-index: 1;
+  width: 186px;
+  height: 104.6px;
+  border-radius: 2px 2px 0 0;
+  background-color: var(--nxp-raised);
+  box-shadow: 0 0 0 1px var(--nxp-rule), 0 14px 30px rgba(0, 0, 0, 0.5);
+  outline: none;
+}
+.player .pe-preview-tile.pe-preview-empty {
+  color: var(--nxp-faint);
+  background-image: none;
+}
+.player .pe-preview-empty em {
+  font-family: var(--n-mono, "JetBrains Mono", ui-monospace, Consolas, monospace);
+  font-size: 12.5px;
+  letter-spacing: 0.06em;
+  opacity: 1;
+}
+.player .pe-seek-preview .pe-preview-meta,
+.player .pe-seek .pe-seek-preview .pe-preview-meta {
+  position: relative;
+  z-index: 2;
+  flex-direction: row;
+  align-items: baseline;
+  justify-content: center;
+  gap: 8px;
+  margin-top: -1px;
+  padding: 6px 12px;
+  max-width: 250px;
+  border: 1px solid var(--nxp-rule);
+  border-top: 0;
+  border-radius: 0 0 2px 2px;
+  background: var(--nxp-raised);
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  color: var(--nxp-ivory);
+  font-family: var(--n-mono, "JetBrains Mono", ui-monospace, Consolas, monospace);
+}
+.player .pe-seek-preview .pe-preview-meta b {
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1.3;
+  color: var(--nxp-ivory);
+}
+.player .pe-seek-preview .pe-preview-meta i {
+  max-width: 170px;
+  font: 500 13px/1.3 var(--n-mono, "JetBrains Mono", ui-monospace, Consolas, monospace);
+  font-style: normal;
+  letter-spacing: 0;
+  color: var(--nxp-soft);
+}
+.player .pe-seek-preview.is-keyboard .pe-preview-tile {
+  box-shadow: 0 0 0 1px var(--nxp-signal), 0 14px 30px rgba(0, 0, 0, 0.5);
+}
+
+/* --------------------------------------------------------------------------
+   7. Громкость: квадрат-динамик 44px + прямоугольный фейдер 92×44
+   -------------------------------------------------------------------------- */
+.player .my-vol {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.player .player-actions-left .my-vol-bar {
+  position: relative;
+  display: block;
+  width: 92px;
+  height: 44px;
+  margin: 0;
+  padding: 0 10px;
+  border-radius: 3px;
+  background: transparent;
+  overflow: visible;
+  cursor: pointer;
+  touch-action: none;
+}
+.player .player-actions-left .my-vol-bar::before {
+  content: "";
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  top: 50%;
+  height: 2px;
+  margin-top: -1px;
+  border-radius: 1px;
+  background: rgba(244, 238, 227, 0.22);
+  box-shadow: none;
+  transition: background-color var(--n-dur-fast, 160ms) var(--n-ease-standard, ease);
+}
+.player .player-actions-left .my-vol-bar i {
+  position: absolute;
+  left: 10px;
+  right: auto;
+  top: 50%;
+  display: block;
+  width: calc(100% - 20px);
+  height: 2px;
+  margin-top: -1px;
+  border-radius: 1px;
+  background: var(--nxp-ivory);
+  background-image: none;
+  box-shadow: none;
+  transform-origin: left center;
+  pointer-events: none;
+}
+.player .player-actions-left .my-vol-bar:hover::before,
+.player .player-actions-left .my-vol-bar.is-dragging::before {
+  height: 4px;
+  margin-top: -2px;
+  background: rgba(244, 238, 227, 0.32);
+}
+.player .player-actions-left .my-vol-bar:hover i,
+.player .player-actions-left .my-vol-bar.is-dragging i {
+  height: 4px;
+  margin-top: -2px;
+  background: var(--nxp-signal);
+}
+.player .kadr-subs-offset-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 8px;
+  margin: 0;
+  border: 1px solid var(--nxp-rule);
+  border-radius: 2px;
+  background: var(--nxp-raised);
+  color: var(--nxp-ivory);
+  font-family: var(--n-mono, "JetBrains Mono", ui-monospace, Consolas, monospace);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+/* подписи «Субтитры»/«Источник» в квадратах не нужны — иконка 20px, как у соседей */
+.player .player-bottom.my-osd-bottom .my-osd-pill > span {
+  display: none;
+}
+
+/* --------------------------------------------------------------------------
+   8. Единое кольцо фокуса: 3px слоновая кость, offset 3px (base.css)
+   -------------------------------------------------------------------------- */
+.player .player-chrome.my-osd :is(button, [role="slider"], [tabindex]):focus-visible,
+.player .player-chrome.my-osd.my-osd :focus-visible,
+.player .player-chrome.my-osd.my-osd button:focus-visible,
+.player .player-chrome.my-osd.my-osd [role="slider"]:focus-visible,
+.player .player-chrome.my-osd .seek-track.my-seek-track:focus-visible,
+.player .pe-seek-track:focus-visible {
+  outline: 3px solid var(--n-focus-on-dark, #f3ecdd) !important;
+  outline-offset: 3px !important;
+  box-shadow: none !important;
+  border-radius: 3px;
+}
+.player .player-chrome.my-osd .seek-rail.my-seek-rail:focus-visible {
+  outline: none !important;
+}
+.player .my-seek-rail .kadr-seek-mark:focus-visible {
+  outline: 3px solid var(--n-focus-on-dark, #f3ecdd) !important;
+  outline-offset: 3px !important;
+  box-shadow: none !important;
+}
+
+/* --------------------------------------------------------------------------
+   9. Тикер «Следующая серия»: карточка на --n-hall-raised, сигнальная риска
+   -------------------------------------------------------------------------- */
+.player .kadr-next.pe-next-banner,
+.player .kadr-next,
+.kadr-next.pe-next-banner {
+  position: absolute;
+  left: auto;
+  right: calc(var(--nxp-pad, 32px) + env(safe-area-inset-right, 0px));
+  bottom: var(--pe-next-bottom, calc(112px + 44px + 12px));
+  z-index: 23;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 18px;
+  width: auto;
+  max-width: min(620px, calc(100% - 32px));
+  padding: 16px 16px 18px 26px;
+  border: 1px solid var(--nxp-rule, #332f29);
+  border-radius: 2px;
+  background: var(--n-hall-raised, #1b1916);
+  background-image: none;
+  color: var(--n-on-hall, #f4eee3);
+  font-family: var(--n-sans, "Golos Text", system-ui, sans-serif);
+  box-shadow: 0 22px 50px -14px rgba(0, 0, 0, 0.7);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  overflow: hidden;
+  pointer-events: none;
+  animation: none;
+}
+.player .kadr-next::before,
+.kadr-next.pe-next-banner::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  border-radius: 0;
+  background: var(--n-signal-hall, #ec5a42);
+  box-shadow: none;
+  pointer-events: none;
+}
+.player .kadr-next .kadr-next-copy,
+.player .kadr-next .pe-next-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.player .kadr-next .kadr-next-label {
+  font-family: var(--n-sans, "Golos Text", system-ui, sans-serif);
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.24;
+  letter-spacing: -0.005em;
+  color: var(--n-on-hall, #f4eee3);
+  font-variant-numeric: tabular-nums;
+  white-space: normal;
+}
+.player .kadr-next .kadr-next-label b {
+  font-weight: 600;
+  color: var(--n-on-hall, #f4eee3);
+}
+.player .kadr-next .pe-next-kicker {
+  font-family: var(--n-mono, "JetBrains Mono", ui-monospace, Consolas, monospace);
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  line-height: 1.4;
+  text-transform: uppercase;
+  color: var(--nxp-soft, #bfb5a5);
+  text-shadow: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.player .kadr-next .kadr-next-title,
+.player .kadr-next .pe-next-title {
+  font-family: var(--n-sans, "Golos Text", system-ui, sans-serif);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 0;
+  color: var(--n-on-hall-soft, #bfb5a5);
+  text-shadow: none;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.player .kadr-next .pe-next-ep {
+  color: var(--n-on-hall-soft, #bfb5a5);
+}
+.player .kadr-next .pe-next-meta {
+  font-family: var(--n-mono, "JetBrains Mono", ui-monospace, Consolas, monospace);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.45;
+  letter-spacing: 0.01em;
+  color: var(--nxp-soft, #bfb5a5);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.player .kadr-next .kadr-next-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  margin-left: auto;
+  pointer-events: auto;
+}
+.player .kadr-next .kadr-next-btn,
+.player .kadr-next .kadr-next-btn.is-primary,
+.player .kadr-next .kadr-next-watch {
+  order: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: auto;
+  min-width: 0;
+  height: 44px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--nxp-border, rgba(244, 238, 227, 0.16));
+  border-radius: 3px;
+  background: transparent;
+  background-image: none;
+  color: var(--n-on-hall, #f4eee3);
+  font-family: var(--n-sans, "Golos Text", system-ui, sans-serif);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.005em;
+  text-transform: none;
+  white-space: nowrap;
+  cursor: pointer;
+  pointer-events: auto;
+  box-shadow: none;
+  transition: background-color var(--n-dur-fast, 160ms) var(--n-ease-standard, ease),
+    border-color var(--n-dur-fast, 160ms) var(--n-ease-standard, ease),
+    color var(--n-dur-fast, 160ms) var(--n-ease-standard, ease),
+    transform var(--n-dur-tick, 120ms) var(--n-ease-standard, ease);
+}
+.player .kadr-next .kadr-next-btn:hover,
+.player .kadr-next .kadr-next-watch:hover {
+  background: var(--nxp-hover, rgba(244, 238, 227, 0.14));
+  border-color: var(--nxp-border-hi, rgba(244, 238, 227, 0.52));
+  color: var(--n-on-hall, #f4eee3);
+  box-shadow: none;
+}
+.player .kadr-next .kadr-next-btn.is-primary {
+  order: -1;
+  border-color: var(--n-on-hall, #f4eee3);
+  background: var(--n-on-hall, #f4eee3);
+  color: var(--nxp-ink, #17140f);
+}
+.player .kadr-next .kadr-next-watch::after {
+  content: none;
+  display: none;
+}
+.player .kadr-next .kadr-next-btn.is-primary:hover {
+  background: var(--n-signal-hall, #ec5a42);
+  border-color: var(--n-signal-hall, #ec5a42);
+  color: var(--nxp-ink, #17140f);
+  box-shadow: none;
+}
+.player .kadr-next .kadr-next-btn:active {
+  transform: translateY(1px);
+  box-shadow: none;
+}
+.player .kadr-next .kadr-next-btn:focus-visible,
+.player .kadr-next .kadr-next-btn.is-primary:focus-visible {
+  outline: 3px solid var(--n-focus-on-dark, #f3ecdd) !important;
+  outline-offset: 3px !important;
+  box-shadow: none !important;
+}
+.player .kadr-next .kadr-next-timer {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--nxp-rule, #332f29);
+  pointer-events: none;
+}
+.player .kadr-next .kadr-next-timer i {
+  background: var(--n-signal-hall, #ec5a42);
+  background-image: none;
+}
+
+/* --------------------------------------------------------------------------
+   10. HUD скорости/жестов, глава, «Пропустить интро», панель «Для гиков»
+   -------------------------------------------------------------------------- */
+.player .pe-hud,
+.player .pe-chapter-hud {
+  border: 1px solid var(--nxp-rule, #332f29);
+  border-radius: 2px;
+  background: var(--nxp-raised, #1b1916);
+  color: var(--n-on-hall, #f4eee3);
+  font-family: var(--n-mono, "JetBrains Mono", ui-monospace, Consolas, monospace);
+  letter-spacing: 0.01em;
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.5);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.player .pe-hud {
+  min-height: 52px;
+  gap: 12px;
+  padding: 10px 20px;
+  font-size: 22px;
+  font-weight: 500;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.player .pe-hud svg {
+  width: 22px;
+  height: 22px;
+  color: var(--n-on-hall, #f4eee3);
+}
+.player .pe-hud b {
+  font-weight: 600;
+  color: var(--n-on-hall, #f4eee3);
+}
+.player .pe-hud-sub {
+  padding-left: 12px;
+  border-left: 1px solid var(--nxp-rule, #332f29);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: var(--nxp-soft, #bfb5a5);
+}
+.player .pe-hud.pe-hud-corner {
+  min-height: 44px;
+  padding: 8px 16px;
+  font-size: 15px;
+}
+.player .pe-chapter-hud {
+  position: absolute;
+  top: calc(140px + env(safe-area-inset-top, 0px));
+  left: calc(var(--nxp-pad) + env(safe-area-inset-left, 0px));
+  z-index: 24;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(70vw, 520px);
+  min-height: 36px;
+  padding: 8px 14px 8px 12px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--n-on-hall, #f4eee3);
+  pointer-events: none;
+  animation: none;
+}
+.player .pe-chapter-hud::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 1px;
+  background: var(--n-signal-hall, #ec5a42);
+  box-shadow: none;
+}
+.player .pe-chapter-hud span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.player .pe-skip-row {
+  gap: 8px 12px;
+}
+.player .polish-skip-intro {
+  min-height: 44px;
+  padding: 0 12px 0 18px;
+  border: 1px solid var(--nxp-border-hi, rgba(244, 238, 227, 0.52));
+  border-radius: 3px;
+  background: var(--nxp-surface, rgba(16, 15, 14, 0.78));
+  background-image: none;
+  color: var(--n-on-hall, #f4eee3);
+  font-family: var(--n-sans, "Golos Text", system-ui, sans-serif);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.005em;
+  text-transform: none;
+  box-shadow: none;
+  transition: background-color var(--n-dur-fast, 160ms) var(--n-ease-standard, ease),
+    border-color var(--n-dur-fast, 160ms) var(--n-ease-standard, ease),
+    color var(--n-dur-fast, 160ms) var(--n-ease-standard, ease);
+}
+.player .polish-skip-intro kbd {
+  padding: 4px 7px;
+  border: 1px solid var(--nxp-border, rgba(244, 238, 227, 0.16));
+  border-radius: 2px;
+  background: rgba(244, 238, 227, 0.06);
+  color: var(--n-on-hall, #f4eee3);
+  font-family: var(--n-mono, "JetBrains Mono", ui-monospace, Consolas, monospace);
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  font-variant-numeric: tabular-nums;
+}
+.player .polish-skip-intro:hover {
+  border-color: var(--n-on-hall, #f4eee3);
+  background: var(--nxp-surface-hi, #26231f);
+  color: var(--n-on-hall, #f4eee3);
+}
+.player .polish-skip-intro:focus-visible {
+  outline: 3px solid var(--n-focus-on-dark, #f3ecdd) !important;
+  outline-offset: 3px !important;
+  box-shadow: none !important;
+}
+.player .polish-skip-notice {
+  color: var(--nxp-soft, #bfb5a5);
+  letter-spacing: 0.01em;
+  font-size: 13px;
+}
+
+/* «Для гиков»: тихая панель под заголовком; пункты — 44px, r=3px */
+.player .kadr-hooks {
+  --kh-accent: var(--n-on-hall, #f4eee3);
+  --kh-a: var(--n-signal-hall, #ec5a42);
+  --kh-b: var(--n-on-hall, #f4eee3);
+  top: calc(88px + env(safe-area-inset-top, 0px));
+  right: calc(var(--nxp-pad) + env(safe-area-inset-right, 0px));
+  gap: 6px;
+  z-index: 2;
+  max-width: calc(100% - 32px);
+  padding-bottom: 2px;
+  font-family: var(--n-sans, "Golos Text", system-ui, sans-serif);
+}
+.player .kadr-hooks .kadr-hooks-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.player .kadr-hooks .kadr-hooks-label {
+  margin-right: 4px;
+  font-family: var(--n-mono, "JetBrains Mono", ui-monospace, Consolas, monospace);
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  color: var(--nxp-soft, #bfb5a5);
+}
+.player .kadr-hooks .kadr-hooks-btn,
+.player .kadr-hooks .kadr-hooks-group .kadr-hooks-btn,
+.player .kadr-hooks .kadr-hooks-btn:not(.is-accent),
+.player .kadr-hooks .kadr-hooks-btn.is-accent {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--nxp-border, rgba(244, 238, 227, 0.16));
+  border-radius: 3px;
+  background: var(--nxp-surface, rgba(16, 15, 14, 0.78));
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  color: var(--n-on-hall, #f4eee3);
+  font-family: var(--n-sans, "Golos Text", system-ui, sans-serif);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.005em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--n-dur-fast, 160ms) var(--n-ease-standard, ease),
+    border-color var(--n-dur-fast, 160ms) var(--n-ease-standard, ease),
+    color var(--n-dur-fast, 160ms) var(--n-ease-standard, ease);
+}
+.player .kadr-hooks .kadr-hooks-group .kadr-hooks-btn.is-reset {
+  color: var(--nxp-soft, #bfb5a5);
+  font-size: 13px;
+}
+.player .kadr-hooks .kadr-hooks-group .kadr-hooks-btn:hover:not(:disabled),
+.player .kadr-hooks .kadr-hooks-btn:hover:not(:disabled),
+.player .kadr-hooks .kadr-hooks-btn.is-accent:hover {
+  background: var(--nxp-hover, rgba(244, 238, 227, 0.14));
+  border-color: var(--nxp-border-hi, rgba(244, 238, 227, 0.52));
+  color: var(--n-on-hall, #f4eee3);
+}
+.player .kadr-hooks .kadr-hooks-btn.is-open {
+  background: var(--nxp-surface-hi, #26231f);
+  border-color: var(--nxp-border-hi, rgba(244, 238, 227, 0.52));
+  color: var(--n-on-hall, #f4eee3);
+}
+.player .kadr-hooks .kadr-hooks-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.player .kadr-hooks .kadr-hooks-dot {
+  width: 6px;
+  height: 6px;
+  background: var(--nxp-faint, #8d8476);
+  box-shadow: none !important;
+}
+.player .kadr-hooks .kadr-hooks-btn.is-set-a .kadr-hooks-dot {
+  background: var(--n-signal-hall, #ec5a42);
+}
+.player .kadr-hooks .kadr-hooks-btn.is-set-b .kadr-hooks-dot {
+  background: var(--n-on-hall, #f4eee3);
+}
+.player .kadr-hooks .kadr-hooks-btn-name {
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.player .kadr-hooks .kadr-hooks-btn-val {
+  font-family: var(--n-mono, "JetBrains Mono", ui-monospace, Consolas, monospace);
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--nxp-soft, #bfb5a5);
+  font-variant-numeric: tabular-nums;
+}
+.player .kadr-hooks .kadr-hooks-btn.is-set-a .kadr-hooks-btn-val,
+.player .kadr-hooks .kadr-hooks-btn.is-set-b .kadr-hooks-btn-val {
+  color: var(--n-on-hall, #f4eee3);
+  opacity: 1;
+}
+.player .kadr-hooks .kadr-hooks-loop {
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 8px;
+  border: 1px solid var(--nxp-rule, #332f29);
+  border-radius: 2px;
+  background: var(--nxp-raised, #1b1916);
+  color: var(--nxp-soft, #bfb5a5);
+  font: 500 12.5px/1 var(--n-mono, "JetBrains Mono", ui-monospace, Consolas, monospace);
+}
+.player .kadr-hooks .kadr-hooks-sep {
+  width: 1px;
+  height: 22px;
+  background: var(--nxp-rule, #332f29);
+  margin: 0 2px;
+}
+.player .kadr-hooks .kadr-hooks-btn .kadr-hooks-plus {
+  color: var(--n-on-hall, #f4eee3);
+  font-size: 15px;
+  line-height: 1;
+}
+.player .kadr-hooks .kadr-hooks-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 4px;
+  border-radius: 2px;
+  background: var(--nxp-surface-hi, #26231f);
+  color: var(--n-on-hall, #f4eee3);
+  font: 500 12.5px/1 var(--n-mono, "JetBrains Mono", ui-monospace, Consolas, monospace);
+}
+.player .kadr-hooks .kadr-hooks-notice {
+  min-height: 0;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--nxp-soft, #bfb5a5);
+  font-size: 13px;
+  letter-spacing: 0.01em;
+}
+.player .kadr-hooks .kadr-hooks-notice:empty {
+  display: none;
+}
+.player .kadr-ab-chip {
+  top: calc(88px + env(safe-area-inset-top, 0px));
+  left: calc(var(--nxp-pad) + env(safe-area-inset-left, 0px));
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--nxp-rule, #332f29);
+  border-radius: 2px;
+  background: var(--nxp-raised, #1b1916);
+  color: var(--n-on-hall-soft, #bfb5a5);
+  font: 500 12.5px/1 var(--n-mono, "JetBrains Mono", ui-monospace, Consolas, monospace);
+}
+.player .kadr-ab-chip-a,
+.player .kadr-ab-chip-b {
+  color: var(--n-on-hall, #f4eee3);
+}
+.player .kadr-ab-chip-arrow {
+  color: var(--nxp-soft, #bfb5a5);
+}
+
+/* --------------------------------------------------------------------------
+   11. Панели: «Параметры» (.pp-*), субтитры (.kadr-subs-menu), закладки/статистика
+   -------------------------------------------------------------------------- */
+.player .pp-scrim {
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  padding: 16px calc(var(--nxp-pad) + env(safe-area-inset-right, 0px)) calc(110px + env(safe-area-inset-bottom, 0px))
+    calc(var(--nxp-pad) + env(safe-area-inset-left, 0px));
+  background: linear-gradient(180deg, rgba(16, 15, 14, 0) 0%, rgba(16, 15, 14, 0.5) 100%);
+  color: var(--n-on-hall, #f4eee3);
+  font-family: var(--n-sans, "Golos Text", system-ui, sans-serif);
+}
+.player .pp-panel {
+  width: min(372px, 100%);
+  max-height: min(72vh, 560px);
+  overflow-y: auto;
+  padding: 12px;
+  border: 1px solid var(--nxp-rule, #332f29);
+  border-radius: 2px;
+  background: var(--nxp-raised, #1b1916);
+  background-image: none;
+  color: var(--n-on-hall, #f4eee3);
+  font-family: var(--n-sans, "Golos Text", system-ui, sans-serif);
+  box-shadow: 0 30px 60px -14px rgba(0, 0, 0, 0.7);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  animation: none;
+  scrollbar-width: thin;
+  scrollbar-color: var(--nxp-rule, #332f29) transparent;
+}
+.player .pp-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  margin-bottom: 8px;
+  padding: 0 4px 10px;
+  border-bottom: 1px solid var(--nxp-rule, #332f29);
+}
+.player .pp-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  font-family: var(--n-sans, "Golos Text", system-ui, sans-serif);
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.005em;
+  text-transform: none;
+  color: var(--n-on-hall, #f4eee3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.player .pp-hint {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 7px;
+  border: 1px solid var(--nxp-rule, #332f29);
+  border-radius: 2px;
+  color: var(--nxp-soft, #bfb5a5);
+  font-family: var(--n-mono, "JetBrains Mono", ui-monospace, Consolas, monospace);
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+.player .pp-back {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--nxp-border, rgba(244, 238, 227, 0.16));
+  border-radius: 3px;
+  background: transparent;
+  color: var(--n-on-hall, #f4eee3);
+  cursor: pointer;
+  transition: background-color var(--n-dur-fast, 160ms) var(--n-ease-standard, ease),
+    border-color var(--n-dur-fast, 160ms) var(--n-ease-standard, ease);
+}
+.player .pp-back:hover {
+  background: var(--nxp-hover, rgba(244, 238, 227, 0.14));
+  border-color: var(--nxp-border-hi, rgba(244, 238, 227, 0.52));
+  color: var(--n-on-hall, #f4eee3);
+}
+.player .pp-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.player .pp-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 2px;
+  background: transparent;
+  color: var(--n-on-hall, #f4eee3);
+  font-family: var(--n-sans, "Golos Text", system-ui, sans-serif);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: 0;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--n-dur-tick, 120ms) var(--n-ease-standard, ease),
+    color var(--n-dur-tick, 120ms) var(--n-ease-standard, ease);
+}
+.player .pp-row.pp-choice {
+  min-height: 44px;
+}
+.player .pp-row:hover {
+  background: var(--nxp-surface-hi, #26231f);
+  color: var(--n-on-hall, #f4eee3);
+}
+.player .pp-row.is-on {
+  background: rgba(244, 238, 227, 0.06);
+  color: var(--n-on-hall, #f4eee3);
+  font-weight: 600;
+  box-shadow: inset 2px 0 0 var(--n-signal-hall, #ec5a42);
+}
+.player .pp-row.is-on svg {
+  flex: none;
+  color: var(--n-signal-hall, #ec5a42);
+}
+.player .pp-row-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.player .pp-row-value {
+  flex: none;
+  max-width: 55%;
+  color: var(--nxp-soft, #bfb5a5);
+  font-family: var(--n-mono, "JetBrains Mono", ui-monospace, Consolas, monospace);
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.player .pp-row.is-on .pp-row-value {
+  color: var(--n-on-hall, #f4eee3);
+}
+.player .pp-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 8px 4px 2px;
+  padding: 10px 8px 4px;
+  border-top: 1px solid var(--nxp-rule, #332f29);
+  color: var(--nxp-soft, #bfb5a5);
+  font-size: 12.5px;
+  font-weight: 400;
+  line-height: 1.5;
+  letter-spacing: 0;
+}
+.player .pp-note svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--nxp-soft, #bfb5a5);
+}
+.player .pp-row:focus-visible,
+.player .pp-back:focus-visible,
+.player .pp-panel :focus-visible {
+  outline: 3px solid var(--n-focus-on-dark, #f3ecdd) !important;
+  outline-offset: -3px !important;
+  box-shadow: none !important;
+}
+.player .pp-row.is-on:focus-visible {
+  box-shadow: inset 2px 0 0 var(--n-signal-hall, #ec5a42) !important;
+}
+
+/* --- Меню субтитров и транскрипт: те же тёплые поверхности и пол 12.5px --- */
+.player .kadr-subs-menu,
+.player .kadr-transcript {
+  --ks-text: var(--n-on-hall, #f4eee3);
+  --ks-text-2: var(--n-on-hall-soft, #bfb5a5);
+  --ks-text-3: var(--n-on-hall-soft, #bfb5a5);
+  --ks-line: var(--nxp-rule, #332f29);
+  --ks-line-strong: var(--nxp-rule, #332f29);
+  --ks-surface: var(--nxp-raised, #1b1916);
+  --ks-hover: var(--nxp-surface-hi, #26231f);
+  --ks-active: rgba(244, 238, 227, 0.07);
+  --ks-accent: var(--n-signal-hall, #ec5a42);
+  --ks-on-accent: var(--nxp-ink, #17140f);
+  --ks-font: var(--n-sans, "Golos Text", system-ui, sans-serif);
+  font-family: var(--n-sans, "Golos Text", system-ui, sans-serif);
+  color: var(--n-on-hall, #f4eee3);
+}
+.player .kadr-subs-menu {
+  right: calc(var(--nxp-pad, 32px) + env(safe-area-inset-right, 0px));
+  bottom: calc(124px + env(safe-area-inset-bottom, 0px));
+  padding: 10px;
+  border: 1px solid var(--nxp-rule, #332f29);
+  border-radius: 2px;
+  background: var(--nxp-raised, #1b1916);
+  box-shadow: 0 30px 60px -14px rgba(0, 0, 0, 0.7);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.player .kadr-subs-menu .kadr-sm-kicker,
+.player .kadr-tr-kicker {
+  font-family: var(--n-mono, "JetBrains Mono", ui-monospace, Consolas, monospace);
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--nxp-soft, #bfb5a5);
+}
+.player .kadr-subs-menu .kadr-sm-current,
+.player .kadr-tr-title {
+  font-family: var(--n-sans, "Golos Text", system-ui, sans-serif);
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  color: var(--n-on-hall, #f4eee3);
+}
+.player .kadr-subs-menu .kadr-sm-close,
+.player .kadr-transcript .kadr-tr-close {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--nxp-border, rgba(244, 238, 227, 0.16));
+  border-radius: 3px;
+  background: transparent;
+  color: var(--n-on-hall, #f4eee3);
+}
+.player .kadr-subs-menu .kadr-sm-close:hover,
+.player .kadr-transcript .kadr-tr-close:hover {
+  background: var(--nxp-hover, rgba(244, 238, 227, 0.14));
+  border-color: var(--nxp-border-hi, rgba(244, 238, 227, 0.52));
+  color: var(--n-on-hall, #f4eee3);
+}
+.player .kadr-subs-menu .kadr-sm-section-label,
+.player .kadr-subs-menu .kadr-sm-count {
+  font-family: var(--n-mono, "JetBrains Mono", ui-monospace, Consolas, monospace);
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  color: var(--nxp-soft, #bfb5a5);
+}
+.player .kadr-subs-menu .kadr-sm-opt {
+  min-height: 52px;
+  padding: 8px 10px;
+  border-radius: 2px;
+  background: transparent;
+  color: var(--n-on-hall, #f4eee3);
+  font-family: var(--n-sans, "Golos Text", system-ui, sans-serif);
+}
+.player .kadr-subs-menu .kadr-sm-opt:hover {
+  background: var(--nxp-surface-hi, #26231f);
+}
+.player .kadr-subs-menu .kadr-sm-opt.is-active {
+  background: rgba(244, 238, 227, 0.06);
+  box-shadow: inset 2px 0 0 var(--n-signal-hall, #ec5a42);
+}
+.player .kadr-subs-menu .kadr-sm-opt-radio {
+  border-radius: 2px;
+  border: 1px solid rgba(244, 238, 227, 0.36);
+}
+.player .kadr-subs-menu .kadr-sm-opt.is-active .kadr-sm-opt-radio {
+  border-color: var(--n-signal-hall, #ec5a42);
+  background: var(--n-signal-hall, #ec5a42);
+  color: var(--nxp-ink, #17140f);
+}
+.player .kadr-subs-menu .kadr-sm-opt-off.is-active .kadr-sm-opt-radio {
+  background: var(--n-on-hall, #f4eee3);
+  border-color: var(--n-on-hall, #f4eee3);
+  color: var(--nxp-ink, #17140f);
+}
+.player .kadr-subs-menu .kadr-sm-opt-name {
+  font-family: var(--n-sans, "Golos Text", system-ui, sans-serif);
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--n-on-hall, #f4eee3);
+}
+.player .kadr-subs-menu .kadr-sm-opt-sub,
+.player .kadr-subs-menu .kadr-sm-hint,
+.player .kadr-subs-menu .kadr-sm-transcript-sub {
+  font-family: var(--n-sans, "Golos Text", system-ui, sans-serif);
+  font-size: 12.5px;
+  font-weight: 400;
+  line-height: 1.4;
+  color: var(--nxp-soft, #bfb5a5);
+  white-space: normal;
+}
+.player .kadr-subs-menu .kadr-sm-badge {
+  height: 20px;
+  padding: 0 6px;
+  border: 1px solid var(--nxp-rule, #332f29);
+  border-radius: 2px;
+  background: transparent;
+  color: var(--n-on-hall-soft, #bfb5a5);
+  font-family: var(--n-mono, "JetBrains Mono", ui-monospace, Consolas, monospace);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1;
+}
+.player .kadr-subs-menu .kadr-sm-offset {
+  margin-top: 6px;
+  padding: 8px 4px 2px;
+  border-top: 1px solid var(--nxp-rule, #332f29);
+  border-radius: 0;
+}
+.player .kadr-subs-menu .kadr-sm-offset-value {
+  height: 28px;
+  min-width: 82px;
+  border: 1px solid var(--nxp-rule, #332f29);
+  border-radius: 2px;
+  background: var(--nxp-surface, rgba(16, 15, 14, 0.78));
+  color: var(--n-on-hall, #f4eee3);
+  font-family: var(--n-mono, "JetBrains Mono", ui-monospace, Consolas, monospace);
+  font-size: 13px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.player .kadr-subs-menu .kadr-sm-offset-value.is-set {
+  border-color: var(--n-signal-hall, #ec5a42);
+  background: rgba(236, 90, 66, 0.12);
+  color: var(--n-on-hall, #f4eee3);
+}
+.player .kadr-subs-menu .kadr-sm-step,
+.player .kadr-subs-menu .kadr-sm-reset {
+  min-height: 44px;
+  height: 44px;
+  border: 1px solid var(--nxp-border, rgba(244, 238, 227, 0.16));
+  border-radius: 3px;
+  background: var(--nxp-surface, rgba(16, 15, 14, 0.78));
+  color: var(--n-on-hall, #f4eee3);
+  font-family: var(--n-sans, "Golos Text", system-ui, sans-serif);
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.player .kadr-subs-menu .kadr-sm-reset {
+  border-color: transparent;
+  background: transparent;
+  color: var(--nxp-soft, #bfb5a5);
+}
+.player .kadr-subs-menu .kadr-sm-step:hover,
+.player .kadr-subs-menu .kadr-sm-reset:hover {
+  background: var(--nxp-hover, rgba(244, 238, 227, 0.14));
+  border-color: var(--nxp-border-hi, rgba(244, 238, 227, 0.52));
+  color: var(--n-on-hall, #f4eee3);
+}
+.player .kadr-subs-menu .kadr-sm-transcript {
+  min-height: 52px;
+  margin-top: 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--nxp-rule, #332f29);
+  border-radius: 2px;
+  background: transparent;
+  color: var(--n-on-hall, #f4eee3);
+}
+.player .kadr-subs-menu .kadr-sm-transcript:hover {
+  background: var(--nxp-surface-hi, #26231f);
+  border-color: var(--nxp-border-hi, rgba(244, 238, 227, 0.52));
+}
+.player .kadr-subs-menu .kadr-sm-transcript-icon {
+  border-radius: 2px;
+  background: rgba(236, 90, 66, 0.14);
+  color: var(--n-signal-hall, #ec5a42);
+}
+.player .kadr-subs-menu .kadr-sm-transcript-title {
+  font-family: var(--n-sans, "Golos Text", system-ui, sans-serif);
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--n-on-hall, #f4eee3);
+}
+.player .kadr-subs-menu :is(button, [role="slider"], [tabindex]):focus-visible,
+.player .kadr-transcript :is(button, input, select, [tabindex]):focus-visible {
+  outline: 3px solid var(--n-focus-on-dark, #f3ecdd) !important;
+  outline-offset: 2px !important;
+  box-shadow: none !important;
+}
+/* закладки и статистика (PlayerHooks) */
+.player .kadr-bm,
+.player .kadr-stats {
+  --kh-text: var(--n-on-hall, #f4eee3);
+  --kh-text-2: var(--n-on-hall-soft, #bfb5a5);
+  --kh-text-3: var(--n-on-hall-soft, #bfb5a5);
+  --kh-line: var(--nxp-rule, #332f29);
+  --kh-line-strong: var(--nxp-rule, #332f29);
+  --kh-surface: var(--nxp-raised, #1b1916);
+  --kh-hover: var(--nxp-surface-hi, #26231f);
+  --kh-accent: var(--n-on-hall, #f4eee3);
+  border: 1px solid var(--nxp-rule, #332f29);
+  border-radius: 2px;
+  background: var(--nxp-raised, #1b1916);
+  color: var(--n-on-hall, #f4eee3);
+  font-family: var(--n-sans, "Golos Text", system-ui, sans-serif);
+  box-shadow: 0 30px 60px -14px rgba(0, 0, 0, 0.7);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.player .kadr-bm .kadr-bm-kicker,
+.player .kadr-stats .kadr-stats-title {
+  font-family: var(--n-mono, "JetBrains Mono", ui-monospace, Consolas, monospace);
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  color: var(--nxp-soft, #bfb5a5);
+}
+.player .kadr-bm .kadr-bm-title {
+  font-family: var(--n-sans, "Golos Text", system-ui, sans-serif);
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  color: var(--n-on-hall, #f4eee3);
+}
+
+/* --------------------------------------------------------------------------
+   12. Субтитры-оверлей: не ломаем раскладку, только тёплый цвет + наш шрифт
+   -------------------------------------------------------------------------- */
+.player .kadr-subs-layer .kadr-subs-text {
+  font-family: var(--n-sans, "Golos Text", system-ui, sans-serif);
+  color: var(--n-on-hall, #f4eee3);
+  font-weight: 600;
+  border-radius: 2px;
+}
+.player .kadr-subs-layer .kadr-subs-text:not(:empty) {
+  background: rgba(16, 15, 14, 0.72);
+  box-shadow: inset 3px 0 0 var(--n-signal-hall, #ec5a42);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.player .player-video::cue {
+  font-family: var(--n-sans, "Golos Text", system-ui, sans-serif);
+  font-weight: 600;
+  color: var(--n-on-hall, #f4eee3);
+  background-color: rgba(16, 15, 14, 0.72);
+  text-shadow: none;
+}
+
+/* --------------------------------------------------------------------------
+   13. Адаптив: те же квадраты 44px, но компактнее поля и тизер в колонку
+   -------------------------------------------------------------------------- */
+@media (max-width: 760px) {
+  .player {
+    --nxp-pad: 14px;
+  }
+  .player .player-top.my-osd-top {
+    gap: 10px;
+    padding-top: calc(12px + env(safe-area-inset-top, 0px));
+    padding-bottom: 24px;
+  }
+  .player .my-osd-top .player-title-top {
+    font-size: 16px;
+  }
+  .player .my-osd-top .player-badge {
+    display: none;
+  }
+  .player .player-bottom.my-osd-bottom {
+    padding-top: 96px;
+    padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  }
+  .player .player-seek.my-seek.player-seek.pe-seek {
+    gap: 10px;
+  }
+  .player .my-seek .my-seek-time {
+    min-width: 50px;
+    font-size: 12.5px;
+  }
+  .player .my-seek .my-seek-time:last-child {
+    min-width: 46px;
+  }
+  .player .player-bottom.my-osd-bottom .player-actions.my-osd-actions {
+    gap: 6px;
+  }
+  .player .player-bottom.my-osd-bottom .player-actions-left,
+  .player .player-bottom.my-osd-bottom .player-actions-right {
+    gap: 6px;
+  }
+  .player .player-bottom.my-osd-bottom .player-actions-left .my-vol-bar {
+    display: none;
+  }
+  .player .kadr-hooks {
+    top: calc(86px + env(safe-area-inset-top, 0px));
+    left: calc(var(--nxp-pad) + env(safe-area-inset-left, 0px));
+    right: calc(var(--nxp-pad) + env(safe-area-inset-right, 0px));
+    max-width: none;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 20px), transparent 100%);
+    mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 20px), transparent 100%);
+  }
+  .player .kadr-ab-chip {
+    left: calc(var(--nxp-pad) + env(safe-area-inset-left, 0px));
+    top: calc(86px + env(safe-area-inset-top, 0px));
+  }
+  .player .pe-chapter-hud {
+    top: calc(138px + env(safe-area-inset-top, 0px));
+    left: calc(var(--nxp-pad) + env(safe-area-inset-left, 0px));
+  }
+  .player .kadr-next.pe-next-banner,
+  .player .kadr-next,
+  .kadr-next.pe-next-banner {
+    left: calc(var(--nxp-pad) + env(safe-area-inset-left, 0px));
+    right: calc(var(--nxp-pad) + env(safe-area-inset-right, 0px));
+    bottom: var(--pe-next-bottom, calc(108px + 44px + 10px));
+    max-width: none;
+    align-items: stretch;
+    gap: 12px;
+    padding: 14px 14px 16px 20px;
+  }
+  .player .kadr-next .kadr-next-label {
+    font-size: 16px;
+  }
+  .player .kadr-next .kadr-next-actions {
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: center;
+    gap: 8px;
+    width: auto;
+    flex: none;
+  }
+  .player .kadr-next .kadr-next-btn,
+  .player .kadr-next .kadr-next-btn.is-primary,
+  .player .kadr-next .kadr-next-watch {
+    width: 100%;
+    min-width: 0;
+    height: 44px;
+    min-height: 44px;
+    padding: 0 16px;
+    font-size: 14px;
+  }
+  .player .kadr-next .kadr-next-btn.is-primary {
+    min-width: 132px;
+  }
+  .player .pp-scrim {
+    align-items: flex-end;
+    justify-content: center;
+    padding: 14px 12px calc(14px + env(safe-area-inset-bottom, 0px));
+  }
+  .player .pp-panel {
+    width: 100%;
+    max-height: min(68vh, 520px);
+  }
+  .player .kadr-subs-menu {
+    right: 12px;
+    bottom: calc(112px + env(safe-area-inset-bottom, 0px));
+    width: min(372px, calc(100% - 24px));
+  }
+}
+@media (max-width: 380px) {
+  .player .my-seek .my-seek-time {
+    min-width: 46px;
+    font-size: 12.5px;
+  }
+  .player .my-osd-top .player-title-top {
+    font-size: 15px;
+  }
+  .player .kadr-next.pe-next-banner,
+  .player .kadr-next {
+    gap: 10px;
+    padding: 12px 12px 14px 18px;
+  }
+  .player .kadr-next .kadr-next-label {
+    font-size: 15px;
+  }
+  .player .kadr-next .pe-next-meta {
+    display: none;
+  }
+  .player .kadr-next .kadr-next-btn,
+  .player .kadr-next .kadr-next-btn.is-primary,
+  .player .kadr-next .kadr-next-watch {
+    padding: 0 12px;
+    min-width: 112px;
+  }
+  .player .pe-hud {
+    font-size: 19px;
+    padding: 10px 14px;
+    gap: 8px;
+  }
+  .player .pe-hud-sub {
+    padding-left: 8px;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   14. Motion / прозрачность / контраст / forced-colors
+   -------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  .player .my-osd-icon,
+  .player .my-osd-btn,
+  .player .player-label-btn.my-osd-pill,
+  .player .my-osd-play,
+  .player .my-osd-skip,
+  .player .seek-rail.my-seek-rail,
+  .player .my-seek-knob,
+  .player .pe-buffer-seg,
+  .player .my-vol-bar::before,
+  .player .my-vol-bar i,
+  .player .kadr-hooks .kadr-hooks-btn,
+  .player .kadr-next .kadr-next-btn,
+  .player .polish-skip-intro,
+  .player .pp-row,
+  .player .pp-back {
+    transition: none !important;
+    animation: none !important;
+  }
+  .player .kadr-next .kadr-next-btn:active,
+  .player .my-osd-play:active,
+  .player .my-osd-skip:active,
+  .player .my-osd-btn:active,
+  .player .my-osd-icon:active,
+  .player .player-label-btn.my-osd-pill:active {
+    transform: none !important;
+  }
+}
+html.kadr-reduced-motion .player .kadr-next .kadr-next-btn:active,
+html.kadr-reduced-motion .player .my-osd-play:active,
+html.kadr-reduced-motion .player .my-osd-skip:active,
+html.kadr-reduced-motion .player .my-osd-btn:active,
+html.kadr-reduced-motion .player .my-osd-icon:active,
+html.kadr-reduced-motion .player .player-label-btn.my-osd-pill:active {
+  transform: none !important;
+}
+/* prefers-contrast: more / reduced-transparency: сплошная тёплая подложка (перебиваем visual.css и wave23 !important) */
+@media (prefers-contrast: more) {
+  .player .player-bottom.my-osd-bottom .my-osd-btn,
+  .player .player-top.my-osd-top .my-osd-icon,
+  .player .player-bottom.my-osd-bottom .player-label-btn.my-osd-pill,
+  .player .player-center.my-osd-center .my-osd-skip {
+    background: #141210 !important;
+    border-color: rgba(244, 238, 227, 0.72) !important;
+    color: var(--n-on-hall, #f4eee3) !important;
+  }
+  .player .player-center.my-osd-center .my-osd-play {
+    background: var(--n-signal-hall, #ec5a42) !important;
+    border-color: var(--n-signal-hall, #ec5a42) !important;
+    color: var(--nxp-ink, #17140f) !important;
+    box-shadow: none !important;
+  }
+  .player .pp-panel,
+  .player .kadr-next.pe-next-banner,
+  .player .kadr-next,
+  .player .pe-hud,
+  .player .pe-chapter-hud,
+  .player .kadr-subs-menu {
+    background: #141210 !important;
+    border-color: rgba(244, 238, 227, 0.5) !important;
+    box-shadow: none !important;
+  }
+  .player .my-seek-rail {
+    background: rgba(244, 238, 227, 0.42) !important;
+  }
+  .player .my-osd-sub,
+  .player .pp-row-value,
+  .player .pp-note {
+    color: var(--n-on-hall, #f4eee3) !important;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .player .player-bottom.my-osd-bottom .my-osd-btn,
+  .player .player-top.my-osd-top .my-osd-icon,
+  .player .player-bottom.my-osd-bottom .player-label-btn.my-osd-pill,
+  .player .player-center.my-osd-center .my-osd-skip {
+    background: #161412 !important;
+    border-color: rgba(244, 238, 227, 0.2) !important;
+    color: var(--n-on-hall, #f4eee3) !important;
+  }
+  .player .player-center.my-osd-center .my-osd-play {
+    background: var(--n-signal-hall, #ec5a42) !important;
+    border-color: var(--n-signal-hall, #ec5a42) !important;
+    color: var(--nxp-ink, #17140f) !important;
+  }
+  /* wave23 в этом режиме красит активные пункты в латунь через !important — возвращаем уголь + сигнальную риску */
+  .player .player-bottom.my-osd-bottom .my-osd-btn.is-active,
+  .player .player-top.my-osd-top .my-osd-icon.is-active,
+  .player .player-bottom.my-osd-bottom .player-label-btn.my-osd-pill.is-active,
+  .player .player-bottom.my-osd-bottom .player-label-btn.my-osd-pill.is-open,
+  .player .player-bottom.my-osd-bottom .player-label-btn.my-osd-pill.is-active:hover {
+    background: var(--nxp-surface-hi, #26231f) !important;
+    border-color: rgba(244, 238, 227, 0.52) !important;
+    color: var(--n-on-hall, #f4eee3) !important;
+  }
+  .player .player-bottom.my-osd-bottom .my-osd-btn.is-active::after,
+  .player .player-bottom.my-osd-bottom .player-label-btn.my-osd-pill.is-active::after,
+  .player .player-bottom.my-osd-bottom .player-label-btn.my-osd-pill.is-open::after {
+    background: var(--n-signal-hall, #ec5a42) !important;
+  }
+  .player .pp-panel,
+  .player .kadr-next.pe-next-banner,
+  .player .kadr-next,
+  .player .kadr-subs-menu {
+    background: var(--n-hall-raised, #1b1916) !important;
+    border-color: var(--n-rule-dark, #332f29) !important;
+  }
+}
+@media (forced-colors: active) {
+  .player .my-seek-rail,
+  .player .seek-fill.my-seek-fill {
+    forced-color-adjust: none;
+  }
+  .player .player-chrome.my-osd :focus-visible,
+  .player .kadr-next .kadr-next-btn:focus-visible {
+    outline: 3px solid Highlight !important;
+    outline-offset: 3px !important;
+    box-shadow: none !important;
+  }
+}

@@ -1,0 +1,25 @@
+.rwv-root {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  container-type: size;
+  scrollbar-width: none;
+}
+.rwv-root::-webkit-scrollbar {
+  display: none;
+}
+.rwv-root[data-rw-locked="true"] {
+  overflow-y: hidden;
+}
+.rwv-root img {
+  display: block;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rwv-root *,
+  .rwv-root *::before,
+  .rwv-root *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

@@ -1,0 +1,322 @@
+/* KADR · детский режим и родительский контроль (task-45).
+   Стили изолированы префиксом .kids-*; базовые токены — из redesign.css (--my-*). */
+
+/* ── Тихий бейдж «Детский режим» в шапке ─────────────────────────────────── */
+.kids-badge {
+  position: fixed;
+  top: 24px;
+  left: 118px;
+  z-index: 89;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 30px;
+  padding: 5px 12px 5px 10px;
+  border: 1px solid rgba(255, 214, 140, 0.28);
+  border-radius: 999px;
+  background: rgba(18, 13, 6, 0.62);
+  color: #ffe6b8;
+  font-family: var(--my-sans);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: 0.02em;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.7);
+  pointer-events: none;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  animation: kids-badge-in 260ms var(--my-ease) both;
+}
+.kids-badge svg { flex: none; opacity: 0.92; }
+@media (max-width: 900px) {
+  .kids-badge { top: 66px; left: max(24px, env(safe-area-inset-left, 0px)); }
+}
+@keyframes kids-badge-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kids-badge { animation: none; }
+}
+
+/* ── Кнопки в стиле KADR ─────────────────────────────────────────────────── */
+.kids-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 0 16px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-family: var(--my-sans);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 160ms var(--my-ease), color 160ms var(--my-ease), border-color 160ms var(--my-ease), opacity 160ms var(--my-ease);
+}
+.kids-btn:focus-visible { outline: var(--my-focus); outline-offset: 2px; }
+.kids-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+.kids-btn-solid { background: #f5f5f7; color: #101012; }
+.kids-btn-solid:hover:not(:disabled) { background: #fff; }
+.kids-btn-ghost { min-height: 32px; padding: 0 12px; background: rgba(255, 255, 255, 0.05); border-color: rgba(255, 255, 255, 0.14); color: var(--my-text); font-size: 12.5px; }
+.kids-btn-ghost:hover:not(:disabled) { background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.24); }
+
+/* ── Настройки: блок «Детский режим» ─────────────────────────────────────── */
+.kids-settings .kids-row { align-items: center; }
+.kids-row-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.kids-settings .kids-row .my-row-label { display: inline-flex; align-items: center; gap: 8px; }
+.kids-settings .kids-row .my-row-label svg { color: var(--my-text-3); }
+.kids-settings .kids-row.is-on .my-row-label svg { color: #ffd694; }
+.kids-row-sub { font-family: var(--my-sans); font-size: 12px; line-height: 1.5; color: var(--my-text-4); padding-left: 24px; }
+.kids-settings-meta { display: flex; align-items: center; justify-content: space-between; gap: 10px 14px; flex-wrap: wrap; padding: 4px 2px 2px; }
+.kids-settings-state { display: inline-flex; align-items: center; gap: 6px; font-family: var(--my-sans); font-size: 12px; color: var(--my-text-4); }
+.kids-settings-state.is-ready { color: #b9e6c9; }
+.kids-settings-pin { min-height: 32px; }
+.kids-settings-hint { max-width: none; margin-top: 8px; }
+/* В детском режиме прячем блоки данных, которые относятся ко взрослой библиотеке. */
+html.kadr-kids .my-settings .kadr-data,
+html.kadr-kids .my-settings .kadr-danger-zone { display: none; }
+
+/* ── PIN-гейт шита настроек (P3-доработка) ───────────────────────────────── */
+.kids-gate { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; padding: 24px 20px 32px; }
+.kids-gate-card {
+  width: 100%;
+  max-width: 340px;
+  margin: auto 0;
+  padding: 26px 22px 22px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 20px;
+  background: linear-gradient(180deg, #17171c 0%, #0e0e12 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  text-align: center;
+  font-family: var(--my-sans);
+}
+.kids-gate-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin-bottom: 14px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 214, 140, 0.3);
+  background: rgba(255, 214, 140, 0.09);
+  color: #ffd694;
+}
+.kids-gate-kicker { font-size: 10.5px; font-weight: 700; letter-spacing: 0.22em; color: var(--my-text-4); margin-bottom: 10px; }
+.kids-gate-title { margin: 0 0 10px; font-family: var(--my-serif); font-weight: 400; font-size: 22px; line-height: 1.24; color: #f7f7f8; }
+.kids-gate-text { margin: 0 auto 20px; max-width: 34ch; font-size: 13px; line-height: 1.6; color: var(--my-text-3); }
+.kids-gate-actions { display: flex; flex-direction: column; gap: 10px; align-items: stretch; }
+.kids-gate-actions .kids-btn { min-height: 42px; }
+.kids-gate-note { margin: 16px auto 0; max-width: 36ch; font-size: 11px; line-height: 1.55; color: var(--my-text-4); }
+/* Гейт-страница «Плагины» (отдельный экран, не шит): на весь .main-pane. */
+.kids-gate-page {
+  min-height: 70vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(72px, 12vh, 140px) 20px 48px;
+}
+.kids-gate-page .kids-gate-card { max-width: 400px; padding: 32px 28px 26px; }
+.kids-gate-page .kids-gate-title { font-size: 25px; }
+.kids-gate-page .kids-gate-text { font-size: 13.5px; }
+/* Пока открыт PIN-диалог, шит настроек под ним не должен ловить указатель/фокус. */
+html.kadr-kids .sheet-settings.my-settings:has(+ .kids-pin-layer) { pointer-events: none; }
+@media (forced-colors: active) {
+  .kids-gate-card { border: 1px solid CanvasText; }
+}
+
+/* ── Диалог PIN ──────────────────────────────────────────────────────────── */
+.kids-pin-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 520;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+  background: rgba(4, 4, 6, 0.8);
+  backdrop-filter: blur(10px) saturate(120%);
+  -webkit-backdrop-filter: blur(10px) saturate(120%);
+  animation: kids-fade 160ms var(--my-ease) both;
+}
+.kids-pin-dialog {
+  position: relative;
+  width: min(400px, 100%);
+  max-height: calc(100vh - 32px);
+  overflow: auto;
+  padding: 28px 26px 22px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 20px;
+  background: linear-gradient(180deg, #15151a 0%, #0e0e12 100%);
+  box-shadow: 0 40px 100px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  color: var(--my-text);
+  font-family: var(--my-sans);
+  text-align: center;
+}
+.kids-pin-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--my-text-3);
+  cursor: pointer;
+}
+.kids-pin-close:hover { background: rgba(255, 255, 255, 0.08); color: #fff; }
+.kids-pin-close:focus-visible { outline: var(--my-focus); outline-offset: 2px; }
+.kids-pin-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  margin-bottom: 12px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 214, 140, 0.26);
+  background: rgba(255, 214, 140, 0.08);
+  color: #ffd694;
+}
+.kids-pin-kicker { font-size: 10.5px; font-weight: 700; letter-spacing: 0.22em; color: var(--my-text-4); margin-bottom: 8px; }
+.kids-pin-title { margin: 0 0 8px; font-family: var(--my-serif); font-weight: 400; font-size: clamp(21px, 4.6vw, 25px); line-height: 1.2; color: #f7f7f8; }
+.kids-pin-lead { margin: 0 auto 18px; max-width: 32ch; font-size: 13px; line-height: 1.55; color: var(--my-text-3); }
+.kids-pin-cells { display: flex; justify-content: center; gap: 12px; margin: 4px 0 6px; }
+.kids-pin-cell {
+  width: 54px;
+  height: 64px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.035);
+  color: #f7f7f8;
+  font-family: var(--my-sans);
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1;
+  text-align: center;
+  caret-color: #ffd694;
+  transition: border-color 140ms var(--my-ease), background-color 140ms var(--my-ease), box-shadow 140ms var(--my-ease);
+}
+.kids-pin-cell:hover:not(:disabled) { border-color: rgba(255, 255, 255, 0.3); }
+.kids-pin-cell:focus {
+  outline: none;
+  border-color: rgba(255, 214, 140, 0.8);
+  background: rgba(255, 214, 140, 0.06);
+  box-shadow: 0 0 0 3px rgba(255, 214, 140, 0.18);
+}
+.kids-pin-cell.is-filled { border-color: rgba(255, 255, 255, 0.32); background: rgba(255, 255, 255, 0.06); }
+.kids-pin-cell.is-error { border-color: rgba(255, 122, 107, 0.7); }
+.kids-pin-cell:disabled { opacity: 0.45; cursor: not-allowed; }
+.kids-pin-cells.is-shaking { animation: kids-shake 360ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both; }
+@keyframes kids-shake {
+  10%, 90% { transform: translateX(-2px); }
+  20%, 80% { transform: translateX(4px); }
+  30%, 50%, 70% { transform: translateX(-7px); }
+  40%, 60% { transform: translateX(7px); }
+}
+.kids-pin-status {
+  min-height: 22px;
+  margin: 6px 0 10px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  font-weight: 550;
+  color: #ff9d92;
+}
+.kids-pin-actions { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+.kids-pin-foot { margin: 16px auto 0; max-width: 38ch; font-size: 11px; line-height: 1.55; color: var(--my-text-4); }
+.kids-pin-layer + .app-shell, .kids-pin-layer ~ .app-shell { pointer-events: none; }
+@keyframes kids-fade { from { opacity: 0; } to { opacity: 1; } }
+@media (max-width: 380px) {
+  .kids-pin-dialog { padding: 24px 16px 18px; }
+  .kids-pin-cells { gap: 8px; }
+  .kids-pin-cell { width: 48px; height: 58px; font-size: 23px; border-radius: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kids-pin-layer { animation: none; }
+  .kids-pin-cells.is-shaking { animation: none; }
+  .kids-pin-cell { transition: none; }
+}
+@media (forced-colors: active) {
+  .kids-pin-cell { border: 2px solid ButtonText; }
+  .kids-badge { border: 1px solid CanvasText; }
+}
+@media (max-width: 560px) {
+  .kids-badge { top: 64px; left: 16px; }
+}
+
+/* ── Плашка-подтверждение после включения/выхода ─────────────────────────── */
+.kids-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 28px;
+  z-index: 510;
+  width: max-content;
+  max-width: min(560px, calc(100vw - 32px));
+  padding: 12px 18px;
+  border: 1px solid rgba(255, 214, 140, 0.26);
+  border-radius: 14px;
+  background: rgba(18, 15, 10, 0.94);
+  color: #ffe9c4;
+  font-family: var(--my-sans);
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: center;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55);
+  transform: translateX(-50%);
+  animation: kids-toast-in 220ms var(--my-ease) both;
+  pointer-events: none;
+}
+@keyframes kids-toast-in {
+  from { opacity: 0; transform: translate(-50%, 8px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kids-toast { animation: none; }
+}
+
+/* ── Заглушка деталки для заблокированного тайтла ────────────────────────── */
+.kids-blocked {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+  background: var(--my-ink, #08080a);
+  animation: kids-fade 200ms var(--my-ease) both;
+}
+.kids-blocked-card {
+  width: min(460px, 100%);
+  padding: 34px 28px 28px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 22px;
+  background: linear-gradient(180deg, #141418 0%, #0d0d10 100%);
+  text-align: center;
+  color: var(--my-text);
+  font-family: var(--my-sans);
+}
+.kids-blocked-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin-bottom: 14px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 214, 140, 0.26);
+  background: rgba(255, 214, 140, 0.08);
+  color: #ffd694;
+}
+.kids-blocked-kicker { font-size: 10.5px; font-weight: 700; letter-spacing: 0.22em; color: var(--my-text-4); margin-bottom: 10px; }
+.kids-blocked-title { margin: 0 0 10px; font-family: var(--my-serif); font-weight: 400; font-size: clamp(22px, 5vw, 28px); line-height: 1.22; color: #f7f7f8; }
+.kids-blocked-text { margin: 0 auto 22px; max-width: 36ch; font-size: 13.5px; line-height: 1.6; color: var(--my-text-3); }
+.kids-blocked-actions { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+.kids-blocked-note { margin: 16px auto 0; max-width: 38ch; font-size: 11.5px; line-height: 1.55; color: var(--my-text-4); }
+@media (prefers-reduced-motion: reduce) {
+  .kids-blocked { animation: none; }
+}

@@ -1,0 +1,30 @@
+{
+  "contract": "kadr.availability.v1",
+  "tmdb_id": 1396,
+  "media_type": "series",
+  "region": "RU",
+  "language": "ru-RU",
+  "dataset": "tmdb_watch_providers",
+  "attribution": {
+    "provider": "JustWatch",
+    "via": "TMDB",
+    "label": "Данные о доступности: JustWatch / TMDB",
+    "notice": "Watch provider data provided by JustWatch (via TMDB). Not endorsed or certified by TMDB or JustWatch.",
+    "terms_url": "https://www.themoviedb.org/documentation/api/terms-of-use"
+  },
+  "link_policy": "tmdb_watch_page_only",
+  "reason": null,
+  "status": "offers",
+  "fetched_at": "2026-12-22T16:06:28Z",
+  "link": "https://www.themoviedb.org/tv/1396-breaking-bad/watch?locale=RU",
+  "offers": [
+    {
+      "provider_name": "TvIgle",
+      "offer_type": "ads",
+      "link": "https://www.themoviedb.org/tv/1396-breaking-bad/watch?locale=RU",
+      "attribution": "JustWatch / TMDB",
+      "provider_id": 577,
+      "logo": "https://image.tmdb.org/t/p/w92/7NQwqT6viQ4sfYNsWYDLad8q7yS.png"
+    }
+  ]
+}

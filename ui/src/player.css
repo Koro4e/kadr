@@ -1,0 +1,221 @@
+/* KADR player — interactive volume slider + next-episode countdown.
+   Imported in main.tsx AFTER redesign.css. Only .player / .kadr-next scope. */
+
+/* Volume slider: tall hit-area (24px), 3px rail from ::before, fill is <i> scaled by transform: scaleX(volume).
+   We deliberately do NOT set `display` on .my-vol-bar so redesign.css responsive rules (display:none on narrow) still win. */
+.player .my-vol-bar {
+  position: relative;
+  width: 96px;
+  height: 24px;
+  margin: 0 -4px;
+  padding: 0 4px;
+  background: transparent;
+  overflow: visible;
+  border-radius: 6px;
+  cursor: pointer;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.player .my-vol-bar::before {
+  content: "";
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  top: 50%;
+  height: 3px;
+  margin-top: -1.5px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.24);
+  transition: background 0.16s ease;
+}
+.player .my-vol-bar i {
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  top: 50%;
+  display: block;
+  width: calc(100% - 8px);
+  height: 3px;
+  margin-top: -1.5px;
+  border-radius: 2px;
+  background: #f5f5f7;
+  transform-origin: left center;
+  pointer-events: none;
+}
+.player .my-vol-bar:hover::before,
+.player .my-vol-bar.is-dragging::before {
+  background: rgba(255, 255, 255, 0.36);
+}
+.player .my-vol-bar:focus-visible {
+  outline: 2px solid #f5f5f7;
+  outline-offset: 2px;
+}
+
+/* Next-episode countdown, sits above the bottom OSD cluster. */
+.kadr-next {
+  position: absolute;
+  right: clamp(24px, 3vw, 44px);
+  bottom: 112px;
+  z-index: 21;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  max-width: min(620px, calc(100% - 48px));
+  padding: 12px 14px 12px 20px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(12, 12, 15, 0.8);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(140%);
+  color: #f5f5f7;
+  font-family: var(--my-sans, "Manrope", system-ui, sans-serif);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.48);
+  pointer-events: auto;
+  overflow: hidden;
+  animation: kadr-next-in 0.28s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.kadr-next-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.kadr-next-label {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.005em;
+  color: #f5f5f7;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.kadr-next-label b {
+  font-weight: 700;
+  color: #fff;
+}
+.kadr-next-title {
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: rgba(235, 235, 240, 0.72);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.kadr-next-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  margin-left: auto;
+}
+.kadr-next-btn {
+  height: 36px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.06);
+  color: #f5f5f7;
+  font: 600 13px/1 inherit;
+  font-family: inherit;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+.kadr-next-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+.kadr-next-btn.is-primary {
+  background: #f5f5f7;
+  border-color: #f5f5f7;
+  color: #121214;
+}
+.kadr-next-btn.is-primary:hover {
+  background: #ffffff;
+}
+.kadr-next-btn:focus-visible {
+  outline: 2px solid #f5f5f7;
+  outline-offset: 2px;
+}
+.kadr-next-timer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: rgba(255, 255, 255, 0.1);
+  pointer-events: none;
+}
+.kadr-next-timer i {
+  display: block;
+  height: 100%;
+  width: 100%;
+  background: #f5f5f7;
+  transform-origin: left center;
+  animation: kadr-next-timer linear forwards;
+}
+@keyframes kadr-next-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes kadr-next-timer {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+@media (max-width: 560px) {
+  .kadr-next {
+    left: 16px;
+    right: 16px;
+    bottom: 108px;
+    max-width: none;
+    flex-wrap: wrap;
+    gap: 10px 12px;
+    padding: 12px 12px 14px 16px;
+  }
+  .kadr-next-label {
+    white-space: normal;
+  }
+  .kadr-next-actions {
+    width: 100%;
+  }
+  .kadr-next-btn {
+    flex: 1;
+    height: 40px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kadr-next {
+    animation: none;
+  }
+  .kadr-next-timer i {
+    animation: none;
+    transform: none;
+  }
+  .kadr-next-btn,
+  .player .my-vol-bar::before {
+    transition: none;
+  }
+}
+html.kadr-reduced-motion .kadr-next {
+  animation: none;
+}
+html.kadr-reduced-motion .kadr-next-timer i {
+  animation: none;
+  transform: none;
+}
+html.kadr-reduced-motion .kadr-next-btn,
+html.kadr-reduced-motion .player .my-vol-bar::before {
+  transition: none;
+}

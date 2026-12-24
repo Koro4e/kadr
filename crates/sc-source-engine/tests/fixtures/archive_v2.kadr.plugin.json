@@ -1,0 +1,48 @@
+﻿{
+  "schema_version": 1,
+  "id": "org.kadr.archive-public-domain",
+  "name": "Internet Archive — public domain (v2 action fields, local fixture server)",
+  "version": "1.0.0",
+  "description": { "en": "Curated public-domain films from archive.org; direct MP4 derivatives." },
+  "capabilities": ["catalog", "search", "stream"],
+  "permissions": { "network": { "hosts": ["archive.org"], "local_network": false } },
+  "config": [
+    { "key": "base_url", "type": "url", "label": { "en": "archive.org API base" }, "required": true, "secret": false }
+  ],
+  "rows": [
+    {
+      "id": "catalog",
+      "title": { "en": "Curated public domain films" },
+      "request": {
+        "url": "{base}/advancedsearch.php?q=identifier%3A%28%22the-cuckoo-bird-1939%22%20OR%20%22night_of_the_living_dead%22%20OR%20%22audio_only%22%20OR%20%22does_not_exist%22%20OR%20%22server_error%22%29%20AND%20mediatype%3Amovies&fl%5B%5D=identifier&fl%5B%5D=title&fl%5B%5D=year&fl%5B%5D=creator&rows=24&page={page}&output=json",
+        "method": "get", "headers": {}, "timeout_ms": 4000
+      },
+      "items_pointer": "/response/docs",
+      "map": { "title": "/title", "url": "/identifier", "subtitle": "/creator", "poster": "/identifier", "year": "/year" }
+    },
+    {
+      "id": "search",
+      "title": { "en": "Search curated public domain films" },
+      "request": {
+        "url": "{base}/advancedsearch.php?q=identifier%3A%28%22the-cuckoo-bird-1939%22%20OR%20%22night_of_the_living_dead%22%20OR%20%22audio_only%22%20OR%20%22does_not_exist%22%20OR%20%22server_error%22%29%20AND%20mediatype%3Amovies%20AND%20title%3A%28{query}%29&fl%5B%5D=identifier&fl%5B%5D=title&fl%5B%5D=year&fl%5B%5D=creator&rows=24&page={page}&output=json",
+        "method": "get", "headers": {}, "timeout_ms": 4000
+      },
+      "items_pointer": "/response/docs",
+      "map": { "title": "/title", "url": "/identifier", "subtitle": "/creator", "poster": "/identifier", "year": "/year" }
+    }
+  ],
+  "actions": [
+    {
+      "id": "resolve-mp4",
+      "title": { "en": "Play MP4 from Internet Archive" },
+      "request": { "url": "{base}/metadata/{item_id}", "method": "get", "headers": {}, "timeout_ms": 4000 },
+      "url_pointer": "/files",
+      "url_select": { "where": { "format": ["MPEG4", "h.264 MPEG4"] }, "order_by": "height", "order": "desc", "take": 1 },
+      "url_template": "{base}/download/{item_id}/{file}",
+      "file_name_pointer": "/name",
+      "height_pointer": "/height",
+      "width_pointer": "/width",
+      "audio_languages_pointer": "/metadata/language"
+    }
+  ]
+}

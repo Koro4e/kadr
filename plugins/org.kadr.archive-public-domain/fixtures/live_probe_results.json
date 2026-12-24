@@ -1,0 +1,622 @@
+{
+ "checked_at": "2026-12-22T16:47:48Z",
+ "host_note": "test host (Windows, network from Berlin/EU); not RU",
+ "titles": [
+  {
+   "identifier": "DuckandC1951",
+   "url": "https://archive.org/download/DuckandC1951/DuckandC1951.ia.mp4",
+   "origin_hop": {
+    "url": "https://archive.org/download/DuckandC1951/DuckandC1951.ia.mp4",
+    "status": 302,
+    "host": "archive.org",
+    "location_host": "dn790001.ca.archive.org",
+    "acao": "*"
+   },
+   "is_ftyp": true,
+   "range": {
+    "status": 206,
+    "final_host": "dn790001.ca.archive.org",
+    "content_type": "video/mp4",
+    "content_range": "bytes 0-65535/53299301",
+    "accept_ranges": null,
+    "acao_final": null,
+    "bytes": 65536,
+    "ttfb_headers_ms": 2190,
+    "first_chunk_full_ms": 2337
+   },
+   "total_bytes_from_content_range": 53299301,
+   "acao_final": null,
+   "acao_origin": "*"
+  },
+  {
+   "identifier": "AboutBan1935",
+   "url": "https://archive.org/download/AboutBan1935/AboutBan1935.mp4",
+   "origin_hop": {
+    "url": "https://archive.org/download/AboutBan1935/AboutBan1935.mp4",
+    "status": 302,
+    "host": "archive.org",
+    "location_host": "dn790000.ca.archive.org",
+    "acao": "*"
+   },
+   "is_ftyp": true,
+   "range": {
+    "status": 206,
+    "final_host": "dn790000.ca.archive.org",
+    "content_type": "video/mp4",
+    "content_range": "bytes 0-65535/68512128",
+    "accept_ranges": null,
+    "acao_final": null,
+    "bytes": 65536,
+    "ttfb_headers_ms": 13812,
+    "first_chunk_full_ms": 13958
+   },
+   "total_bytes_from_content_range": 68512128,
+   "acao_final": null,
+   "acao_origin": "*"
+  },
+  {
+   "identifier": "HealthYo1953",
+   "url": "https://archive.org/download/HealthYo1953/HealthYo1953.mp4",
+   "origin_hop": {
+    "url": "https://archive.org/download/HealthYo1953/HealthYo1953.mp4",
+    "status": 302,
+    "host": "archive.org",
+    "location_host": "dn790002.ca.archive.org",
+    "acao": "*"
+   },
+   "is_ftyp": true,
+   "range": {
+    "status": 206,
+    "final_host": "dn790002.ca.archive.org",
+    "content_type": "video/mp4",
+    "content_range": "bytes 0-65535/66520877",
+    "accept_ranges": null,
+    "acao_final": null,
+    "bytes": 65536,
+    "ttfb_headers_ms": 6382,
+    "first_chunk_full_ms": 6527
+   },
+   "total_bytes_from_content_range": 66520877,
+   "acao_final": null,
+   "acao_origin": "*"
+  },
+  {
+   "identifier": "Doctorin1946",
+   "url": "https://archive.org/download/Doctorin1946/Doctorin1946.mp4",
+   "origin_hop": {
+    "url": "https://archive.org/download/Doctorin1946/Doctorin1946.mp4",
+    "status": 302,
+    "host": "archive.org",
+    "location_host": "dn790001.ca.archive.org",
+    "acao": "*"
+   },
+   "is_ftyp": true,
+   "range": {
+    "status": 206,
+    "final_host": "dn790001.ca.archive.org",
+    "content_type": "video/mp4",
+    "content_range": "bytes 0-65535/117249712",
+    "accept_ranges": null,
+    "acao_final": null,
+    "bytes": 65536,
+    "ttfb_headers_ms": 1369,
+    "first_chunk_full_ms": 1520
+   },
+   "total_bytes_from_content_range": 117249712,
+   "acao_final": null,
+   "acao_origin": "*"
+  },
+  {
+   "identifier": "CaseofSp1940",
+   "url": "https://archive.org/download/CaseofSp1940/CaseofSp1940.mp4",
+   "origin_hop": {
+    "url": "https://archive.org/download/CaseofSp1940/CaseofSp1940.mp4",
+    "status": 302,
+    "host": "archive.org",
+    "location_host": "dn790000.ca.archive.org",
+    "acao": "*"
+   },
+   "is_ftyp": true,
+   "range": {
+    "status": 206,
+    "final_host": "dn790000.ca.archive.org",
+    "content_type": "video/mp4",
+    "content_range": "bytes 0-65535/51525807",
+    "accept_ranges": null,
+    "acao_final": null,
+    "bytes": 65536,
+    "ttfb_headers_ms": 15810,
+    "first_chunk_full_ms": 15956
+   },
+   "total_bytes_from_content_range": 51525807,
+   "acao_final": null,
+   "acao_origin": "*"
+  },
+  {
+   "identifier": "Sniffles1955",
+   "url": "https://archive.org/download/Sniffles1955/Sniffles1955.mp4",
+   "origin_hop": {
+    "url": "https://archive.org/download/Sniffles1955/Sniffles1955.mp4",
+    "status": 302,
+    "host": "archive.org",
+    "location_host": "dn790001.ca.archive.org",
+    "acao": "*"
+   },
+   "is_ftyp": true,
+   "range": {
+    "status": 206,
+    "final_host": "dn790001.ca.archive.org",
+    "content_type": "video/mp4",
+    "content_range": "bytes 0-65535/60763377",
+    "accept_ranges": null,
+    "acao_final": null,
+    "bytes": 65536,
+    "ttfb_headers_ms": 2472,
+    "first_chunk_full_ms": 2620
+   },
+   "total_bytes_from_content_range": 60763377,
+   "acao_final": null,
+   "acao_origin": "*"
+  },
+  {
+   "identifier": "Usingthe1947",
+   "url": "https://archive.org/download/Usingthe1947/Usingthe1947.mp4",
+   "origin_hop": {
+    "url": "https://archive.org/download/Usingthe1947/Usingthe1947.mp4",
+    "status": 302,
+    "host": "archive.org",
+    "location_host": "dn601209.us.archive.org",
+    "acao": "*"
+   },
+   "is_ftyp": true,
+   "range": {
+    "status": 206,
+    "final_host": "dn601209.us.archive.org",
+    "content_type": "video/mp4",
+    "content_range": "bytes 0-65535/65033090",
+    "accept_ranges": null,
+    "acao_final": null,
+    "bytes": 65536,
+    "ttfb_headers_ms": 1243,
+    "first_chunk_full_ms": 1398
+   },
+   "total_bytes_from_content_range": 65033090,
+   "acao_final": null,
+   "acao_origin": "*"
+  },
+  {
+   "identifier": "Sleepfor1950",
+   "url": "https://archive.org/download/Sleepfor1950/Sleepfor1950.mp4",
+   "origin_hop": {
+    "url": "https://archive.org/download/Sleepfor1950/Sleepfor1950.mp4",
+    "status": 302,
+    "host": "archive.org",
+    "location_host": "dn790001.ca.archive.org",
+    "acao": "*"
+   },
+   "is_ftyp": true,
+   "range": {
+    "status": 206,
+    "final_host": "dn790001.ca.archive.org",
+    "content_type": "video/mp4",
+    "content_range": "bytes 0-65535/66986081",
+    "accept_ranges": null,
+    "acao_final": null,
+    "bytes": 65536,
+    "ttfb_headers_ms": 1430,
+    "first_chunk_full_ms": 1578
+   },
+   "total_bytes_from_content_range": 66986081,
+   "acao_final": null,
+   "acao_origin": "*"
+  },
+  {
+   "identifier": "EatforHe1954",
+   "url": "https://archive.org/download/EatforHe1954/EatforHe1954.mp4",
+   "origin_hop": {
+    "url": "https://archive.org/download/EatforHe1954/EatforHe1954.mp4",
+    "status": 302,
+    "host": "archive.org",
+    "location_host": "dn790000.ca.archive.org",
+    "acao": "*"
+   },
+   "is_ftyp": true,
+   "range": {
+    "status": 206,
+    "final_host": "dn790000.ca.archive.org",
+    "content_type": "video/mp4",
+    "content_range": "bytes 0-65535/64969607",
+    "accept_ranges": null,
+    "acao_final": null,
+    "bytes": 65536,
+    "ttfb_headers_ms": 8025,
+    "first_chunk_full_ms": 8172
+   },
+   "total_bytes_from_content_range": 64969607,
+   "acao_final": null,
+   "acao_origin": "*"
+  },
+  {
+   "identifier": "ParkCons1938",
+   "url": "https://archive.org/download/ParkCons1938/ParkCons1938.mp4",
+   "origin_hop": {
+    "url": "https://archive.org/download/ParkCons1938/ParkCons1938.mp4",
+    "status": 302,
+    "host": "archive.org",
+    "location_host": "dn790001.ca.archive.org",
+    "acao": "*"
+   },
+   "is_ftyp": true,
+   "range": {
+    "status": 206,
+    "final_host": "dn790001.ca.archive.org",
+    "content_type": "video/mp4",
+    "content_range": "bytes 0-65535/48108716",
+    "accept_ranges": null,
+    "acao_final": null,
+    "bytes": 65536,
+    "ttfb_headers_ms": 1463,
+    "first_chunk_full_ms": 1611
+   },
+   "total_bytes_from_content_range": 48108716,
+   "acao_final": null,
+   "acao_origin": "*"
+  },
+  {
+   "identifier": "HowtoGoP1954",
+   "url": "https://archive.org/download/HowtoGoP1954/HowtoGoP1954.mp4",
+   "origin_hop": {
+    "url": "https://archive.org/download/HowtoGoP1954/HowtoGoP1954.mp4",
+    "status": 302,
+    "host": "archive.org",
+    "location_host": "dn790002.ca.archive.org",
+    "acao": "*"
+   },
+   "is_ftyp": true,
+   "range": {
+    "status": 206,
+    "final_host": "dn790002.ca.archive.org",
+    "content_type": "video/mp4",
+    "content_range": "bytes 0-65535/66671212",
+    "accept_ranges": null,
+    "acao_final": null,
+    "bytes": 65536,
+    "ttfb_headers_ms": 4830,
+    "first_chunk_full_ms": 4975
+   },
+   "total_bytes_from_content_range": 66671212,
+   "acao_final": null,
+   "acao_origin": "*"
+  },
+  {
+   "identifier": "Night_Of_The_Living_Dead_raw_HD_WS",
+   "url": "https://archive.org/download/Night_Of_The_Living_Dead_raw_HD_WS/NightOfTheLivingDeadRemasteredHD.mp4",
+   "origin_hop": {
+    "url": "https://archive.org/download/Night_Of_The_Living_Dead_raw_HD_WS/NightOfTheLivingDeadRemasteredHD.mp4",
+    "status": 302,
+    "host": "archive.org",
+    "location_host": "dn711100.ca.archive.org",
+    "acao": "*"
+   },
+   "is_ftyp": true,
+   "range": {
+    "status": 206,
+    "final_host": "dn711100.ca.archive.org",
+    "content_type": "video/mp4",
+    "content_range": "bytes 0-65535/1902907166",
+    "accept_ranges": null,
+    "acao_final": null,
+    "bytes": 65536,
+    "ttfb_headers_ms": 1393,
+    "first_chunk_full_ms": 1540
+   },
+   "total_bytes_from_content_range": 1902907166,
+   "acao_final": null,
+   "acao_origin": "*"
+  },
+  {
+   "identifier": "the-cuckoo-bird-1939",
+   "url": "https://archive.org/download/the-cuckoo-bird-1939/The%20Cuckoo%20Bird%20%281939%29.mp4",
+   "origin_hop": {
+    "url": "https://archive.org/download/the-cuckoo-bird-1939/The%20Cuckoo%20Bird%20%281939%29.mp4",
+    "status": 302,
+    "host": "archive.org",
+    "location_host": "dn710200.ca.archive.org",
+    "acao": "*"
+   },
+   "is_ftyp": true,
+   "range": {
+    "status": 206,
+    "final_host": "dn710200.ca.archive.org",
+    "content_type": "video/mp4",
+    "content_range": "bytes 0-65535/29941038",
+    "accept_ranges": null,
+    "acao_final": null,
+    "bytes": 65536,
+    "ttfb_headers_ms": 1451,
+    "first_chunk_full_ms": 1597
+   },
+   "total_bytes_from_content_range": 29941038,
+   "acao_final": null,
+   "acao_origin": "*"
+  },
+  {
+   "identifier": "his_girl_friday",
+   "url": "https://archive.org/download/his_girl_friday/his_girl_friday.mp4",
+   "origin_hop": {
+    "url": "https://archive.org/download/his_girl_friday/his_girl_friday.mp4",
+    "status": 302,
+    "host": "archive.org",
+    "location_host": "dn721306.ca.archive.org",
+    "acao": "*"
+   },
+   "is_ftyp": true,
+   "range": {
+    "status": 206,
+    "final_host": "dn721306.ca.archive.org",
+    "content_type": "video/mp4",
+    "content_range": "bytes 0-65535/575274912",
+    "accept_ranges": null,
+    "acao_final": null,
+    "bytes": 65536,
+    "ttfb_headers_ms": 1101,
+    "first_chunk_full_ms": 1298
+   },
+   "total_bytes_from_content_range": 575274912,
+   "acao_final": null,
+   "acao_origin": "*"
+  },
+  {
+   "identifier": "CarnivalofSouls",
+   "url": "https://archive.org/download/CarnivalofSouls/CarnivalOfSouls.mp4",
+   "origin_hop": {
+    "url": "https://archive.org/download/CarnivalofSouls/CarnivalOfSouls.mp4",
+    "status": 302,
+    "host": "archive.org",
+    "location_host": "dn720004.ca.archive.org",
+    "acao": "*"
+   },
+   "is_ftyp": true,
+   "range": {
+    "status": 206,
+    "final_host": "dn720004.ca.archive.org",
+    "content_type": "video/mp4",
+    "content_range": "bytes 0-65535/518506661",
+    "accept_ranges": null,
+    "acao_final": null,
+    "bytes": 65536,
+    "ttfb_headers_ms": 3218,
+    "first_chunk_full_ms": 3364
+   },
+   "total_bytes_from_content_range": 518506661,
+   "acao_final": null,
+   "acao_origin": "*"
+  },
+  {
+   "identifier": "Detour",
+   "url": "https://archive.org/download/Detour/Detour.mp4",
+   "origin_hop": {
+    "url": "https://archive.org/download/Detour/Detour.mp4",
+    "status": 302,
+    "host": "archive.org",
+    "location_host": "dn710702.ca.archive.org",
+    "acao": "*"
+   },
+   "is_ftyp": true,
+   "range": {
+    "status": 206,
+    "final_host": "dn710702.ca.archive.org",
+    "content_type": "video/mp4",
+    "content_range": "bytes 0-65535/423770341",
+    "accept_ranges": null,
+    "acao_final": null,
+    "bytes": 65536,
+    "ttfb_headers_ms": 1494,
+    "first_chunk_full_ms": 1640
+   },
+   "total_bytes_from_content_range": 423770341,
+   "acao_final": null,
+   "acao_origin": "*"
+  },
+  {
+   "identifier": "The_General_Buster_Keaton",
+   "url": "https://archive.org/download/The_General_Buster_Keaton/The_General.mp4",
+   "origin_hop": {
+    "url": "https://archive.org/download/The_General_Buster_Keaton/The_General.mp4",
+    "status": 302,
+    "host": "archive.org",
+    "location_host": "dn721803.ca.archive.org",
+    "acao": "*"
+   },
+   "is_ftyp": true,
+   "range": {
+    "status": 206,
+    "final_host": "dn721803.ca.archive.org",
+    "content_type": "video/mp4",
+    "content_range": "bytes 0-65535/412400222",
+    "accept_ranges": null,
+    "acao_final": null,
+    "bytes": 65536,
+    "ttfb_headers_ms": 1398,
+    "first_chunk_full_ms": 1544
+   },
+   "total_bytes_from_content_range": 412400222,
+   "acao_final": null,
+   "acao_origin": "*"
+  },
+  {
+   "identifier": "D.o.a.VideoQualityUpgrade",
+   "url": "https://archive.org/download/D.o.a.VideoQualityUpgrade/D.o.a.VideoQualityUpgrade.mp4",
+   "origin_hop": {
+    "url": "https://archive.org/download/D.o.a.VideoQualityUpgrade/D.o.a.VideoQualityUpgrade.mp4",
+    "status": 302,
+    "host": "archive.org",
+    "location_host": "dn600309.us.archive.org",
+    "acao": "*"
+   },
+   "is_ftyp": true,
+   "range": {
+    "status": 206,
+    "final_host": "dn600309.us.archive.org",
+    "content_type": "video/mp4",
+    "content_range": "bytes 0-65535/826667813",
+    "accept_ranges": null,
+    "acao_final": null,
+    "bytes": 65536,
+    "ttfb_headers_ms": 1197,
+    "first_chunk_full_ms": 1376
+   },
+   "total_bytes_from_content_range": 826667813,
+   "acao_final": null,
+   "acao_origin": "*"
+  },
+  {
+   "identifier": "mclintok_widescreen",
+   "url": "https://archive.org/download/mclintok_widescreen/McLintock.mp4",
+   "origin_hop": {
+    "url": "https://archive.org/download/mclintok_widescreen/McLintock.mp4",
+    "status": 302,
+    "host": "archive.org",
+    "location_host": "dn720701.ca.archive.org",
+    "acao": "*"
+   },
+   "is_ftyp": true,
+   "range": {
+    "status": 206,
+    "final_host": "dn720701.ca.archive.org",
+    "content_type": "video/mp4",
+    "content_range": "bytes 0-65535/1553674262",
+    "accept_ranges": null,
+    "acao_final": null,
+    "bytes": 65536,
+    "ttfb_headers_ms": 1507,
+    "first_chunk_full_ms": 1653
+   },
+   "total_bytes_from_content_range": 1553674262,
+   "acao_final": null,
+   "acao_origin": "*"
+  },
+  {
+   "identifier": "TheStranger_0",
+   "url": "https://archive.org/download/TheStranger_0/The_Stranger.mp4",
+   "origin_hop": {
+    "url": "https://archive.org/download/TheStranger_0/The_Stranger.mp4",
+    "status": 302,
+    "host": "archive.org",
+    "location_host": "dn720004.ca.archive.org",
+    "acao": "*"
+   },
+   "is_ftyp": true,
+   "range": {
+    "status": 206,
+    "final_host": "dn720004.ca.archive.org",
+    "content_type": "video/mp4",
+    "content_range": "bytes 0-65535/570456474",
+    "accept_ranges": null,
+    "acao_final": null,
+    "bytes": 65536,
+    "ttfb_headers_ms": 4346,
+    "first_chunk_full_ms": 4492
+   },
+   "total_bytes_from_content_range": 570456474,
+   "acao_final": null,
+   "acao_origin": "*"
+  },
+  {
+   "identifier": "BeatTheDevil1953",
+   "url": "https://archive.org/download/BeatTheDevil1953/BeatTheDevil1954.mp4",
+   "origin_hop": {
+    "url": "https://archive.org/download/BeatTheDevil1953/BeatTheDevil1954.mp4",
+    "status": 302,
+    "host": "archive.org",
+    "location_host": "dn711207.ca.archive.org",
+    "acao": "*"
+   },
+   "is_ftyp": true,
+   "range": {
+    "status": 206,
+    "final_host": "dn711207.ca.archive.org",
+    "content_type": "video/mp4",
+    "content_range": "bytes 0-65535/558240727",
+    "accept_ranges": null,
+    "acao_final": null,
+    "bytes": 65536,
+    "ttfb_headers_ms": 1090,
+    "first_chunk_full_ms": 1376
+   },
+   "total_bytes_from_content_range": 558240727,
+   "acao_final": null,
+   "acao_origin": "*"
+  },
+  {
+   "identifier": "humanbondage",
+   "url": "https://archive.org/download/humanbondage/HUMANBONDAGE.mp4",
+   "origin_hop": {
+    "url": "https://archive.org/download/humanbondage/HUMANBONDAGE.mp4",
+    "status": 302,
+    "host": "archive.org",
+    "location_host": "dn711108.ca.archive.org",
+    "acao": "*"
+   },
+   "is_ftyp": true,
+   "range": {
+    "status": 206,
+    "final_host": "dn711108.ca.archive.org",
+    "content_type": "video/mp4",
+    "content_range": "bytes 0-65535/515574647",
+    "accept_ranges": null,
+    "acao_final": null,
+    "bytes": 65536,
+    "ttfb_headers_ms": 1535,
+    "first_chunk_full_ms": 1679
+   },
+   "total_bytes_from_content_range": 515574647,
+   "acao_final": null,
+   "acao_origin": "*"
+  }
+ ],
+ "posters": [
+  {
+   "url": "https://archive.org/services/img/the-cuckoo-bird-1939",
+   "status": 200,
+   "content_type": "image/jpeg; charset=UTF-8",
+   "bytes": 8775,
+   "acao": null
+  },
+  {
+   "url": "https://archive.org/services/img/DuckandC1951",
+   "status": 200,
+   "content_type": "image/jpeg; charset=UTF-8",
+   "bytes": 4514,
+   "acao": null
+  },
+  {
+   "url": "https://archive.org/services/img/Night_Of_The_Living_Dead_raw_HD_WS",
+   "status": 200,
+   "content_type": "image/jpeg; charset=UTF-8",
+   "bytes": 7221,
+   "acao": null
+  },
+  {
+   "url": "https://archive.org/services/img/his_girl_friday",
+   "status": 200,
+   "content_type": "image/jpeg; charset=UTF-8",
+   "bytes": 12290,
+   "acao": null
+  },
+  {
+   "url": "https://archive.org/services/img/CarnivalofSouls",
+   "status": 200,
+   "content_type": "image/jpeg; charset=UTF-8",
+   "bytes": 4616,
+   "acao": null
+  },
+  {
+   "url": "https://archive.org/services/img/The_General_Buster_Keaton",
+   "status": 200,
+   "content_type": "image/jpeg; charset=UTF-8",
+   "bytes": 9633,
+   "acao": null
+  }
+ ]
+}

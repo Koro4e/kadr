@@ -1,0 +1,14 @@
+{
+ "_fixture": {
+  "source": "https://archive.org/advancedsearch.php?q=<allowlist>&title=(чаплин)",
+  "fetched_at": "2026-12-22T16:49:33Z",
+  "checked": "2026-12-22",
+  "note": "живой ответ advancedsearch.php (search: чаплин) — 0 документов: метаданные IA англоязычны, честно пустой результат",
+  "latency_ms": 584
+ },
+ "response": {
+  "numFound": 0,
+  "start": 0,
+  "docs": []
+ }
+}

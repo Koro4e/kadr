@@ -1,0 +1,9 @@
+{
+  "dir": "/0/items/audio_only",
+  "metadata": { "identifier": "audio_only", "title": "Audio only item" },
+  "files": [
+    { "name": "track.flac", "format": "Flac", "length": "120.5" },
+    { "name": "movie.ogv", "format": "Ogg Video", "height": "480", "width": "640" },
+    { "name": "poster.jpg", "format": "Item Tile" }
+  ]
+}

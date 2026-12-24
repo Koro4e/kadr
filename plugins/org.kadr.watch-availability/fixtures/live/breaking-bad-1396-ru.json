@@ -1,0 +1,26 @@
+{
+  "attribution": "JustWatch",
+  "attribution_text": "Watch provider data provided by JustWatch (via TMDB). Not endorsed or certified by TMDB or JustWatch.",
+  "available": true,
+  "groups": {
+    "ads": [
+      {
+        "display_priority": 19,
+        "link": "https://www.themoviedb.org/tv/1396-breaking-bad/watch?locale=RU",
+        "logo": "https://image.tmdb.org/t/p/w92/7NQwqT6viQ4sfYNsWYDLad8q7yS.png",
+        "name": "TvIgle",
+        "provider_id": 577
+      }
+    ],
+    "buy": [],
+    "flatrate": [],
+    "free": [],
+    "rent": []
+  },
+  "link": "https://www.themoviedb.org/tv/1396-breaking-bad/watch?locale=RU",
+  "provider": "tmdb",
+  "reason": null,
+  "region": "RU",
+  "terms": "https://www.themoviedb.org/documentation/api/terms-of-use",
+  "total": 1
+}

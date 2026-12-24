@@ -1,0 +1,111 @@
+{
+  "attribution": "JustWatch",
+  "attribution_text": "Watch provider data provided by JustWatch (via TMDB). Not endorsed or certified by TMDB or JustWatch.",
+  "available": true,
+  "groups": {
+    "ads": [],
+    "buy": [],
+    "flatrate": [
+      {
+        "display_priority": 73,
+        "link": "https://www.themoviedb.org/movie/603-the-matrix/watch?locale=FR",
+        "logo": "https://image.tmdb.org/t/p/w92/skypuy7SXuugIQeYg0IglmzoKaS.png",
+        "name": "HBO Max",
+        "provider_id": 1899
+      },
+      {
+        "display_priority": 103,
+        "link": "https://www.themoviedb.org/movie/603-the-matrix/watch?locale=FR",
+        "logo": "https://image.tmdb.org/t/p/w92/64fLWeSyZ1KQZhIdvTdy4QHeWty.png",
+        "name": "HBO Max Amazon Channel",
+        "provider_id": 1825
+      }
+    ],
+    "free": [],
+    "rent": [
+      {
+        "display_priority": 7,
+        "link": "https://www.themoviedb.org/movie/603-the-matrix/watch?locale=FR",
+        "logo": "https://image.tmdb.org/t/p/w92/qdEGArH3lKfFnAtYXMkSYk5wxuG.png",
+        "name": "Apple TV Store",
+        "provider_id": 2
+      },
+      {
+        "display_priority": 14,
+        "link": "https://www.themoviedb.org/movie/603-the-matrix/watch?locale=FR",
+        "logo": "https://image.tmdb.org/t/p/w92/73lu1dtE9uJLWK1laXpeaAFh48j.png",
+        "name": "Orange VOD",
+        "provider_id": 61
+      },
+      {
+        "display_priority": 16,
+        "link": "https://www.themoviedb.org/movie/603-the-matrix/watch?locale=FR",
+        "logo": "https://image.tmdb.org/t/p/w92/5Maob4o5w8oZnNeYpCDyVFD3M7X.png",
+        "name": "YouTube",
+        "provider_id": 192
+      },
+      {
+        "display_priority": 18,
+        "link": "https://www.themoviedb.org/movie/603-the-matrix/watch?locale=FR",
+        "logo": "https://image.tmdb.org/t/p/w92/872dfVu1biZISJ8rO143CZZutPR.png",
+        "name": "Rakuten TV",
+        "provider_id": 35
+      },
+      {
+        "display_priority": 19,
+        "link": "https://www.themoviedb.org/movie/603-the-matrix/watch?locale=FR",
+        "logo": "https://image.tmdb.org/t/p/w92/51fX3l4yElitnfui0IkbMUmfmgF.png",
+        "name": "Canal VOD",
+        "provider_id": 58
+      },
+      {
+        "display_priority": 23,
+        "link": "https://www.themoviedb.org/movie/603-the-matrix/watch?locale=FR",
+        "logo": "https://image.tmdb.org/t/p/w92/a9ZXOebUSXGUFxTi3N36sA8wSSh.png",
+        "name": "Sooner",
+        "provider_id": 389
+      },
+      {
+        "display_priority": 37,
+        "link": "https://www.themoviedb.org/movie/603-the-matrix/watch?locale=FR",
+        "logo": "https://image.tmdb.org/t/p/w92/jn6TLbtaTZntTRX9UYucHJvpQx1.png",
+        "name": "Amazon Video",
+        "provider_id": 10
+      },
+      {
+        "display_priority": 54,
+        "link": "https://www.themoviedb.org/movie/603-the-matrix/watch?locale=FR",
+        "logo": "https://image.tmdb.org/t/p/w92/zbXVTncv6m6ojLjPQJeW7u0SYKp.png",
+        "name": "Pathé Home",
+        "provider_id": 2601
+      },
+      {
+        "display_priority": 77,
+        "link": "https://www.themoviedb.org/movie/603-the-matrix/watch?locale=FR",
+        "logo": "https://image.tmdb.org/t/p/w92/uzTONLCUH92RRMSzs206OYtWVml.png",
+        "name": "VIVA by videofutur",
+        "provider_id": 2286
+      },
+      {
+        "display_priority": 79,
+        "link": "https://www.themoviedb.org/movie/603-the-matrix/watch?locale=FR",
+        "logo": "https://image.tmdb.org/t/p/w92/yERf5EH3GjWMB0ZSWPaov1kCKrR.png",
+        "name": "Premiere Max",
+        "provider_id": 2307
+      },
+      {
+        "display_priority": 100,
+        "link": "https://www.themoviedb.org/movie/603-the-matrix/watch?locale=FR",
+        "logo": "https://image.tmdb.org/t/p/w92/z32NGSc2wYxQzcOc24iXK8q35A1.png",
+        "name": "ARTE VOD",
+        "provider_id": 2671
+      }
+    ]
+  },
+  "link": "https://www.themoviedb.org/movie/603-the-matrix/watch?locale=FR",
+  "provider": "tmdb",
+  "reason": null,
+  "region": "FR",
+  "terms": "https://www.themoviedb.org/documentation/api/terms-of-use",
+  "total": 13
+}

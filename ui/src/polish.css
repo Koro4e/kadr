@@ -1,0 +1,243 @@
+/* ==========================================================================
+   KADR · polish.css — «хвосты» P1/P2/P3 дополнительного агента (polish-dev).
+   Подключён в main.tsx ПОСЛЕ всех остальных слоёв, поэтому селекторы скоупятся
+   классами/ид и не полагаются на !important. Здесь только три зоны:
+     1) «Пропустить интро» в OSD плеера (task-16б);
+     2) «Убрать из Продолжить» и «осталось N мин» на карточках в «Моё → Продолжить» (task-16д);
+     3) точечные 320px-хвосты, если базовые слои что-то не закрыли (task-42 — в redesign.css).
+   ========================================================================== */
+
+/* 1) «Пропустить интро» ---------------------------------------------------- */
+/* Отдельная строка над .my-osd-actions внутри .my-osd-bottom (flex-column, gap 10px):
+   не перекрывает центр-кнопки (Play/±10 с) и не сдвигает таймкоды/полосу перемотки. */
+.polish-osd-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  min-height: 0;
+  pointer-events: none;
+}
+.polish-osd-row > * {
+  pointer-events: auto;
+}
+.polish-skip-intro {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 999px;
+  background: rgba(14, 14, 18, 0.72);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  backdrop-filter: blur(14px) saturate(140%);
+  color: #f5f5f7;
+  font-family: var(--my-sans, "Manrope", system-ui, sans-serif);
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.32);
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+.polish-skip-intro kbd {
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: rgba(245, 245, 247, 0.78);
+  padding: 4px 7px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.1);
+}
+.polish-skip-intro:hover {
+  background: rgba(40, 40, 46, 0.86);
+  border-color: rgba(255, 255, 255, 0.46);
+  color: #fff;
+}
+.polish-skip-intro:focus-visible {
+  outline: 2px solid #f5f5f7;
+  outline-offset: 3px;
+  /* Тёмный «ореол» отделяет светлое кольцо фокуса от светлых кадров видео. */
+  box-shadow: 0 0 0 2px rgba(8, 8, 10, 0.9), 0 8px 22px rgba(0, 0, 0, 0.32);
+}
+.polish-skip-notice {
+  font-family: var(--my-sans, "Manrope", system-ui, sans-serif);
+  font-size: 12.5px;
+  font-weight: 550;
+  letter-spacing: 0.02em;
+  color: rgba(245, 245, 247, 0.86);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.7);
+}
+.polish-skip-notice:empty {
+  display: none;
+}
+
+/* 2) «Моё → Продолжить» --------------------------------------------------- */
+/* .continue-item оборачивает .scard (кнопка-карточка), чтобы кнопка «×» была отдельным
+   фокусируемым соседом, а не вложенной кнопкой внутри кнопки. */
+.continue-item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.continue-item > .scard {
+  width: 100%;
+}
+.continue-item > .scard-info {
+  padding-right: 34px; /* место под «×» справа от названия, даже когда он не виден */
+}
+.continue-left {
+  font-family: var(--my-sans, "Manrope", system-ui, sans-serif);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--my-text-3);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.continue-remove {
+  position: absolute;
+  /* task-80: хит-зона 44×44 (WCAG 2.5.8 / палец), а видимый кружок остаётся 36×36, центрированный в ней:
+     top/right уведены на 4px наружу, чтобы центр кружка остался на прежнем месте (8+18 = 4+22). */
+  top: 4px;
+  right: 4px;
+  z-index: 2;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #f5f5f7;
+  font-size: 19px;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 140ms ease, background-color 140ms ease, border-color 140ms ease;
+}
+/* Видимый кружок «×» (36×36): рисуется на самой кнопке через ::before, текст/крестик — в span поверх него. */
+.continue-remove::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 36px;
+  height: 36px;
+  transform: translate(-50%, -50%);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 50%;
+  background: rgba(8, 8, 10, 0.62);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  transition: background-color 140ms ease, border-color 140ms ease;
+  pointer-events: none;
+}
+.continue-remove > span {
+  position: relative;
+  z-index: 1;
+  margin-top: -1px;
+}
+/* Точка наведения — .continue-item целиком: кнопка остаётся видимой, пока на неё переводишь курсор. */
+.continue-item:hover .continue-remove,
+.continue-item:focus-within .continue-remove,
+.continue-remove:focus-visible {
+  opacity: 1;
+}
+.continue-remove:hover::before,
+.continue-remove:focus-visible::before {
+  background: rgba(40, 16, 18, 0.86);
+  border-color: rgba(255, 120, 120, 0.7);
+}
+.continue-remove:hover,
+.continue-remove:focus-visible { color: #fff; }
+.continue-remove:focus-visible {
+  opacity: 1;
+  outline: 2px solid #f5f5f7;
+  outline-offset: 2px;
+  border-radius: 22px;
+}
+/* Сенсорные экраны (нет hover) и reduced-motion: «×» всегда видима и без анимации. */
+@media (hover: none), (prefers-reduced-motion: reduce) {
+  .continue-remove {
+    opacity: 1;
+    transition: none;
+  }
+}
+/* На очень узких экранах (320px) две колонки карточек в «Продолжить» тесные — одна колонка. */
+@media (max-width: 379px) {
+  .mine-view .mine-continue-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  /* хит-зона уже 44×44 на всех ширинах — переопределять нечего */
+}
+html.kadr-reduced-motion .continue-remove,
+html.kadr-reduced-motion .polish-skip-intro {
+  transition: none;
+}
+html.kadr-reduced-motion .continue-remove::before {
+  transition: none;
+}
+
+/* 3) ARIA-слайдеры настроек (скорость/размер/фон): только фокус-видимость ---------- */
+.kadr-choice-row[role="slider"]:focus-visible {
+  outline: 2px solid var(--my-text, #f5f5f7);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* 4) task-74 · полоса прогресса на карточках «Продолжить» ---------------------------
+   Визуал уже был в слоях ниже (index.css/redesign.css/gallery.css): 3px у нижнего края кадра
+   (pcard-progress на постере, scard-track на 16:9-кадре), дорожка rgba(255,255,255,.16),
+   заливка #f5f5f7 — тот же язык, что у .hero-progress-track (2px, #f5f5f7 поверх светлой дорожки).
+   Здесь только нормализация, чтобы Главная (лента .rail-continue) и «Моё → Продолжить»
+   (.mine-continue-grid) показывали полосу ОДИНАКОВО: одинаковая высота 3px, статичное положение
+   у нижнего края (не участвует в hover-трансформациях арта: .scard:hover масштабирует только
+   .scene-img, .pcard:hover — только .art-img), без transition/animation. */
+.pcard .pcard-progress,
+.scard .scard-track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: rgba(8, 8, 10, 0.6);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  pointer-events: none;
+  transition: none;
+  animation: none;
+}
+.pcard .pcard-progress > i,
+.scard .scard-track > i {
+  display: block;
+  height: 100%;
+  border-radius: 0 3px 3px 0;
+  background: #f5f5f7;
+  transition: none;
+  animation: none;
+}
+/* «Моё → Продолжить»: карточки в гриде (.continue-item > .scard), кадр 16:9 — та же дорожка,
+   что у .scard-track в ленте Главной; у карточек без прогресса (progressPct 0/null) узла нет. */
+.mine-continue-grid .continue-item .scard .scard-track {
+  background: rgba(8, 8, 10, 0.6);
+}
+/* Полоса — чисто информационная, не кликабельная и не фокусируемая (pointer-events:none),
+   чтобы клик по нижнему краю кадра по-прежнему открывал/продолжал тайтл. */
+.pcard .pcard-progress[role="progressbar"],
+.scard .scard-track[role="progressbar"] {
+  pointer-events: none;
+  user-select: none;
+}

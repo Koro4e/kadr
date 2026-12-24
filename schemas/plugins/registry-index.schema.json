@@ -1,0 +1,207 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kadr.local/schemas/plugins/registry-index.schema.json",
+  "title": "KADR signed registry index (v1 index format for plugin manifests v3)",
+  "description": "Официальный (verified) индекс реестра KADR. Подписывается Ed25519 ключом реестра (key_id) по канонической форме документа БЕЗ поля signature (см. docs/adr/0002-plugin-provenance-trust.md §5). Community-плагины в этот индекс не попадают: они устанавливаются локально/по URL и всегда маркируются «Сообщество — не проверено KADR». Structural validation only: срок действия, подпись, pinned_version и сверка digest'ов выполняются verify_index.py / хостом.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "sequence",
+    "generated_at",
+    "valid_until",
+    "plugins",
+    "signature"
+  ],
+  "properties": {
+    "$schema": { "type": "string", "format": "uri-reference" },
+    "schema_version": { "const": 1 },
+    "sequence": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Монотонный номер выпуска индекса; хост отклоняет индекс с sequence меньше уже виденного (anti-rollback)."
+    },
+    "generated_at": { "$ref": "#/$defs/instant" },
+    "valid_until": {
+      "$ref": "#/$defs/instant",
+      "description": "Срок действия подписи (UTC). Индекс с now > valid_until отвергается. Хост требует valid_until - generated_at <= 31 дня."
+    },
+    "revocations": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["url", "sha256"],
+      "properties": {
+        "url": { "$ref": "#/$defs/httpsUrl" },
+        "sha256": { "$ref": "#/$defs/sha256" },
+        "sequence": { "type": "integer", "minimum": 1 }
+      },
+      "description": "Где взять подписанный документ отзывов (revocation.schema.json). Хост не может использовать индекс, если не может проверить актуальный список отзывов (кроме оффлайн-кэша последнего проверенного)."
+    },
+    "takedown_url": { "$ref": "#/$defs/httpsUrl" },
+    "plugins": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/registryPlugin" }
+    },
+    "signature": { "$ref": "#/$defs/signature" }
+  },
+  "$defs": {
+    "instant": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,6})?Z$"
+    },
+    "httpsUrl": {
+      "type": "string",
+      "format": "uri",
+      "pattern": "^https://[^\\s@/]+(/[^\\s]*)?$",
+      "maxLength": 2048
+    },
+    "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "semver": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-[0-9A-Za-z-]+(\\.[0-9A-Za-z-]+)*)?(\\+[0-9A-Za-z-]+(\\.[0-9A-Za-z-]+)*)?$"
+    },
+    "apiVersion": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+    },
+    "signature": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["algo", "key_id", "value"],
+      "properties": {
+        "algo": { "const": "ed25519" },
+        "key_id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._-]{2,63}$" },
+        "value": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9+/]{86}==$",
+          "description": "Ed25519-подпись (64 байта) в стандартном base64 с паддингом ==. Подписывается домен-тег 'KADR-REGISTRY-INDEX-V1\\n' + канонический JSON документа без signature."
+        }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source_kind",
+        "rights_basis",
+        "terms_url",
+        "region_allowlist",
+        "reviewed_at",
+        "reviewed_by",
+        "takedown_url"
+      ],
+      "properties": {
+        "source_kind": {
+          "enum": ["public_domain", "official_embed", "official_api", "own_server", "availability_only"]
+        },
+        "rights_basis": { "type": "string", "minLength": 12, "maxLength": 2000 },
+        "terms_url": { "$ref": "#/$defs/httpsUrl" },
+        "region_allowlist": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^[A-Z]{2}$" }
+        },
+        "reviewed_at": { "$ref": "#/$defs/instant" },
+        "reviewed_by": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "takedown_url": { "$ref": "#/$defs/httpsUrl" },
+        "verified_hosts": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^(\\*\\.)?[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$"
+          },
+          "description": "Для official_api: хосты, которые ревьюер лично проверил и закрепил за плагином. Хосты из permissions.network.hosts манифеста обязаны быть подмножеством этого списка (точное совпадение или покрытие wildcard'ом из списка)."
+        },
+        "comments": { "type": "string", "maxLength": 4000 }
+      }
+    },
+    "registryVersion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "api_version",
+        "kinds",
+        "published_at",
+        "download_url",
+        "sha256",
+        "manifest_sha256",
+        "api_compatible",
+        "size_bytes",
+        "changelog"
+      ],
+      "properties": {
+        "version": { "$ref": "#/$defs/semver" },
+        "api_version": { "$ref": "#/$defs/apiVersion" },
+        "kinds": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": ["source-provider", "availability", "embed", "metadata", "subtitles", "filter", "integration", "ui-extension"]
+          }
+        },
+        "published_at": { "$ref": "#/$defs/instant" },
+        "download_url": { "$ref": "#/$defs/httpsUrl" },
+        "sha256": {
+          "$ref": "#/$defs/sha256",
+          "description": "SHA-256 zip-архива пакета (id@version)."
+        },
+        "manifest_sha256": {
+          "$ref": "#/$defs/sha256",
+          "description": "SHA-256 байтов kadr.plugin.json внутри пакета. Связывает подписанную запись индекса с провенанс-полями манифеста: хост обязан сверить оба digest'а до присвоения статуса verified."
+        },
+        "size_bytes": { "type": "integer", "minimum": 1, "maximum": 16777216 },
+        "changelog": { "type": "string", "minLength": 1, "maxLength": 4000 },
+        "changelog_url": { "$ref": "#/$defs/httpsUrl" },
+        "api_compatible": {
+          "type": "boolean",
+          "description": "Вычисляется издателем: requirements(api_version) совместим с минимальной поддерживаемой версией хоста. Хост всё равно перепроверяет MAJOR/MINOR локально."
+        },
+        "yanked": {
+          "type": "boolean",
+          "default": false,
+          "description": "Отозвана из новых установок/автообновлений, но не является revocation: уже установленная версия остаётся, пока нет записи в revocation-документе."
+        }
+      }
+    },
+    "registryPlugin": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "trust",
+        "pinned_version",
+        "provenance",
+        "versions"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]*(\\.[a-z0-9][a-z0-9_-]*){2,5}$"
+        },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "summary": { "type": "string", "maxLength": 500 },
+        "homepage": { "$ref": "#/$defs/httpsUrl" },
+        "license": { "type": "string", "maxLength": 200 },
+        "trust": {
+          "const": "verified",
+          "description": "В подписанном индексе могут быть только verified-записи."
+        },
+        "pinned_version": {
+          "$ref": "#/$defs/semver",
+          "description": "Версия, устанавливаемая по умолчанию. Должна присутствовать в versions и не быть yanked/revoked. Автообновление по умолчанию ВЫКЛЮЧЕНО: пользователь явно включает его для плагина; даже тогда оно идёт только на эту pinned_version (и только если сменилась на более новую совместимую без расширения прав) — см. ADR §6."
+        },
+        "provenance": { "$ref": "#/$defs/provenance" },
+        "versions": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/registryVersion" }
+        }
+      }
+    }
+  }
+}
