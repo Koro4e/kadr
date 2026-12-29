@@ -1,0 +1,1923 @@
+/* ==========================================================================
+   KADR v10 · «Тихий зал» — плеер: спокойный минимальный OSD
+   Импортируется после kadr-v9-player-redesign.css (App.tsx).
+   Правило: одно действие = одна кнопка-глиф; подписи только в тултипах/aria.
+   В кадре: верх — назад + название; центр — только на паузе; низ — одна
+   низкая стеклянная панель: таймлайн и строка [звук] … [CC · Параметры · PiP · ⛶].
+   «Для гиков» (A–B, закладки, статистика) живут в шите «Параметры».
+   ========================================================================== */
+
+/* 0. Токены «Тихого зала» + сцена --------------------------------------- */
+html.v9:not(#kadr-p10) body .player {
+  --k-osd-bg-deep: #000 !important;
+  --k-osd-glass: rgba(9, 11, 15, 0.72) !important;
+  --k-osd-glass-strong: rgba(8, 10, 14, 0.92) !important;
+  --k-osd-hair: rgba(255, 255, 255, 0.09) !important;
+  --k-osd-hair-strong: rgba(255, 255, 255, 0.16) !important;
+  --k-osd-ink: #f3efe6 !important;
+  --k-osd-ink-soft: #f6f2ea !important;
+  --k-osd-ink-2: rgba(243, 239, 230, 0.62) !important;
+  --k-osd-ink-3: rgba(243, 239, 230, 0.4) !important;
+  --k-osd-tungsten: #f4a45c !important;
+  --k-osd-tungsten-hi: #ffca9c !important;
+  --k-osd-tungsten-soft: rgba(244, 164, 92, 0.14) !important;
+  --k-osd-ease: cubic-bezier(0.2, 0, 0, 1) !important;
+  --k-osd-edge: clamp(14px, 2.4vw, 40px) !important;
+}
+html.v9:not(#kadr-p10) body .player .player-chrome.my-osd {
+  background: transparent !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  filter: none !important;
+}
+
+/* 1. Верх: назад + название, тихая метка потока без капсулы --------------- */
+html.v9:not(#kadr-p10) body .player .player-top.my-osd-top {
+  align-items: center !important;
+  gap: 12px !important;
+  padding: calc(16px + env(safe-area-inset-top, 0px)) calc(var(--k-osd-edge) + env(safe-area-inset-right, 0px)) 72px
+    calc(var(--k-osd-edge) + env(safe-area-inset-left, 0px)) !important;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.66) 0%, rgba(0, 0, 0, 0.24) 48%, rgba(0, 0, 0, 0) 100%) !important;
+}
+html.v9:not(#kadr-p10) body .player .player-top .player-back {
+  flex: none !important;
+  width: 38px !important;
+  height: 38px !important;
+  min-width: 38px !important;
+  min-height: 38px !important;
+  padding: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  border-radius: 50% !important;
+  background: rgba(8, 10, 14, 0.46) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(1.2) !important;
+  backdrop-filter: blur(14px) saturate(1.2) !important;
+  color: rgba(246, 242, 234, 0.9) !important;
+  box-shadow: 0 8px 22px -14px rgba(0, 0, 0, 0.8) !important;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.16s ease !important;
+}
+html.v9:not(#kadr-p10) body .player .player-top .player-back svg {
+  width: 18px !important;
+  height: 18px !important;
+  stroke-width: 1.9 !important;
+  color: inherit !important;
+}
+html.v9:not(#kadr-p10) body .player .player-top .player-back:hover {
+  background: rgba(244, 164, 92, 0.16) !important;
+  border-color: rgba(244, 164, 92, 0.45) !important;
+  color: #ffe0c3 !important;
+}
+html.v9:not(#kadr-p10) body .player .player-top .player-back:active {
+  transform: scale(0.96) !important;
+}
+html.v9:not(#kadr-p10) body .player .player-top .player-title-top {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 3px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  font-family: var(--k-osd-sans) !important;
+  font-size: clamp(17px, 0.5vw + 13px, 21px) !important;
+  font-weight: 650 !important;
+  line-height: 1.15 !important;
+  letter-spacing: -0.016em !important;
+  color: #f6f2ea !important;
+  text-shadow: 0 1px 16px rgba(0, 0, 0, 0.55) !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+html.v9:not(#kadr-p10) body .player .player-top .my-osd-name {
+  display: block !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+html.v9:not(#kadr-p10) body .player .player-top .my-osd-sub {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 7px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  font-family: var(--k-osd-sans) !important;
+  font-size: 9.5px !important;
+  font-weight: 600 !important;
+  line-height: 1.3 !important;
+  letter-spacing: 0.15em !important;
+  text-transform: uppercase !important;
+  color: rgba(243, 239, 230, 0.5) !important;
+  text-shadow: none !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+html.v9:not(#kadr-p10) body .player .player-top .my-osd-sub::before {
+  content: "" !important;
+  flex: none !important;
+  width: 12px !important;
+  height: 1px !important;
+  background: rgba(243, 239, 230, 0.32) !important;
+}
+/* Бейдж источника убран: в тихом зале нет служебной строки в шапке. */
+html.v9:not(#kadr-p10) body .player .player-top .player-badge {
+  display: none !important;
+}
+
+/* 2. Центр: только на паузе (или при фокусе с пульта/клавиатуры) ---------- */
+html.v9:not(#kadr-p10) body .player .player-center {
+  gap: clamp(12px, 1.6vw, 20px) !important;
+  transition: opacity 0.18s ease !important;
+}
+/* Пока идёт воспроизведение — центр молчит: в кадре только фильм. */
+html.v9:not(#kadr-p10) body .player:has(.player-center .player-pause-icon) .player-center {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+html.v9:not(#kadr-p10) body .player:has(.player-center .player-pause-icon) .player-center:not(:focus-within) > button {
+  pointer-events: none !important;
+}
+html.v9:not(#kadr-p10) body .player:has(.player-center .player-pause-icon) .player-center:focus-within {
+  opacity: 1 !important;
+  pointer-events: auto !important;
+}
+html.v9:not(#kadr-p10) body .player .player-center .player-play {
+  width: 76px !important;
+  height: 76px !important;
+  min-width: 76px !important;
+  min-height: 76px !important;
+  padding: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border: 1px solid rgba(255, 255, 255, 0.2) !important;
+  border-radius: 50% !important;
+  background: rgba(9, 11, 15, 0.46) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(1.3) !important;
+  backdrop-filter: blur(18px) saturate(1.3) !important;
+  color: #f6f2ea !important;
+  box-shadow: 0 16px 40px -18px rgba(0, 0, 0, 0.82), inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
+  transform: none !important;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.16s ease,
+    box-shadow 0.16s ease !important;
+}
+html.v9:not(#kadr-p10) body .player .player-center .player-play svg {
+  width: 28px !important;
+  height: 28px !important;
+  color: inherit !important;
+}
+html.v9:not(#kadr-p10) body .player .player-center .player-play svg.player-pause-icon {
+  width: 26px !important;
+  height: 26px !important;
+}
+html.v9:not(#kadr-p10) body .player .player-center .player-play:hover {
+  background: rgba(244, 164, 92, 0.18) !important;
+  border-color: rgba(244, 164, 92, 0.6) !important;
+  color: #ffe0c3 !important;
+  transform: scale(1.04) !important;
+}
+html.v9:not(#kadr-p10) body .player .player-center .player-play:active {
+  transform: scale(0.97) !important;
+}
+/* Пауза: один светлый диск — единственное яркое пятно на кадре. */
+html.v9:not(#kadr-p10) body .player .player-center .player-play:has(> svg:not(.player-pause-icon)) {
+  background: #f3efe6 !important;
+  border-color: rgba(255, 255, 255, 0.55) !important;
+  color: #111318 !important;
+  box-shadow: 0 18px 44px -18px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255, 255, 255, 0.08) !important;
+}
+html.v9:not(#kadr-p10) body .player .player-center .player-play:has(> svg:not(.player-pause-icon)):hover {
+  background: #ffffff !important;
+  border-color: #ffffff !important;
+  color: #0c0e12 !important;
+}
+html.v9:not(#kadr-p10) body .player .player-center .player-skip {
+  position: relative !important;
+  width: 48px !important;
+  height: 48px !important;
+  min-width: 48px !important;
+  min-height: 48px !important;
+  padding: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  border-radius: 50% !important;
+  background: rgba(9, 11, 15, 0.4) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(1.2) !important;
+  backdrop-filter: blur(14px) saturate(1.2) !important;
+  color: rgba(246, 242, 234, 0.86) !important;
+  box-shadow: 0 10px 26px -16px rgba(0, 0, 0, 0.8) !important;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.16s ease !important;
+}
+html.v9:not(#kadr-p10) body .player .player-center .player-skip svg {
+  width: 23px !important;
+  height: 23px !important;
+  color: inherit !important;
+}
+html.v9:not(#kadr-p10) body .player .player-center .player-skip span {
+  position: absolute !important;
+  inset: 0 !important;
+  width: auto !important;
+  height: auto !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  margin: 0 !important;
+  padding: 1px 0 0 !important;
+  transform: none !important;
+  font-family: var(--k-osd-mono) !important;
+  font-size: 8px !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
+  letter-spacing: -0.03em !important;
+  color: inherit !important;
+}
+html.v9:not(#kadr-p10) body .player .player-center .player-skip:hover {
+  background: rgba(244, 164, 92, 0.16) !important;
+  border-color: rgba(244, 164, 92, 0.5) !important;
+  color: #ffe0c3 !important;
+}
+html.v9:not(#kadr-p10) body .player .player-center .player-skip:active {
+  transform: scale(0.95) !important;
+}
+
+/* 3. Нижняя панель: низкая, тихая, одна ---------------------------------- */
+html.v9:not(#kadr-p10) body .player .player-bottom.my-osd-bottom {
+  left: calc(var(--k-osd-edge) + env(safe-area-inset-left, 0px)) !important;
+  right: calc(var(--k-osd-edge) + env(safe-area-inset-right, 0px)) !important;
+  bottom: calc(18px + env(safe-area-inset-bottom, 0px)) !important;
+  padding: 10px 14px 8px !important;
+  gap: 2px !important;
+  border: 1px solid rgba(255, 255, 255, 0.085) !important;
+  border-radius: 22px !important;
+  background: linear-gradient(180deg, rgba(18, 21, 27, 0.72) 0%, rgba(8, 10, 14, 0.84) 100%) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(1.3) !important;
+  backdrop-filter: blur(24px) saturate(1.3) !important;
+  box-shadow: 0 24px 56px -26px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.055) !important;
+}
+
+/* 3a. Таймлайн ----------------------------------------------------------- */
+html.v9:not(#kadr-p10) body .player .player-bottom .player-seek {
+  height: 30px !important;
+  min-height: 30px !important;
+  margin: 0 0 2px !important;
+  gap: 12px !important;
+}
+html.v9:not(#kadr-p10) body .player .player-seek > .my-seek-time {
+  min-width: 50px !important;
+  height: 18px !important;
+  max-height: 18px !important;
+  font-family: var(--k-osd-mono) !important;
+  font-size: 11.5px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0.01em !important;
+  color: rgba(243, 239, 230, 0.48) !important;
+}
+html.v9:not(#kadr-p10) body .player .player-seek > .my-seek-time:first-of-type {
+  color: #f6f2ea !important;
+}
+html.v9:not(#kadr-p10) body .player .player-seek .seek-track {
+  height: 30px !important;
+  min-height: 30px !important;
+}
+html.v9:not(#kadr-p10) body .player .player-seek .seek-rail {
+  height: 4px !important;
+  margin-top: -2px !important;
+}
+html.v9:not(#kadr-p10) body .player .player-seek .seek-track:hover .seek-rail,
+html.v9:not(#kadr-p10) body .player .player-seek .seek-track:focus-visible .seek-rail,
+html.v9:not(#kadr-p10) body .player .player-seek .seek-track:active .seek-rail {
+  height: 6px !important;
+  margin-top: -3px !important;
+}
+html.v9:not(#kadr-p10) body .player .player-seek .seek-rail .seek-fill {
+  background-color: #f4a45c !important;
+  background-image: linear-gradient(90deg, #e1934b 0%, #ffbe85 100%) !important;
+  box-shadow: 0 0 12px rgba(244, 164, 92, 0.3) !important;
+}
+html.v9:not(#kadr-p10) body .player .player-seek .seek-track .pe-buffer-layer {
+  top: 50% !important;
+  height: 4px !important;
+  margin-top: -2px !important;
+  background: rgba(243, 239, 230, 0.08) !important;
+  box-shadow: none !important;
+}
+html.v9:not(#kadr-p10) body .player .player-seek .seek-track .pe-buffer-layer .pe-buffer-seg {
+  background: rgba(243, 239, 230, 0.16) !important;
+}
+html.v9:not(#kadr-p10) body .player .player-seek .seek-rail .pe-chapter-mark {
+  height: 8px !important;
+  margin-top: -4px !important;
+  background: rgba(8, 9, 11, 0.68) !important;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14) !important;
+}
+html.v9:not(#kadr-p10) body .player .player-seek .seek-rail .my-seek-knob {
+  top: 50% !important;
+  width: 12px !important;
+  height: 12px !important;
+  margin: 0 0 0 -6px !important;
+  border: 0 !important;
+  background: #f7f3eb !important;
+  box-shadow: 0 0 0 3px rgba(244, 164, 92, 0.22), 0 2px 8px rgba(0, 0, 0, 0.55) !important;
+  transform: translateY(-50%) !important;
+}
+html.v9:not(#kadr-p10) body .player .player-seek .seek-track:hover .seek-rail .my-seek-knob,
+html.v9:not(#kadr-p10) body .player .player-seek .seek-track:focus-visible .seek-rail .my-seek-knob,
+html.v9:not(#kadr-p10) body .player .player-seek .seek-track:active .seek-rail .my-seek-knob {
+  width: 14px !important;
+  height: 14px !important;
+  margin: 0 0 0 -7px !important;
+  background: #ffffff !important;
+  box-shadow: 0 0 0 4px rgba(244, 164, 92, 0.26), 0 2px 10px rgba(0, 0, 0, 0.55) !important;
+  transform: translateY(-50%) scale(1.06) !important;
+}
+html.v9:not(#kadr-p10) body .player .pe-chapter-strip {
+  display: none !important;
+}
+
+/* 3b. Превью перемотки: карточка с кадром или компактная пилюля времени --- */
+html.v9:not(#kadr-p10) body .player .player-seek > .pe-seek-preview {
+  position: absolute !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: calc(100% + 12px) !important;
+  top: auto !important;
+  height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  pointer-events: none !important;
+  z-index: 20 !important;
+}
+html.v9:not(#kadr-p10) body .player .pe-seek-preview .pe-preview-anchor {
+  position: absolute !important;
+  bottom: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 0 !important;
+  box-sizing: border-box !important;
+  width: 196px !important;
+  min-width: 0 !important;
+  height: auto !important;
+  margin: 0 !important;
+  padding: 5px !important;
+  border: 1px solid rgba(255, 255, 255, 0.11) !important;
+  border-radius: 16px !important;
+  background: rgba(9, 11, 15, 0.88) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(1.25) !important;
+  backdrop-filter: blur(20px) saturate(1.25) !important;
+  box-shadow: 0 24px 54px -22px rgba(0, 0, 0, 0.9) !important;
+  transform: translateX(-50%) !important;
+  animation: none !important;
+}
+html.v9:not(#kadr-p10) body .player .pe-seek-preview .pe-preview-tile {
+  display: block !important;
+  width: 100% !important;
+  height: 100px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 11px !important;
+  background-color: #0b0d11 !important;
+  background-repeat: no-repeat !important;
+  box-shadow: none !important;
+}
+html.v9:not(#kadr-p10) body .player .pe-seek-preview .pe-preview-meta {
+  position: static !important;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: baseline !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  height: auto !important;
+  margin: 0 !important;
+  padding: 7px 4px 2px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  text-shadow: none !important;
+}
+html.v9:not(#kadr-p10) body .player .pe-seek-preview .pe-preview-meta b {
+  flex: none !important;
+  font-family: var(--k-osd-mono) !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  line-height: 1.1 !important;
+  letter-spacing: 0.01em !important;
+  color: #f6f2ea !important;
+}
+html.v9:not(#kadr-p10) body .player .pe-seek-preview .pe-preview-meta i {
+  font-style: normal !important;
+  font-family: var(--k-osd-sans) !important;
+  font-size: 10.5px !important;
+  font-weight: 500 !important;
+  line-height: 1.2 !important;
+  color: rgba(243, 239, 230, 0.5) !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  max-width: 92px !important;
+  text-align: right !important;
+}
+/* Кадров ещё нет — вместо пустой чёрной коробки одна пилюля со временем. */
+html.v9:not(#kadr-p10) body .player .pe-seek-preview:not(.has-sprite) .pe-preview-tile {
+  display: none !important;
+}
+html.v9:not(#kadr-p10) body .player .pe-seek-preview:not(.has-sprite) .pe-preview-anchor {
+  flex-direction: row !important;
+  align-items: center !important;
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: min(260px, 72vw) !important;
+  padding: 7px 12px !important;
+  border-radius: 999px !important;
+  background: rgba(9, 11, 15, 0.82) !important;
+}
+html.v9:not(#kadr-p10) body .player .pe-seek-preview:not(.has-sprite) .pe-preview-meta {
+  padding: 0 !important;
+  justify-content: flex-start !important;
+  align-items: center !important;
+  gap: 8px !important;
+  width: auto !important;
+}
+html.v9:not(#kadr-p10) body .player .pe-seek-preview:not(.has-sprite) .pe-preview-meta b {
+  font-size: 11.5px !important;
+}
+html.v9:not(#kadr-p10) body .player .pe-seek-preview:not(.has-sprite) .pe-preview-meta i {
+  max-width: 170px !important;
+  text-align: left !important;
+  font-size: 11px !important;
+}
+
+/* 3c. Строка действий: громкость слева, четыре тихие иконки справа ------- */
+html.v9:not(#kadr-p10) body .player .player-actions.my-osd-actions {
+  position: static !important;
+  min-height: 36px !important;
+  height: 36px !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+}
+html.v9:not(#kadr-p10) body .player .player-actions .player-actions-left {
+  flex: none !important;
+  display: flex !important;
+  align-items: center !important;
+}
+html.v9:not(#kadr-p10) body .player .player-actions .volume-wrap {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 0 !important;
+  height: 36px !important;
+  margin: 0 0 0 -7px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html.v9:not(#kadr-p10) body .player .player-actions .volume-wrap > .transport-btn {
+  flex: none !important;
+  width: 34px !important;
+  height: 34px !important;
+  min-width: 34px !important;
+  min-height: 34px !important;
+  padding: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  background: transparent !important;
+  color: rgba(243, 239, 230, 0.66) !important;
+  box-shadow: none !important;
+  cursor: pointer !important;
+  transition: background-color 0.16s ease, color 0.16s ease !important;
+}
+html.v9:not(#kadr-p10) body .player .player-actions .volume-wrap > .transport-btn:hover {
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: #f6f2ea !important;
+}
+html.v9:not(#kadr-p10) body .player .player-actions .volume-wrap > .transport-btn svg {
+  width: 17px !important;
+  height: 17px !important;
+  stroke-width: 1.8 !important;
+  color: inherit !important;
+}
+html.v9:not(#kadr-p10) body .player .player-actions .volume-bar {
+  flex: none !important;
+  width: 92px !important;
+  height: 34px !important;
+  min-height: 0 !important;
+  max-height: 34px !important;
+}
+html.v9:not(#kadr-p10) body .player .player-actions .volume-bar::before {
+  left: 8px !important;
+  right: 8px !important;
+  height: 3px !important;
+  margin-top: -1.5px !important;
+  background: rgba(243, 239, 230, 0.18) !important;
+  box-shadow: none !important;
+}
+html.v9:not(#kadr-p10) body .player .player-actions .volume-bar > i {
+  left: 8px !important;
+  width: calc(100% - 16px) !important;
+  height: 3px !important;
+  margin-top: -1.5px !important;
+  background-color: #f4a45c !important;
+  background-image: linear-gradient(90deg, #e1934b 0%, #ffbe85 100%) !important;
+  box-shadow: none !important;
+}
+html.v9:not(#kadr-p10) body .player .player-actions .volume-bar:hover::before,
+html.v9:not(#kadr-p10) body .player .player-actions .volume-bar.is-dragging::before,
+html.v9:not(#kadr-p10) body .player .player-actions .volume-bar:focus-visible::before {
+  height: 4px !important;
+  margin-top: -2px !important;
+  background: rgba(243, 239, 230, 0.24) !important;
+}
+html.v9:not(#kadr-p10) body .player .player-actions .volume-bar:hover > i,
+html.v9:not(#kadr-p10) body .player .player-actions .volume-bar.is-dragging > i,
+html.v9:not(#kadr-p10) body .player .player-actions .volume-bar:focus-visible > i {
+  height: 4px !important;
+  margin-top: -2px !important;
+}
+html.v9:not(#kadr-p10) body .player .player-actions .volume-bar .my-vol-knob {
+  width: 11px !important;
+  height: 11px !important;
+  margin: -5.5px 0 0 -5.5px !important;
+  border: 0 !important;
+  background: #f7f3eb !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55) !important;
+}
+html.v9:not(#kadr-p10) body .player .player-actions .volume-bar:hover .my-vol-knob,
+html.v9:not(#kadr-p10) body .player .player-actions .volume-bar.is-dragging .my-vol-knob,
+html.v9:not(#kadr-p10) body .player .player-actions .volume-bar:focus-visible .my-vol-knob {
+  width: 13px !important;
+  height: 13px !important;
+  margin: -6.5px 0 0 -6.5px !important;
+  background: #ffffff !important;
+  box-shadow: 0 0 0 3px rgba(244, 164, 92, 0.24), 0 2px 8px rgba(0, 0, 0, 0.55) !important;
+}
+
+html.v9:not(#kadr-p10) body .player .player-actions .player-actions-right {
+  display: flex !important;
+  align-items: center !important;
+  gap: 2px !important;
+  margin-left: auto !important;
+  margin-right: -5px !important;
+}
+html.v9:not(#kadr-p10) body .player .player-actions-right .player-label-btn,
+html.v9:not(#kadr-p10) body .player .player-actions-right .pe-osd-btn {
+  width: 36px !important;
+  height: 36px !important;
+  min-width: 36px !important;
+  min-height: 36px !important;
+  padding: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border: 1px solid transparent !important;
+  border-radius: 50% !important;
+  background: transparent !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  color: rgba(243, 239, 230, 0.68) !important;
+  box-shadow: none !important;
+  font-size: 0 !important;
+  cursor: pointer !important;
+  transition: background-color 0.16s ease, color 0.16s ease, transform 0.12s ease !important;
+}
+/* Подписи остаются в DOM для скринридеров, визуально — чистый глиф. */
+html.v9:not(#kadr-p10) body .player .player-actions-right .player-label-btn > span {
+  display: none !important;
+}
+html.v9:not(#kadr-p10) body .player .player-actions-right .player-label-btn svg,
+html.v9:not(#kadr-p10) body .player .player-actions-right .pe-osd-btn svg {
+  width: 19px !important;
+  height: 19px !important;
+  stroke-width: 1.8 !important;
+  color: inherit !important;
+}
+html.v9:not(#kadr-p10) body .player .player-actions-right .player-label-btn:hover,
+html.v9:not(#kadr-p10) body .player .player-actions-right .pe-osd-btn:hover {
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: #f6f2ea !important;
+}
+html.v9:not(#kadr-p10) body .player .player-actions-right .player-label-btn:active,
+html.v9:not(#kadr-p10) body .player .player-actions-right .pe-osd-btn:active {
+  transform: scale(0.94) !important;
+}
+html.v9:not(#kadr-p10) body .player .player-actions-right .player-label-btn.is-active,
+html.v9:not(#kadr-p10) body .player .player-actions-right .player-label-btn.is-open,
+html.v9:not(#kadr-p10) body .player .player-actions-right .pe-osd-btn.is-active {
+  background: rgba(244, 164, 92, 0.14) !important;
+  border-color: rgba(244, 164, 92, 0.3) !important;
+  color: #ffca9c !important;
+}
+html.v9:not(#kadr-p10) body .player .player-actions-right .pe-osd-btn[hidden] {
+  display: none !important;
+}
+html.v9:not(#kadr-p10) body .player .player-actions-right .kadr-subs-offset-chip {
+  height: 22px !important;
+  padding: 0 7px !important;
+  margin-right: 2px !important;
+  border-radius: 999px !important;
+  background: rgba(244, 164, 92, 0.14) !important;
+  color: #ffca9c !important;
+  font-family: var(--k-osd-mono) !important;
+  font-size: 9.5px !important;
+}
+
+/* 4. «Пропустить интро»: тихая пилюля над правым краем панели ------------ */
+html.v9:not(#kadr-p10) body .player .player-bottom .pe-skip-row {
+  position: absolute !important;
+  left: auto !important;
+  right: 0 !important;
+  bottom: calc(100% + 10px) !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  height: 38px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  z-index: 4 !important;
+  pointer-events: none !important;
+}
+html.v9:not(#kadr-p10) body .player .player-bottom .pe-skip-row > * {
+  pointer-events: auto !important;
+}
+html.v9:not(#kadr-p10) body .player .polish-skip-intro {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 9px !important;
+  box-sizing: border-box !important;
+  height: 38px !important;
+  min-height: 38px !important;
+  max-height: 38px !important;
+  margin: 0 !important;
+  padding: 0 14px 0 16px !important;
+  border: 1px solid rgba(255, 255, 255, 0.13) !important;
+  border-radius: 999px !important;
+  background: rgba(9, 11, 15, 0.78) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(1.25) !important;
+  backdrop-filter: blur(20px) saturate(1.25) !important;
+  color: #f6f2ea !important;
+  font-family: var(--k-osd-sans) !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
+  box-shadow: 0 16px 36px -18px rgba(0, 0, 0, 0.8) !important;
+  cursor: pointer !important;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease !important;
+}
+html.v9:not(#kadr-p10) body .player .polish-skip-intro kbd {
+  display: inline-flex !important;
+  align-items: center !important;
+  height: 20px !important;
+  padding: 0 6px !important;
+  border: 0 !important;
+  border-radius: 6px !important;
+  background: rgba(255, 255, 255, 0.09) !important;
+  font-family: var(--k-osd-mono) !important;
+  font-size: 10px !important;
+  font-weight: 500 !important;
+  color: rgba(243, 239, 230, 0.62) !important;
+}
+html.v9:not(#kadr-p10) body .player .polish-skip-intro:hover {
+  background: rgba(244, 164, 92, 0.14) !important;
+  border-color: rgba(244, 164, 92, 0.5) !important;
+  color: #ffe0c2 !important;
+}
+html.v9:not(#kadr-p10) body .player .polish-skip-notice {
+  display: inline-flex !important;
+  align-items: center !important;
+  height: 30px !important;
+  padding: 0 12px !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  border-radius: 999px !important;
+  background: rgba(9, 11, 15, 0.8) !important;
+  -webkit-backdrop-filter: blur(16px) !important;
+  backdrop-filter: blur(16px) !important;
+  font-family: var(--k-osd-sans) !important;
+  font-size: 11.5px !important;
+  color: rgba(243, 239, 230, 0.72) !important;
+  white-space: nowrap !important;
+}
+html.v9:not(#kadr-p10) body .player .polish-skip-notice:empty {
+  display: none !important;
+}
+
+/* 5. Загрузка, ошибка, HUD, постоянный чип A–B --------------------------- */
+html.v9:not(#kadr-p10) body .player .player-loading {
+  position: absolute !important;
+  left: 50% !important;
+  top: 50% !important;
+  transform: translate(-50%, -50%) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 11px !important;
+  height: 42px !important;
+  margin: 0 !important;
+  padding: 0 20px 0 16px !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  border-radius: 999px !important;
+  background: rgba(9, 11, 15, 0.72) !important;
+  -webkit-backdrop-filter: blur(18px) !important;
+  backdrop-filter: blur(18px) !important;
+  color: rgba(243, 239, 230, 0.82) !important;
+  font-family: var(--k-osd-sans) !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.04em !important;
+  box-shadow: 0 16px 36px -18px rgba(0, 0, 0, 0.8) !important;
+}
+html.v9:not(#kadr-p10) body .player .player-loading::before {
+  content: "" !important;
+  flex: none !important;
+  width: 15px !important;
+  height: 15px !important;
+  border: 2px solid rgba(243, 239, 230, 0.18) !important;
+  border-top-color: #f4a45c !important;
+  border-radius: 50% !important;
+  animation: kadr-p10-spin 0.8s linear infinite !important;
+}
+@keyframes kadr-p10-spin {
+  to { transform: rotate(360deg); }
+}
+html.v9:not(#kadr-p10) body .player .player-error {
+  position: absolute !important;
+  left: 50% !important;
+  top: 50% !important;
+  transform: translate(-50%, -50%) !important;
+  width: min(420px, calc(100vw - 32px)) !important;
+  margin: 0 !important;
+  padding: 20px 22px !important;
+  border: 1px solid rgba(229, 102, 63, 0.3) !important;
+  border-radius: 20px !important;
+  background: rgba(18, 11, 10, 0.9) !important;
+  -webkit-backdrop-filter: blur(22px) !important;
+  backdrop-filter: blur(22px) !important;
+  color: #f6f2ea !important;
+  box-shadow: 0 28px 60px -26px rgba(0, 0, 0, 0.9) !important;
+}
+html.v9:not(#kadr-p10) body .player .player-error b {
+  display: block !important;
+  margin-bottom: 6px !important;
+  font-family: var(--k-osd-sans) !important;
+  font-size: 15px !important;
+  font-weight: 650 !important;
+}
+html.v9:not(#kadr-p10) body .player .player-error p {
+  margin: 0 !important;
+  font-size: 12.5px !important;
+  line-height: 1.55 !important;
+  color: rgba(243, 239, 230, 0.66) !important;
+}
+html.v9:not(#kadr-p10) body .player .pe-hud {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  height: 40px !important;
+  padding: 0 16px !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  border-radius: 999px !important;
+  background: rgba(9, 11, 15, 0.8) !important;
+  -webkit-backdrop-filter: blur(18px) !important;
+  backdrop-filter: blur(18px) !important;
+  color: #f6f2ea !important;
+  font-family: var(--k-osd-sans) !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  box-shadow: 0 16px 34px -18px #000 !important;
+}
+html.v9:not(#kadr-p10) body .player .pe-hud svg {
+  width: 17px !important;
+  height: 17px !important;
+  color: #f4a45c !important;
+}
+html.v9:not(#kadr-p10) body .player .pe-hud .pe-hud-sub {
+  font-family: var(--k-osd-mono) !important;
+  font-size: 10.5px !important;
+  font-weight: 500 !important;
+  color: rgba(243, 239, 230, 0.55) !important;
+}
+html.v9:not(#kadr-p10) body .player .pe-chapter-hud {
+  top: calc(76px + env(safe-area-inset-top, 0px)) !important;
+  height: 30px !important;
+  padding: 0 12px !important;
+  border: 1px solid rgba(255, 255, 255, 0.09) !important;
+  border-radius: 999px !important;
+  background: rgba(9, 11, 15, 0.72) !important;
+  -webkit-backdrop-filter: blur(16px) !important;
+  backdrop-filter: blur(16px) !important;
+  color: rgba(243, 239, 230, 0.82) !important;
+  font-family: var(--k-osd-sans) !important;
+  font-size: 11.5px !important;
+  font-weight: 550 !important;
+}
+html.v9:not(#kadr-p10) body .player .kadr-ab-chip {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 7px !important;
+  height: 28px !important;
+  padding: 0 12px !important;
+  border: 1px solid rgba(244, 164, 92, 0.26) !important;
+  border-radius: 999px !important;
+  background: rgba(9, 11, 15, 0.7) !important;
+  -webkit-backdrop-filter: blur(16px) !important;
+  backdrop-filter: blur(16px) !important;
+  color: #ffe0c2 !important;
+  font-family: var(--k-osd-mono) !important;
+  font-size: 10px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0.01em !important;
+  box-shadow: none !important;
+}
+
+/* 6. Шит «Параметры» + «Инструменты» (A–B, закладки, статистика) ---------- */
+html.v9:not(#kadr-p10) body .player .pp-panel {
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  border-radius: 20px !important;
+  background: rgba(10, 12, 16, 0.9) !important;
+  -webkit-backdrop-filter: blur(26px) saturate(1.3) !important;
+  backdrop-filter: blur(26px) saturate(1.3) !important;
+  box-shadow: 0 30px 70px -26px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+  max-height: min(78vh, calc(100dvh - 130px)) !important;
+  overflow-y: auto !important;
+  scrollbar-width: thin !important;
+  scrollbar-color: rgba(243, 239, 230, 0.16) transparent !important;
+}
+html.v9:not(#kadr-p10) body .player .pp-head {
+  padding: 14px 12px 8px 16px !important;
+  gap: 8px !important;
+}
+html.v9:not(#kadr-p10) body .player .pp-title {
+  font-family: var(--k-osd-sans) !important;
+  font-size: 15px !important;
+  font-weight: 650 !important;
+  letter-spacing: -0.01em !important;
+  color: #f6f2ea !important;
+}
+html.v9:not(#kadr-p10) body .player .pp-back {
+  width: 32px !important;
+  height: 32px !important;
+  color: rgba(243, 239, 230, 0.66) !important;
+}
+html.v9:not(#kadr-p10) body .player .pp-list {
+  padding: 2px 8px 8px !important;
+  gap: 1px !important;
+}
+html.v9:not(#kadr-p10) body .player .pp-row {
+  height: 40px !important;
+  padding: 0 10px !important;
+  border-radius: 11px !important;
+  color: rgba(243, 239, 230, 0.86) !important;
+  font-family: var(--k-osd-sans) !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  transition: background-color 0.14s ease, color 0.14s ease !important;
+}
+html.v9:not(#kadr-p10) body .player .pp-row:hover {
+  background: rgba(255, 255, 255, 0.06) !important;
+}
+html.v9:not(#kadr-p10) body .player .pp-row-value {
+  font-family: var(--k-osd-mono) !important;
+  font-size: 10.5px !important;
+  font-weight: 500 !important;
+  color: rgba(243, 239, 230, 0.46) !important;
+}
+html.v9:not(#kadr-p10) body .player .pp-row.pp-choice.is-on {
+  background: rgba(244, 164, 92, 0.13) !important;
+  color: #ffe0c2 !important;
+}
+html.v9:not(#kadr-p10) body .player .pp-row.pp-choice.is-on svg {
+  color: #f4a45c !important;
+}
+html.v9:not(#kadr-p10) body .player .pp-note {
+  padding: 8px 10px 4px !important;
+  font-family: var(--k-osd-sans) !important;
+  font-size: 11.5px !important;
+  line-height: 1.5 !important;
+  color: rgba(243, 239, 230, 0.44) !important;
+}
+html.v9:not(#kadr-p10) body .player .pp-tools {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 5px !important;
+  margin: 0 !important;
+  padding: 10px 8px 10px !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.075) !important;
+}
+html.v9:not(#kadr-p10) body .player .pp-tools-label {
+  padding: 0 6px 2px !important;
+  font-family: var(--k-osd-sans) !important;
+  font-size: 9.5px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.13em !important;
+  text-transform: uppercase !important;
+  color: rgba(243, 239, 230, 0.36) !important;
+}
+html.v9:not(#kadr-p10) body .player .pp-tools .kadr-hooks {
+  position: static !important;
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 3px 2px !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  box-shadow: none !important;
+  color: rgba(243, 239, 230, 0.7) !important;
+  font-family: var(--k-osd-sans) !important;
+  pointer-events: auto !important;
+  overflow: visible !important;
+  user-select: none !important;
+  z-index: auto !important;
+}
+html.v9:not(#kadr-p10) body .player .pp-tools .kadr-hooks-group {
+  display: inline-flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 2px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+}
+html.v9:not(#kadr-p10) body .player .pp-tools .kadr-hooks-label {
+  display: none !important;
+}
+html.v9:not(#kadr-p10) body .player .pp-tools .kadr-hooks-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  flex: none !important;
+  height: 30px !important;
+  min-height: 30px !important;
+  padding: 0 8px !important;
+  border: 1px solid transparent !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  color: rgba(243, 239, 230, 0.68) !important;
+  font-family: var(--k-osd-sans) !important;
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
+  letter-spacing: 0 !important;
+  white-space: nowrap !important;
+  box-shadow: none !important;
+  cursor: pointer !important;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease !important;
+}
+html.v9:not(#kadr-p10) body .player .pp-tools .kadr-hooks-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.07) !important;
+  border-color: transparent !important;
+  color: #f6f2ea !important;
+}
+html.v9:not(#kadr-p10) body .player .pp-tools .kadr-hooks-btn:disabled {
+  opacity: 0.32 !important;
+  cursor: default !important;
+}
+html.v9:not(#kadr-p10) body .player .pp-tools .kadr-hooks-dot {
+  flex: none !important;
+  width: 5px !important;
+  height: 5px !important;
+  border-radius: 50% !important;
+  background: rgba(243, 239, 230, 0.34) !important;
+  box-shadow: none !important;
+  opacity: 1 !important;
+}
+html.v9:not(#kadr-p10) body .player .pp-tools .kadr-hooks-btn.is-set-a .kadr-hooks-dot,
+html.v9:not(#kadr-p10) body .player .pp-tools .kadr-hooks-btn.is-set-b .kadr-hooks-dot {
+  background: #f4a45c !important;
+  box-shadow: 0 0 7px rgba(244, 164, 92, 0.6) !important;
+}
+html.v9:not(#kadr-p10) body .player .pp-tools .kadr-hooks-btn-name {
+  font-size: 10px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.04em !important;
+  color: rgba(243, 239, 230, 0.82) !important;
+}
+html.v9:not(#kadr-p10) body .player .pp-tools .kadr-hooks-btn-val {
+  font-family: var(--k-osd-mono) !important;
+  font-size: 10px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0 !important;
+  color: rgba(243, 239, 230, 0.45) !important;
+}
+html.v9:not(#kadr-p10) body .player .pp-tools .kadr-hooks-btn.is-set-a,
+html.v9:not(#kadr-p10) body .player .pp-tools .kadr-hooks-btn.is-set-b {
+  background: rgba(244, 164, 92, 0.12) !important;
+  border-color: rgba(244, 164, 92, 0.26) !important;
+  color: #ffd9b8 !important;
+}
+html.v9:not(#kadr-p10) body .player .pp-tools .kadr-hooks-btn.is-set-a .kadr-hooks-btn-val,
+html.v9:not(#kadr-p10) body .player .pp-tools .kadr-hooks-btn.is-set-b .kadr-hooks-btn-val {
+  color: rgba(255, 217, 184, 0.82) !important;
+}
+html.v9:not(#kadr-p10) body .player .pp-tools .kadr-hooks-btn.is-reset {
+  padding: 0 7px !important;
+  font-size: 11px !important;
+  font-weight: 550 !important;
+  color: rgba(243, 239, 230, 0.46) !important;
+}
+html.v9:not(#kadr-p10) body .player .pp-tools .kadr-hooks-btn.is-reset:not(:disabled):hover {
+  color: #ffd9b8 !important;
+}
+html.v9:not(#kadr-p10) body .player .pp-tools .kadr-hooks-sep {
+  display: none !important;
+}
+html.v9:not(#kadr-p10) body .player .pp-tools .kadr-hooks-btn.is-accent {
+  padding: 0 9px !important;
+  background: rgba(244, 164, 92, 0.1) !important;
+  border-color: rgba(244, 164, 92, 0.24) !important;
+  color: #ffd9b8 !important;
+}
+html.v9:not(#kadr-p10) body .player .pp-tools .kadr-hooks-btn.is-accent:hover {
+  background: rgba(244, 164, 92, 0.18) !important;
+  color: #ffe8d2 !important;
+}
+html.v9:not(#kadr-p10) body .player .pp-tools .kadr-hooks-plus {
+  font-size: 12px !important;
+  line-height: 1 !important;
+  margin-top: -1px !important;
+}
+html.v9:not(#kadr-p10) body .player .pp-tools .kadr-hooks-btn-label {
+  display: inline !important;
+  font-size: 11px !important;
+}
+html.v9:not(#kadr-p10) body .player .pp-tools [data-hook="bookmarks-toggle"] > svg,
+html.v9:not(#kadr-p10) body .player .pp-tools [data-hook="stats-toggle"] > svg {
+  width: 14px !important;
+  height: 14px !important;
+  color: rgba(243, 239, 230, 0.5) !important;
+}
+html.v9:not(#kadr-p10) body .player .pp-tools [data-hook="bookmarks-toggle"] > span:not(.kadr-hooks-count),
+html.v9:not(#kadr-p10) body .player .pp-tools [data-hook="stats-toggle"] > span:not(.kadr-hooks-count) {
+  display: inline !important;
+  font-size: 11px !important;
+}
+html.v9:not(#kadr-p10) body .player .pp-tools .kadr-hooks-count {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-width: 16px !important;
+  height: 16px !important;
+  padding: 0 4px !important;
+  border-radius: 999px !important;
+  background: rgba(255, 255, 255, 0.09) !important;
+  font-family: var(--k-osd-mono) !important;
+  font-size: 9px !important;
+  font-weight: 600 !important;
+  color: rgba(243, 239, 230, 0.72) !important;
+}
+html.v9:not(#kadr-p10) body .player .pp-tools .kadr-hooks-btn.is-open {
+  background: rgba(244, 164, 92, 0.14) !important;
+  border-color: rgba(244, 164, 92, 0.32) !important;
+  color: #ffe0c2 !important;
+}
+html.v9:not(#kadr-p10) body .player .pp-tools .kadr-hooks-notice {
+  position: static !important;
+  display: none !important;
+  width: auto !important;
+  height: auto !important;
+  margin: 2px 4px 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  box-shadow: none !important;
+  font-family: var(--k-osd-sans) !important;
+  font-size: 11px !important;
+  font-weight: 500 !important;
+  line-height: 1.4 !important;
+  color: #ffd9b8 !important;
+  white-space: normal !important;
+}
+html.v9:not(#kadr-p10) body .player .pp-tools .kadr-hooks-notice:not(:empty) {
+  display: block !important;
+}
+html.v9:not(#kadr-p10) body .player .pp-tools .kadr-hooks-notice::before {
+  display: none !important;
+  content: none !important;
+}
+/* 6b. «Инструменты»: ровная сетка плиток 3×N вместо прыгающих пилюль ------- */
+html.v9:not(#kadr-p10) body .player .pp-tools {
+  gap: 7px !important;
+  padding: 11px 8px 6px !important;
+}
+html.v9:not(#kadr-p10) body .player .pp-tools .kadr-hooks {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  align-items: stretch !important;
+  gap: 6px !important;
+  width: 100% !important;
+  flex-wrap: nowrap !important;
+}
+html.v9:not(#kadr-p10) body .player .pp-tools .kadr-hooks-group {
+  grid-column: 1 / -1 !important;
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  align-items: stretch !important;
+  flex-wrap: nowrap !important;
+  gap: 6px !important;
+}
+html.v9:not(#kadr-p10) body .player .pp-tools .kadr-hooks-btn {
+  width: 100% !important;
+  min-width: 0 !important;
+  flex: none !important;
+  justify-content: center !important;
+  gap: 5px !important;
+  height: 34px !important;
+  min-height: 34px !important;
+  padding: 0 5px !important;
+  border: 1px solid rgba(255, 255, 255, 0.075) !important;
+  border-radius: 10px !important;
+  background: rgba(255, 255, 255, 0.035) !important;
+  color: rgba(243, 239, 230, 0.78) !important;
+  font-size: 11.5px !important;
+  font-weight: 550 !important;
+  overflow: hidden !important;
+}
+html.v9:not(#kadr-p10) body .player .pp-tools .kadr-hooks-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.075) !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+  color: #f6f2ea !important;
+}
+html.v9:not(#kadr-p10) body .player .pp-tools .kadr-hooks-btn.is-set-a,
+html.v9:not(#kadr-p10) body .player .pp-tools .kadr-hooks-btn.is-set-b {
+  background: rgba(244, 164, 92, 0.13) !important;
+  border-color: rgba(244, 164, 92, 0.32) !important;
+  color: #ffe0c2 !important;
+}
+html.v9:not(#kadr-p10) body .player .pp-tools .kadr-hooks-btn.is-reset {
+  padding: 0 5px !important;
+  font-size: 11.5px !important;
+  font-weight: 500 !important;
+  color: rgba(243, 239, 230, 0.56) !important;
+}
+html.v9:not(#kadr-p10) body .player .pp-tools .kadr-hooks-btn.is-reset:not(:disabled):hover {
+  color: #ffe0c2 !important;
+}
+html.v9:not(#kadr-p10) body .player .pp-tools .kadr-hooks-btn.is-accent {
+  padding: 0 5px !important;
+  background: rgba(244, 164, 92, 0.1) !important;
+  border-color: rgba(244, 164, 92, 0.26) !important;
+  color: #ffd9b8 !important;
+}
+html.v9:not(#kadr-p10) body .player .pp-tools .kadr-hooks-btn.is-accent:hover {
+  background: rgba(244, 164, 92, 0.17) !important;
+  border-color: rgba(244, 164, 92, 0.4) !important;
+  color: #ffe8d2 !important;
+}
+html.v9:not(#kadr-p10) body .player .pp-tools .kadr-hooks-btn.is-open {
+  background: rgba(244, 164, 92, 0.13) !important;
+  border-color: rgba(244, 164, 92, 0.3) !important;
+  color: #ffe0c2 !important;
+}
+html.v9:not(#kadr-p10) body .player .pp-tools .kadr-hooks-btn-label {
+  font-size: 11.5px !important;
+}
+html.v9:not(#kadr-p10) body .player .pp-tools [data-hook="bookmarks-toggle"] > svg,
+html.v9:not(#kadr-p10) body .player .pp-tools [data-hook="stats-toggle"] > svg {
+  flex: none !important;
+  width: 14px !important;
+  height: 14px !important;
+  color: rgba(243, 239, 230, 0.55) !important;
+}
+html.v9:not(#kadr-p10) body .player .pp-tools [data-hook="bookmarks-toggle"] > span:not(.kadr-hooks-count),
+html.v9:not(#kadr-p10) body .player .pp-tools [data-hook="stats-toggle"] > span:not(.kadr-hooks-count) {
+  font-size: 11.5px !important;
+}
+html.v9:not(#kadr-p10) body .player .pp-tools .kadr-hooks-loop {
+  grid-column: 1 / -1 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 5px !important;
+  height: 26px !important;
+  margin: 0 !important;
+  padding: 0 10px !important;
+  border: 1px solid rgba(244, 164, 92, 0.18) !important;
+  border-radius: 9px !important;
+  background: rgba(244, 164, 92, 0.06) !important;
+  font-family: var(--k-osd-mono) !important;
+  font-size: 10.5px !important;
+  font-weight: 500 !important;
+  line-height: 1 !important;
+  letter-spacing: 0.01em !important;
+  color: #ffd9b8 !important;
+  white-space: nowrap !important;
+  box-shadow: none !important;
+}
+html.v9:not(#kadr-p10) body .player .pp-tools .kadr-hooks-notice {
+  grid-column: 1 / -1 !important;
+  margin: 1px 0 0 !important;
+  padding: 0 2px !important;
+  font-size: 11px !important;
+  line-height: 1.45 !important;
+  color: #ffd9b8 !important;
+  text-align: left !important;
+}
+html.v9:not(#kadr-p10) body .player .pp-tools .kadr-hooks-btn.is-set-a .kadr-hooks-btn-val,
+html.v9:not(#kadr-p10) body .player .pp-tools .kadr-hooks-btn.is-set-b .kadr-hooks-btn-val {
+  color: rgba(255, 217, 184, 0.85) !important;
+}
+
+/* 6c. Фокус в шите: тонкое кольцо вместо заливки-выделения ---------------- */
+html.v9:not(#kadr-p10) body .player .pp-panel .pp-row:focus-visible {
+  outline: 2px solid rgba(244, 164, 92, 0.9) !important;
+  outline-offset: -2px !important;
+  background: rgba(255, 255, 255, 0.06) !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+  color: #f6f2ea !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+html.v9:not(#kadr-p10) body .player .pp-panel .pp-row.pp-choice.is-on:focus-visible {
+  background: rgba(244, 164, 92, 0.13) !important;
+  color: #ffe0c2 !important;
+}
+html.v9:not(#kadr-p10) body .player .pp-panel .pp-back:focus-visible {
+  outline: 2px solid rgba(244, 164, 92, 0.9) !important;
+  outline-offset: 0 !important;
+}
+html.v9:not(#kadr-p10) body .player .pp-panel .pp-select:focus-visible {
+  outline: 2px solid rgba(244, 164, 92, 0.9) !important;
+  outline-offset: 2px !important;
+}
+
+/* 7. Меню субтитров: стекло «Тихого зала» вместо квадратов 2010 ------------ */
+html.v9:not(#kadr-p10) body .player .kadr-subs-menu {
+  right: calc(var(--k-osd-edge) + env(safe-area-inset-right, 0px)) !important;
+  bottom: calc(118px + env(safe-area-inset-bottom, 0px)) !important;
+  width: min(368px, calc(100vw - 24px)) !important;
+  max-height: min(78vh, 640px) !important;
+  padding: 12px 10px 10px !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  border-radius: 24px !important;
+  background-color: rgba(9, 11, 15, 0.94) !important;
+  background-image: linear-gradient(180deg, rgba(20, 23, 29, 0.86) 0%, rgba(9, 11, 15, 0.95) 100%) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(1.35) !important;
+  backdrop-filter: blur(28px) saturate(1.35) !important;
+  box-shadow: 0 34px 80px -28px rgba(0, 0, 0, 0.92), inset 0 1px 0 rgba(255, 255, 255, 0.07) !important;
+  color: #f3efe6 !important;
+  font-family: var(--k-osd-sans) !important;
+  scrollbar-width: thin !important;
+  scrollbar-color: rgba(243, 239, 230, 0.18) transparent !important;
+  animation: kadr-ov-in var(--ov-in, 240ms) var(--ov-ease, cubic-bezier(0.16, 1, 0.3, 1)) both !important;
+  transform-origin: bottom right !important;
+}
+html.v9:not(#kadr-p10) body .player .kadr-subs-menu .kadr-sm-head {
+  flex: none !important;
+  align-items: flex-start !important;
+  gap: 10px !important;
+  padding: 2px 2px 8px 8px !important;
+}
+html.v9:not(#kadr-p10) body .player .kadr-subs-menu .kadr-sm-headtext { gap: 3px !important; }
+html.v9:not(#kadr-p10) body .player .kadr-subs-menu .kadr-sm-kicker {
+  font-family: var(--k-osd-sans) !important;
+  font-size: 9.5px !important;
+  font-weight: 650 !important;
+  line-height: 1.2 !important;
+  letter-spacing: 0.14em !important;
+  text-transform: uppercase !important;
+  color: rgba(243, 239, 230, 0.42) !important;
+}
+html.v9:not(#kadr-p10) body .player .kadr-subs-menu .kadr-sm-current {
+  font-family: var(--k-osd-sans) !important;
+  font-size: 17px !important;
+  font-weight: 650 !important;
+  line-height: 1.2 !important;
+  letter-spacing: -0.012em !important;
+  color: #f6f2ea !important;
+}
+html.v9:not(#kadr-p10) body .player .kadr-subs-menu .kadr-sm-close {
+  flex: none !important;
+  width: 32px !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  padding: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  background: transparent !important;
+  color: rgba(243, 239, 230, 0.6) !important;
+  box-shadow: none !important;
+  transition: background-color 0.16s ease, color 0.16s ease !important;
+}
+html.v9:not(#kadr-p10) body .player .kadr-subs-menu .kadr-sm-close svg {
+  width: 15px !important;
+  height: 15px !important;
+  color: inherit !important;
+}
+html.v9:not(#kadr-p10) body .player .kadr-subs-menu .kadr-sm-close:hover {
+  background: rgba(255, 255, 255, 0.08) !important;
+  border: 0 !important;
+  color: #f6f2ea !important;
+}
+html.v9:not(#kadr-p10) body .player .kadr-subs-menu .kadr-sm-section-label {
+  gap: 8px !important;
+  padding: 6px 8px 5px !important;
+  font-family: var(--k-osd-sans) !important;
+  font-size: 9.5px !important;
+  font-weight: 650 !important;
+  line-height: 1.3 !important;
+  letter-spacing: 0.14em !important;
+  text-transform: uppercase !important;
+  color: rgba(243, 239, 230, 0.4) !important;
+}
+html.v9:not(#kadr-p10) body .player .kadr-subs-menu .kadr-sm-count {
+  margin-left: auto !important;
+  font-family: var(--k-osd-mono) !important;
+  font-size: 9.5px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0.01em !important;
+  text-transform: none !important;
+  color: rgba(243, 239, 230, 0.34) !important;
+}
+html.v9:not(#kadr-p10) body .player .kadr-subs-menu .kadr-sm-tracks {
+  gap: 2px !important;
+  max-height: 238px !important;
+  margin: 0 !important;
+  padding: 0 0 4px !important;
+  scrollbar-color: rgba(243, 239, 230, 0.18) transparent !important;
+}
+html.v9:not(#kadr-p10) body .player .kadr-subs-menu .kadr-sm-opt {
+  gap: 10px !important;
+  width: 100% !important;
+  min-height: 50px !important;
+  padding: 7px 8px !important;
+  border: 0 !important;
+  border-radius: 14px !important;
+  background: transparent !important;
+  color: #f3efe6 !important;
+  font-family: var(--k-osd-sans) !important;
+  box-shadow: none !important;
+  transition: background-color 0.15s ease, box-shadow 0.15s ease !important;
+}
+html.v9:not(#kadr-p10) body .player .kadr-subs-menu .kadr-sm-opt:hover {
+  background: rgba(255, 255, 255, 0.055) !important;
+}
+html.v9:not(#kadr-p10) body .player .kadr-subs-menu .kadr-sm-opt.is-active {
+  background: rgba(244, 164, 92, 0.1) !important;
+  box-shadow: inset 0 0 0 1px rgba(244, 164, 92, 0.2) !important;
+}
+html.v9:not(#kadr-p10) body .player .kadr-subs-menu .kadr-sm-opt-radio {
+  flex: none !important;
+  width: 20px !important;
+  height: 20px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border: 1.5px solid rgba(243, 239, 230, 0.22) !important;
+  border-radius: 50% !important;
+  background: transparent !important;
+  color: #101318 !important;
+  transition: background-color 0.15s ease, border-color 0.15s ease !important;
+}
+html.v9:not(#kadr-p10) body .player .kadr-subs-menu .kadr-sm-opt-radio svg {
+  width: 12px !important;
+  height: 12px !important;
+  color: inherit !important;
+}
+html.v9:not(#kadr-p10) body .player .kadr-subs-menu .kadr-sm-opt.is-active .kadr-sm-opt-radio {
+  background: #f4a45c !important;
+  border-color: #f4a45c !important;
+  color: #14110d !important;
+}
+html.v9:not(#kadr-p10) body .player .kadr-subs-menu .kadr-sm-opt-off.is-active .kadr-sm-opt-radio {
+  background: #f3efe6 !important;
+  border-color: #f3efe6 !important;
+  color: #101318 !important;
+}
+html.v9:not(#kadr-p10) body .player .kadr-subs-menu .kadr-sm-opt-main { gap: 2px !important; }
+html.v9:not(#kadr-p10) body .player .kadr-subs-menu .kadr-sm-opt-name {
+  gap: 6px !important;
+  font-family: var(--k-osd-sans) !important;
+  font-size: 13.5px !important;
+  font-weight: 600 !important;
+  line-height: 1.3 !important;
+  color: #f3efe6 !important;
+}
+html.v9:not(#kadr-p10) body .player .kadr-subs-menu .kadr-sm-opt-sub {
+  font-family: var(--k-osd-sans) !important;
+  font-size: 11.5px !important;
+  font-weight: 500 !important;
+  line-height: 1.35 !important;
+  color: rgba(243, 239, 230, 0.44) !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+html.v9:not(#kadr-p10) body .player .kadr-subs-menu .kadr-sm-badge {
+  display: inline-flex !important;
+  align-items: center !important;
+  height: 18px !important;
+  padding: 0 6px !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  border-radius: 999px !important;
+  background: rgba(255, 255, 255, 0.05) !important;
+  font-family: var(--k-osd-sans) !important;
+  font-size: 9px !important;
+  font-weight: 650 !important;
+  line-height: 1 !important;
+  letter-spacing: 0.04em !important;
+  color: rgba(243, 239, 230, 0.62) !important;
+}
+html.v9:not(#kadr-p10) body .player .kadr-subs-menu .kadr-sm-badge.is-sdh {
+  border-color: rgba(244, 164, 92, 0.32) !important;
+  background: rgba(244, 164, 92, 0.12) !important;
+  color: #ffd9b8 !important;
+}
+html.v9:not(#kadr-p10) body .player .kadr-subs-menu .kadr-sm-badge.is-ad {
+  border-color: rgba(142, 200, 255, 0.28) !important;
+  background: rgba(142, 200, 255, 0.1) !important;
+  color: #c3deff !important;
+}
+html.v9:not(#kadr-p10) body .player .kadr-subs-menu .kadr-sm-empty {
+  margin: 0 !important;
+  padding: 8px 8px 10px !important;
+  font-family: var(--k-osd-sans) !important;
+  font-size: 12px !important;
+  font-weight: 450 !important;
+  line-height: 1.55 !important;
+  color: rgba(243, 239, 230, 0.46) !important;
+}
+html.v9:not(#kadr-p10) body .player .kadr-subs-menu .kadr-sm-offset {
+  margin-top: 8px !important;
+  padding: 10px 4px 2px !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.075) !important;
+  border-radius: 0 !important;
+}
+html.v9:not(#kadr-p10) body .player .kadr-subs-menu .kadr-sm-offset-head { padding-right: 2px !important; }
+html.v9:not(#kadr-p10) body .player .kadr-subs-menu .kadr-sm-offset-head .kadr-sm-section-label { padding: 0 4px !important; }
+html.v9:not(#kadr-p10) body .player .kadr-subs-menu .kadr-sm-offset-value {
+  min-width: 72px !important;
+  height: 26px !important;
+  padding: 0 11px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-radius: 999px !important;
+  background: rgba(255, 255, 255, 0.045) !important;
+  font-family: var(--k-osd-mono) !important;
+  font-size: 11px !important;
+  font-weight: 550 !important;
+  font-variant-numeric: tabular-nums !important;
+  color: rgba(243, 239, 230, 0.7) !important;
+}
+html.v9:not(#kadr-p10) body .player .kadr-subs-menu .kadr-sm-offset-value.is-set {
+  border-color: rgba(244, 164, 92, 0.32) !important;
+  background: rgba(244, 164, 92, 0.13) !important;
+  color: #ffd9b8 !important;
+}
+html.v9:not(#kadr-p10) body .player .kadr-subs-menu .kadr-sm-offset-row {
+  grid-template-columns: 1fr auto 1fr !important;
+  gap: 6px !important;
+  margin-top: 9px !important;
+}
+html.v9:not(#kadr-p10) body .player .kadr-subs-menu .kadr-sm-step {
+  height: 38px !important;
+  min-height: 38px !important;
+  gap: 6px !important;
+  padding: 0 10px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border: 1px solid rgba(255, 255, 255, 0.075) !important;
+  border-radius: 12px !important;
+  background: rgba(255, 255, 255, 0.045) !important;
+  color: rgba(243, 239, 230, 0.88) !important;
+  font-family: var(--k-osd-sans) !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  font-variant-numeric: tabular-nums !important;
+  box-shadow: none !important;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.1s ease !important;
+}
+html.v9:not(#kadr-p10) body .player .kadr-subs-menu .kadr-sm-step svg {
+  width: 14px !important;
+  height: 14px !important;
+  color: rgba(243, 239, 230, 0.62) !important;
+}
+html.v9:not(#kadr-p10) body .player .kadr-subs-menu .kadr-sm-step:hover {
+  background: rgba(255, 255, 255, 0.08) !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+  color: #f6f2ea !important;
+}
+html.v9:not(#kadr-p10) body .player .kadr-subs-menu .kadr-sm-step:active {
+  background: rgba(244, 164, 92, 0.16) !important;
+  border-color: rgba(244, 164, 92, 0.4) !important;
+  color: #ffe0c2 !important;
+  transform: scale(0.985) !important;
+}
+html.v9:not(#kadr-p10) body .player .kadr-subs-menu .kadr-sm-step[aria-disabled="true"] {
+  opacity: 0.36 !important;
+}
+html.v9:not(#kadr-p10) body .player .kadr-subs-menu .kadr-sm-reset {
+  height: 38px !important;
+  min-height: 38px !important;
+  padding: 0 10px !important;
+  border: 0 !important;
+  border-radius: 12px !important;
+  background: transparent !important;
+  color: rgba(243, 239, 230, 0.5) !important;
+  font-family: var(--k-osd-sans) !important;
+  font-size: 12px !important;
+  font-weight: 550 !important;
+  box-shadow: none !important;
+}
+html.v9:not(#kadr-p10) body .player .kadr-subs-menu .kadr-sm-reset:hover {
+  background: rgba(255, 255, 255, 0.06) !important;
+  color: #f6f2ea !important;
+}
+html.v9:not(#kadr-p10) body .player .kadr-subs-menu .kadr-sm-reset:disabled {
+  opacity: 0.32 !important;
+  background: transparent !important;
+  color: rgba(243, 239, 230, 0.5) !important;
+}
+html.v9:not(#kadr-p10) body .player .kadr-subs-menu .kadr-sm-hint {
+  margin: 9px 4px 0 !important;
+  font-family: var(--k-osd-sans) !important;
+  font-size: 11px !important;
+  font-weight: 450 !important;
+  line-height: 1.5 !important;
+  color: rgba(243, 239, 230, 0.4) !important;
+  white-space: normal !important;
+}
+html.v9:not(#kadr-p10) body .player .kadr-subs-menu .kadr-sm-transcript {
+  gap: 10px !important;
+  width: 100% !important;
+  min-height: 54px !important;
+  margin-top: 10px !important;
+  padding: 8px 10px !important;
+  display: flex !important;
+  align-items: center !important;
+  border: 1px solid rgba(255, 255, 255, 0.07) !important;
+  border-radius: 16px !important;
+  background: rgba(255, 255, 255, 0.035) !important;
+  color: #f3efe6 !important;
+  font-family: var(--k-osd-sans) !important;
+  box-shadow: none !important;
+  transition: background-color 0.15s ease, border-color 0.15s ease !important;
+}
+html.v9:not(#kadr-p10) body .player .kadr-subs-menu .kadr-sm-transcript:hover {
+  background: rgba(255, 255, 255, 0.07) !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+}
+html.v9:not(#kadr-p10) body .player .kadr-subs-menu .kadr-sm-transcript-icon {
+  flex: none !important;
+  width: 34px !important;
+  height: 34px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border-radius: 11px !important;
+  background: rgba(244, 164, 92, 0.13) !important;
+  color: #ffca9c !important;
+}
+html.v9:not(#kadr-p10) body .player .kadr-subs-menu .kadr-sm-transcript-icon svg {
+  width: 17px !important;
+  height: 17px !important;
+  color: inherit !important;
+}
+html.v9:not(#kadr-p10) body .player .kadr-subs-menu .kadr-sm-transcript-text {
+  gap: 2px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  min-width: 0 !important;
+  flex: 1 1 auto !important;
+}
+html.v9:not(#kadr-p10) body .player .kadr-subs-menu .kadr-sm-transcript-title {
+  font-family: var(--k-osd-sans) !important;
+  font-size: 13.5px !important;
+  font-weight: 600 !important;
+  line-height: 1.25 !important;
+  color: #f3efe6 !important;
+}
+html.v9:not(#kadr-p10) body .player .kadr-subs-menu .kadr-sm-transcript-sub {
+  font-family: var(--k-osd-sans) !important;
+  font-size: 11.5px !important;
+  font-weight: 500 !important;
+  line-height: 1.3 !important;
+  color: rgba(243, 239, 230, 0.44) !important;
+}
+html.v9:not(#kadr-p10) body .player .kadr-subs-menu .kadr-sm-transcript-chevron {
+  flex: none !important;
+  display: inline-flex !important;
+  color: rgba(243, 239, 230, 0.4) !important;
+  transition: transform 0.15s ease, color 0.15s ease !important;
+}
+html.v9:not(#kadr-p10) body .player .kadr-subs-menu .kadr-sm-transcript-chevron svg {
+  width: 16px !important;
+  height: 16px !important;
+  color: inherit !important;
+}
+html.v9:not(#kadr-p10) body .player .kadr-subs-menu .kadr-sm-transcript:hover .kadr-sm-transcript-chevron {
+  color: #f6f2ea !important;
+  transform: translateX(2px) !important;
+}
+html.v9:not(#kadr-p10) body .player .kadr-subs-menu button:focus-visible {
+  outline: 2px solid rgba(244, 164, 92, 0.9) !important;
+  outline-offset: -2px !important;
+  box-shadow: none !important;
+}
+html.v9:not(#kadr-p10) body .player .kadr-subs-menu .kadr-sm-close:focus-visible,
+html.v9:not(#kadr-p10) body .player .kadr-subs-menu .kadr-sm-transcript:focus-visible {
+  outline: 2px solid rgba(244, 164, 92, 0.9) !important;
+  outline-offset: 1px !important;
+}
+@media (max-width: 760px) {
+  html.v9:not(#kadr-p10) body .player .kadr-subs-menu {
+    right: 12px !important;
+    bottom: calc(104px + env(safe-area-inset-bottom, 0px)) !important;
+    width: min(368px, calc(100vw - 24px)) !important;
+    max-height: min(74vh, 580px) !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html.v9:not(#kadr-p10) body .player .kadr-subs-menu { animation: none !important; }
+}
+html.kadr-reduced-motion body .player .kadr-subs-menu { animation: none !important; }
+
+/* 7b. Закладки и статистика: та же стеклянная поверхность ------------------ */
+html.v9:not(#kadr-p10) body .player .kadr-bm,
+html.v9:not(#kadr-p10) body .player .kadr-stats {
+  border-color: rgba(255, 255, 255, 0.1) !important;
+  background-color: rgba(9, 11, 15, 0.94) !important;
+  background-image: linear-gradient(180deg, rgba(20, 23, 29, 0.86) 0%, rgba(9, 11, 15, 0.95) 100%) !important;
+  box-shadow: 0 34px 80px -28px rgba(0, 0, 0, 0.92), inset 0 1px 0 rgba(255, 255, 255, 0.07) !important;
+}
+html.v9:not(#kadr-p10) body .player .kadr-bm .kadr-bm-kicker,
+html.v9:not(#kadr-p10) body .player .kadr-stats .kadr-stats-title {
+  font-family: var(--k-osd-sans) !important;
+}
+html.v9:not(#kadr-p10) body .player .kadr-bm .kadr-bm-kicker {
+  font-size: 9.5px !important;
+  font-weight: 650 !important;
+  letter-spacing: 0.14em !important;
+  text-transform: uppercase !important;
+  color: rgba(243, 239, 230, 0.42) !important;
+}
+html.v9:not(#kadr-p10) body .player .kadr-bm .kadr-bm-title {
+  font-family: var(--k-osd-sans) !important;
+  font-size: 17px !important;
+  font-weight: 650 !important;
+  letter-spacing: -0.012em !important;
+  color: #f6f2ea !important;
+}
+html.v9:not(#kadr-p10) body .player .kadr-stats .kadr-stats-title {
+  font-size: 15px !important;
+  font-weight: 650 !important;
+  letter-spacing: -0.01em !important;
+  color: #f6f2ea !important;
+}
+html.v9:not(#kadr-p10) body .player .kadr-stats .kadr-stats-badge {
+  border-color: rgba(244, 164, 92, 0.26) !important;
+  background: rgba(244, 164, 92, 0.13) !important;
+  color: #ffca9c !important;
+  font-size: 8.5px !important;
+  font-weight: 650 !important;
+  letter-spacing: 0.1em !important;
+}
+html.v9:not(#kadr-p10) body .player .kadr-stats .kadr-stats-table th { color: rgba(243, 239, 230, 0.46) !important; }
+html.v9:not(#kadr-p10) body .player .kadr-stats .kadr-stats-caption { color: rgba(243, 239, 230, 0.38) !important; }
+
+/* 8. Адаптив ------------------------------------------------------------- */
+@media (max-width: 1024px) {
+  html.v9:not(#kadr-p10) body .player .player-bottom.my-osd-bottom {
+    bottom: calc(14px + env(safe-area-inset-bottom, 0px)) !important;
+    padding: 8px 12px 6px !important;
+  }
+  html.v9:not(#kadr-p10) body .player .player-actions .volume-bar {
+    width: 78px !important;
+  }
+}
+@media (max-width: 760px) {
+  html.v9:not(#kadr-p10) body .player .player-top.my-osd-top {
+    gap: 10px !important;
+    padding: calc(12px + env(safe-area-inset-top, 0px)) 14px 58px 14px !important;
+  }
+  html.v9:not(#kadr-p10) body .player .player-top .player-back {
+    width: 36px !important;
+    height: 36px !important;
+    min-width: 36px !important;
+    min-height: 36px !important;
+  }
+  html.v9:not(#kadr-p10) body .player .player-top .player-title-top {
+    font-size: 17px !important;
+  }
+  html.v9:not(#kadr-p10) body .player .player-top .my-osd-sub {
+    font-size: 9px !important;
+    letter-spacing: 0.12em !important;
+  }
+  html.v9:not(#kadr-p10) body .player .player-top .player-badge {
+    font-size: 8.5px !important;
+    letter-spacing: 0.1em !important;
+    gap: 5px !important;
+  }
+  html.v9:not(#kadr-p10) body .player .player-center {
+    gap: 12px !important;
+  }
+  html.v9:not(#kadr-p10) body .player .player-center .player-play {
+    width: 68px !important;
+    height: 68px !important;
+    min-width: 68px !important;
+    min-height: 68px !important;
+  }
+  html.v9:not(#kadr-p10) body .player .player-center .player-play svg {
+    width: 26px !important;
+    height: 26px !important;
+  }
+  html.v9:not(#kadr-p10) body .player .player-center .player-skip {
+    width: 44px !important;
+    height: 44px !important;
+    min-width: 44px !important;
+    min-height: 44px !important;
+  }
+  html.v9:not(#kadr-p10) body .player .player-center .player-skip svg {
+    width: 21px !important;
+    height: 21px !important;
+  }
+  html.v9:not(#kadr-p10) body .player .player-bottom.my-osd-bottom {
+    left: 12px !important;
+    right: 12px !important;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px)) !important;
+    padding: 7px 10px 6px !important;
+    border-radius: 20px !important;
+  }
+  html.v9:not(#kadr-p10) body .player .player-bottom .player-seek {
+    height: 26px !important;
+    min-height: 26px !important;
+    gap: 10px !important;
+    margin-bottom: 2px !important;
+  }
+  html.v9:not(#kadr-p10) body .player .player-seek > .my-seek-time {
+    min-width: 44px !important;
+    font-size: 10.5px !important;
+  }
+  html.v9:not(#kadr-p10) body .player .player-seek .seek-track {
+    height: 26px !important;
+    min-height: 26px !important;
+  }
+  html.v9:not(#kadr-p10) body .player .player-actions.my-osd-actions {
+    height: 34px !important;
+    min-height: 34px !important;
+    gap: 6px !important;
+  }
+  html.v9:not(#kadr-p10) body .player .player-actions .volume-bar {
+    display: none !important;
+  }
+  html.v9:not(#kadr-p10) body .player .player-actions .volume-wrap {
+    height: 34px !important;
+    margin-left: -6px !important;
+  }
+  html.v9:not(#kadr-p10) body .player .player-actions .volume-wrap > .transport-btn {
+    width: 34px !important;
+    height: 34px !important;
+    min-width: 34px !important;
+    min-height: 34px !important;
+  }
+  html.v9:not(#kadr-p10) body .player .player-actions-right .player-label-btn,
+  html.v9:not(#kadr-p10) body .player .player-actions-right .pe-osd-btn {
+    width: 34px !important;
+    height: 34px !important;
+    min-width: 34px !important;
+    min-height: 34px !important;
+  }
+  html.v9:not(#kadr-p10) body .player .player-actions .player-actions-right {
+    gap: 0 !important;
+    margin-right: -5px !important;
+  }
+  html.v9:not(#kadr-p10) body .player .player-bottom .pe-skip-row {
+    bottom: calc(100% + 8px) !important;
+    height: 36px !important;
+  }
+  html.v9:not(#kadr-p10) body .player .polish-skip-intro {
+    height: 36px !important;
+    min-height: 36px !important;
+    max-height: 36px !important;
+    padding: 0 12px 0 14px !important;
+    font-size: 12px !important;
+  }
+  html.v9:not(#kadr-p10) body .player .pe-chapter-hud {
+    top: calc(62px + env(safe-area-inset-top, 0px)) !important;
+  }
+  html.v9:not(#kadr-p10) body .player .pp-panel {
+    max-height: min(74vh, calc(100dvh - 150px)) !important;
+  }
+}
+@media (max-width: 460px) {
+  html.v9:not(#kadr-p10) body .player .player-top .player-badge {
+    display: none !important;
+  }
+  html.v9:not(#kadr-p10) body .player .player-actions-right .player-label-btn,
+  html.v9:not(#kadr-p10) body .player .player-actions-right .pe-osd-btn {
+    width: 33px !important;
+    height: 33px !important;
+    min-width: 33px !important;
+    min-height: 33px !important;
+  }
+  html.v9:not(#kadr-p10) body .player .player-actions-right .player-label-btn svg,
+  html.v9:not(#kadr-p10) body .player .player-actions-right .pe-osd-btn svg {
+    width: 18px !important;
+    height: 18px !important;
+  }
+  html.v9:not(#kadr-p10) body .player .polish-skip-intro kbd {
+    display: none !important;
+  }
+}
+@media (max-height: 560px) {
+  html.v9:not(#kadr-p10) body .player .player-top.my-osd-top {
+    padding-top: calc(10px + env(safe-area-inset-top, 0px)) !important;
+    padding-bottom: 36px !important;
+  }
+  html.v9:not(#kadr-p10) body .player .player-top .my-osd-sub {
+    display: none !important;
+  }
+  html.v9:not(#kadr-p10) body .player .player-center .player-play {
+    width: 58px !important;
+    height: 58px !important;
+    min-width: 58px !important;
+    min-height: 58px !important;
+  }
+  html.v9:not(#kadr-p10) body .player .player-center .player-play svg {
+    width: 22px !important;
+    height: 22px !important;
+  }
+  html.v9:not(#kadr-p10) body .player .player-center .player-skip {
+    width: 40px !important;
+    height: 40px !important;
+    min-width: 40px !important;
+    min-height: 40px !important;
+  }
+  html.v9:not(#kadr-p10) body .player .player-center .player-skip svg {
+    width: 19px !important;
+    height: 19px !important;
+  }
+  html.v9:not(#kadr-p10) body .player .player-center .player-skip span {
+    font-size: 7px !important;
+  }
+  html.v9:not(#kadr-p10) body .player .player-bottom.my-osd-bottom {
+    bottom: calc(8px + env(safe-area-inset-bottom, 0px)) !important;
+    padding: 6px 12px 5px !important;
+  }
+  html.v9:not(#kadr-p10) body .player .player-bottom .player-seek {
+    height: 24px !important;
+    min-height: 24px !important;
+  }
+  html.v9:not(#kadr-p10) body .player .player-actions.my-osd-actions {
+    height: 32px !important;
+    min-height: 32px !important;
+  }
+  html.v9:not(#kadr-p10) body .player .player-actions-right .player-label-btn,
+  html.v9:not(#kadr-p10) body .player .player-actions-right .pe-osd-btn {
+    width: 32px !important;
+    height: 32px !important;
+    min-width: 32px !important;
+    min-height: 32px !important;
+  }
+}
+
+/* 9. Reduced motion / reduced transparency ------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  html.v9:not(#kadr-p10) body .player .player-loading::before {
+    animation: none !important;
+  }
+}
+html.kadr-reduced-motion body .player .player-loading::before {
+  animation: none !important;
+}
+@media (prefers-reduced-transparency: reduce) {
+  html.v9:not(#kadr-p10) body .player .player-bottom.my-osd-bottom,
+  html.v9:not(#kadr-p10) body .player .pp-panel {
+    background: #0c0e12 !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}

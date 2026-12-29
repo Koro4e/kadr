@@ -247,7 +247,7 @@ async fn archive_url_select_multiple_mpeg4_picks_max_height_and_encodes_segments
     let raw = include_str!("fixtures/archive_v2.kadr.plugin.json").replace(r#""take": 1"#, r#""take": 3"#);
     let p = DeclarativeProvider::from_json_dev(&raw, Some(&base)).unwrap().with_policy(Policy::dev());
     let cx = CallCtx::new(Duration::from_secs(4), CancellationToken::new());
-    let item = CatalogItem { item_id: "night_of_the_living_dead".into(), title: String::new(), subtitle: None, year: None, poster: None };
+    let item = CatalogItem { item_id: "night_of_the_living_dead".into(), title: String::new(), subtitle: None, year: None, poster: None, kind: None };
     let raw_c = p.resolve(&item, &cx).await.unwrap();
     let heights: Vec<Option<u16>> = raw_c.iter().map(|c| c.quality.height).collect();
     assert_eq!(heights, vec![Some(1024), Some(720), Some(240)], "height desc; missing-height file sorts last");
@@ -276,7 +276,7 @@ async fn archive_item_without_mpeg4_gives_empty_resolve_404_no_candidate() {
     let p = Arc::new(archive_provider(&base));
     let hub = Hub::new(vec![p.clone()]).with_dev_loopback(true);
     let cx = CallCtx::new(Duration::from_secs(4), CancellationToken::new());
-    let item = CatalogItem { item_id: "audio_only".into(), title: "Audio only".into(), subtitle: None, year: None, poster: None };
+    let item = CatalogItem { item_id: "audio_only".into(), title: "Audio only".into(), subtitle: None, year: None, poster: None, kind: None };
     let raw = p.resolve(&item, &cx).await.expect("no MPEG4 is not an error");
     assert!(raw.is_empty());
     let err = hub.resolve(Some("org.kadr.archive-public-domain"), "audio_only", None, CancellationToken::new()).await.unwrap_err();
@@ -321,7 +321,7 @@ async fn resolve_rejects_item_outside_identifier_allowlist_without_upstream_call
         assert_eq!(err.wire().1, "no_candidate", "{outsider}");
     }
     let cx = CallCtx::new(Duration::from_secs(4), CancellationToken::new());
-    let outsider = CatalogItem { item_id: "ACuckooInTheNest".into(), title: String::new(), subtitle: None, year: None, poster: None };
+    let outsider = CatalogItem { item_id: "ACuckooInTheNest".into(), title: String::new(), subtitle: None, year: None, poster: None, kind: None };
     assert!(p.resolve(&outsider, &cx).await.unwrap().is_empty(), "provider-level resolve also refuses");
     assert_eq!(fx.hits_meta.load(Ordering::SeqCst), 0, "no /metadata request for non-curated items");
     assert_eq!(fx.hits_search.load(Ordering::SeqCst), 0);
@@ -343,7 +343,7 @@ async fn archive_catalog_creator_array_and_missing_year() {
     let base = spawn_fixture(Fixture::default()).await;
     let p = archive_provider(&base);
     let cx = CallCtx::new(Duration::from_secs(4), CancellationToken::new());
-    let q = SearchQuery { q: "mixed".into(), page: 2, kind: None, row: Some("catalog".into()) };
+    let q = SearchQuery { q: "mixed".into(), page: 2, kind: None, row: Some("catalog".into()), year: None, alt_title: None };
     // The catalog row has no title filter; the fixture server answers "mixed"
     // only when the row is the catalog (marker passed via row id is not sent),
     // so the fixture returns catalog_mixed.json for any request without title:(.
@@ -394,7 +394,8 @@ async fn two_providers_in_parallel_async_hls_and_archive_slow_does_not_block_hls
         Arc::new(hls_provider(&base)),
     ])
     .with_dev_loopback(true)
-    // No grace window here: this test is about the early answer, not collection.
+    // The hub now awaits every eligible provider until the total budget; the
+    // slow archive provider must be included, not dropped after the fast HLS one.
     .with_budget(sc_source_engine::hub::Budget {
         collect_after_first_ms: 0,
         ..Default::default()
@@ -409,8 +410,12 @@ async fn two_providers_in_parallel_async_hls_and_archive_slow_does_not_block_hls
     assert_eq!(valid_hls[0].quality.audio_languages, vec!["en".to_string()]);
     assert!(valid_hls[0].url.ends_with("master.m3u8"));
     // HLS answered in ~80ms; the slow archive provider (search 1500 + resolve 750)
-    // must NOT delay the early answer.
-    assert!(elapsed < Duration::from_millis(900), "early answer from fastest valid provider: {elapsed:?}");
+    // is awaited in parallel until it finishes, without waiting for the full budget
+    // and without hiding the fast HLS candidate.
+    assert!(elapsed < Duration::from_millis(4000), "bounded by slow provider, not total budget: {elapsed:?}");
+    // The archive fixture yields no policy-valid candidates for "sample", but the
+    // sweep must have actually waited for it rather than stopping at the fast HLS.
+    assert!(elapsed >= Duration::from_millis(1200), "slow provider was not awaited: {elapsed:?}");
     assert!(out.candidates.iter().all(|c| c.provider != "org.test.openhls.fixture" || c.url.contains("apple.com")));
     assert!(out.candidates.iter().all(|c| !c.url.contains("unlisted.example")));
     assert!(out.failures.iter().any(|f| f.code == "host_not_allowed"), "{:?}", out.failures);

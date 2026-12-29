@@ -22,7 +22,8 @@ use sc_core::{
 #[cfg(test)]
 use sc_core::{PlaybackSpeed, SubtitleBackground};
 use sc_metadata::{
-    CandidateQuery, DiscoverSection, MatchCandidate, MetadataError, MetadataProvider, TmdbClient,
+    CandidateQuery, DiscoverSection, EpisodeQuery, MatchCandidate, MetadataError,
+    MetadataProvider, TmdbClient,
 };
 use sc_services::{
     manual_match_title, CatalogService, EnrichmentReport, EnrichmentStatus, ManualMatch,
@@ -98,7 +99,10 @@ pub(crate) struct AppState {
     /// Optional LAN remote: pairings, command queue and player state. Disabled
     /// by default; the LAN listener lives in its own module/port.
     remote: Arc<super::remote::RemoteHub>,
-    index: Option<Arc<Vec<u8>>>,
+    index: Option<Bytes>,
+    /// Pre-compressed gzip copy of the UI bundle (sibling `<ui_path>.gz`), if built.
+    index_gz: Option<Bytes>,
+    index_etag: Option<String>,
     ui_path: PathBuf,
     started: Instant,
     /// task-50: менеджер плагинов (папки `plugins/`, state.json, логи).
@@ -378,6 +382,31 @@ pub async fn serve(
     ui_path: PathBuf,
     demo: bool,
 ) -> Result<(), Box<dyn Error>> {
+    // Android host (libsc.so launched by the app's LocalServer): die with the
+    // app process that spawned us, so a crash/force-stop never leaves an
+    // orphaned server holding the DB and ports. PR_SET_PDEATHSIG fires when the
+    // spawning thread exits; LocalServer keeps that thread alive for the whole
+    // server lifetime.
+    #[cfg(target_os = "android")]
+    {
+        unsafe extern "C" {
+            fn prctl(option: i32, ...) -> i32;
+            fn getppid() -> i32;
+        }
+        const PR_SET_PDEATHSIG: i32 = 1;
+        const SIGKILL: u64 = 9;
+        unsafe {
+            let parent_before = getppid();
+            let rc = prctl(PR_SET_PDEATHSIG, SIGKILL, 0u64, 0u64, 0u64);
+            let parent_after = getppid();
+            // Close the fork/prctl race: if the spawning app process died before
+            // the signal was armed (or prctl failed), exit instead of orphaning.
+            if rc != 0 || parent_before <= 1 || parent_after != parent_before {
+                eprintln!("android host: parent process is gone; exiting");
+                std::process::exit(1);
+            }
+        }
+    }
     let store = if demo {
         Arc::new(demo_store()?)
     } else {
@@ -396,7 +425,20 @@ pub async fn serve(
         }
         store
     };
-    let index = std::fs::read(&ui_path).ok().map(Arc::new);
+    let index_raw = std::fs::read(&ui_path).ok();
+    let index_gz = std::fs::read(format!("{}.gz", ui_path.display()))
+        .ok()
+        .map(Bytes::from);
+    let index_etag = index_raw.as_deref().map(|bytes| {
+        // FNV-1a over the bundle: cheap at startup, strong enough to key 304s.
+        let mut hash = 0xcbf29ce484222325u64;
+        for byte in bytes {
+            hash ^= u64::from(*byte);
+            hash = hash.wrapping_mul(0x100000001b3);
+        }
+        format!("\"{:x}-{:x}\"", bytes.len(), hash)
+    });
+    let index = index_raw.map(Bytes::from);
     if index.is_none() {
         eprintln!(
             "warning: UI bundle not found at {}; run npm run build in ui/",
@@ -431,7 +473,12 @@ pub async fn serve(
     // a separate small listener is bound; the main server stays on 127.0.0.1.
     let remote_config = super::remote::config_from_env();
     let remote = if remote_config.enabled {
-        match super::remote::start(remote_config).await {
+        match super::remote::start_with_gateway(
+            remote_config,
+            Some(super::remote::GatewayConfig { upstream_port: port }),
+        )
+        .await
+        {
             Ok((hub, _bound, _listener_task)) => {
                 println!("remote: LAN remote listening on {} (pairing endpoint /api/remote/pairing/start)", hub.pair_url);
                 hub
@@ -444,6 +491,10 @@ pub async fn serve(
     } else {
         super::remote::RemoteHub::disabled()
     };
+    // 1.6.4 briefly auto-imported Internet Archive browse rows into the local
+    // catalogue. Remove those legacy rows on upgrade; discovery now comes from
+    // the TMDB-powered shelves instead.
+    remove_legacy_archive_catalog(&store);
     let state = AppState {
         store,
         demo,
@@ -458,6 +509,8 @@ pub async fn serve(
         timeline_cache_dir,
         remote,
         index,
+        index_gz,
+        index_etag,
         ui_path,
         started: Instant::now(),
         plugins: Arc::new(sc_plugin_host::PluginManager::from_env(&plugin_data_dir(&db))),
@@ -496,6 +549,23 @@ pub(crate) fn plugin_data_dir(db: &Option<PathBuf>) -> PathBuf {
         .unwrap_or_else(|| PathBuf::from("."))
 }
 
+fn remove_legacy_archive_catalog(store: &Store) {
+    let Ok(titles) = store.list_all_titles() else {
+        return;
+    };
+    let mut removed = 0usize;
+    for title in titles {
+        if title.id.starts_with("online:org.kadr.archive-public-domain:")
+            && matches!(store.delete_title(&title.id), Ok(true))
+        {
+            removed += 1;
+        }
+    }
+    if removed > 0 {
+        println!("catalog: removed {removed} legacy Internet Archive entries");
+    }
+}
+
 fn build_app(state: AppState) -> Router {
     let sources_state = sources_api::SourcesState::from_env();
     Router::new()
@@ -507,6 +577,7 @@ fn build_app(state: AppState) -> Router {
         get(search_history).delete(search_history_clear),
     )
     .route("/api/discover", get(discover))
+    .route("/api/recommendations/for-you", get(personal_recommendations))
     .route("/api/titles/{id}", get(title_detail))
     .route("/api/titles/{id}/related", get(title_related))
     .route("/api/titles/{id}/media", get(trailers_api::title_media))
@@ -548,6 +619,8 @@ fn build_app(state: AppState) -> Router {
     .route("/api/remote/commands", get(remote_commands))
     .route("/api/remote/state", post(remote_state_put))
     .route("/api/remote/state/clear", post(remote_state_clear))
+    .route("/api/cast", axum::routing::any(cast_api))
+    .route("/api/cast/{*rest}", axum::routing::any(cast_api))
     .route("/api/data/reset", post(data_reset))
         .merge(collections_api::routes())
         .merge(mood_api::routes())
@@ -687,14 +760,18 @@ fn is_loopback_authority(authority: &str) -> bool {
         || host.eq_ignore_ascii_case("localhost")
 }
 
-async fn static_index(State(state): State<AppState>, uri: Uri) -> Response {
+async fn static_index(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    uri: Uri,
+) -> Response {
     if uri.path() == "/api" || uri.path().starts_with("/api/") {
         return ApiError::not_found("unknown API endpoint").into_response();
     }
     if uri.path() == "/favicon.ico" {
         return StatusCode::NO_CONTENT.into_response();
     }
-    let Some(index) = state.index else {
+    let Some(index) = state.index.clone() else {
         let hint = format!(
             "<!doctype html><meta charset=utf-8><title>KADR</title>\
              <body style=\"background:#0d0e0c;color:#e8e6df;font:16px sans-serif;padding:48px\">\
@@ -712,15 +789,71 @@ npm run build</pre>\
         )
             .into_response();
     };
-    Response::builder()
+    // Revalidate cheaply: the bundle is static between builds and carries a strong
+    // ETag, so repeat loads answer 304 (and after a rebuild the new ETag loads).
+    let etag = state.index_etag.as_deref();
+    if let (Some(tag), Some(inm)) = (
+        etag,
+        headers
+            .get(header::IF_NONE_MATCH)
+            .and_then(|value| value.to_str().ok()),
+    ) {
+        if inm.split(',').any(|candidate| {
+            let candidate = candidate.trim();
+            candidate == tag || candidate == "*" || candidate == format!("W/{tag}")
+        }) {
+            return Response::builder()
+                .status(StatusCode::NOT_MODIFIED)
+                .header(header::ETAG, tag)
+                .header(header::CACHE_CONTROL, HeaderValue::from_static("no-cache"))
+                .header(header::VARY, HeaderValue::from_static("Accept-Encoding"))
+                .body(Body::empty())
+                .unwrap_or_else(|_| StatusCode::INTERNAL_SERVER_ERROR.into_response());
+        }
+    }
+    let gzip_ok = headers
+        .get(header::ACCEPT_ENCODING)
+        .and_then(|value| value.to_str().ok())
+        .map(|value| {
+            value
+                .to_ascii_lowercase()
+                .split(',')
+                .any(|part| part.trim().starts_with("gzip"))
+        })
+        .unwrap_or(false);
+    let gz = if gzip_ok { state.index_gz.clone() } else { None };
+    let (body, encoding) = match gz {
+        Some(gz) => (gz, Some("gzip")),
+        None => (index, None),
+    };
+    let mut builder = Response::builder()
         .status(StatusCode::OK)
         .header(
             header::CONTENT_TYPE,
             HeaderValue::from_static("text/html; charset=utf-8"),
         )
-        .header(header::CACHE_CONTROL, HeaderValue::from_static("no-store"))
-        .body(Body::from(index.as_ref().clone()))
+        // no-cache = store but revalidate (304) — never a blind no-store re-download.
+        .header(header::CACHE_CONTROL, HeaderValue::from_static("no-cache"))
+        .header(header::VARY, HeaderValue::from_static("Accept-Encoding"));
+    if let Some(tag) = etag {
+        builder = builder.header(header::ETAG, tag);
+    }
+    if let Some(enc) = encoding {
+        builder = builder.header(header::CONTENT_ENCODING, HeaderValue::from_static(enc));
+    }
+    builder
+        .body(Body::from(body))
         .unwrap_or_else(|_| StatusCode::INTERNAL_SERVER_ERROR.into_response())
+}
+
+/// Android host marker passed by the launcher (`SC_HOST_PLATFORM=android`);
+/// the UI uses it to skip desktop folder prompts and rely on the phone video
+/// search instead.
+fn host_platform() -> Option<String> {
+    std::env::var("SC_HOST_PLATFORM")
+        .ok()
+        .map(|value| value.trim().to_ascii_lowercase())
+        .filter(|value| !value.is_empty() && value.len() <= 32)
 }
 
 async fn health(State(state): State<AppState>) -> ApiResult<Json<Value>> {
@@ -732,6 +865,7 @@ async fn health(State(state): State<AppState>) -> ApiResult<Json<Value>> {
     Ok(Json(json!({
         "ok": true,
         "demo": state.demo,
+        "host_platform": host_platform(),
         "catalog_titles": page.total,
         "library_files": library_files,
         "uptime_secs": state.started.elapsed().as_secs(),
@@ -775,6 +909,7 @@ async fn bootstrap(State(state): State<AppState>) -> ApiResult<Json<Value>> {
     let personal_ratings = state.store.personal_ratings().map_err(internal)?;
     Ok(Json(json!({
         "demo": state.demo,
+        "host_platform": host_platform(),
         "catalog": page.items,
         "continue": current,
         "favorites": favorites.iter().map(|title| &title.id).collect::<Vec<_>>(),
@@ -1011,6 +1146,59 @@ fn display_name(title: &Title) -> String {
 
 const CATALOG_CACHE_TTL: Duration = Duration::from_secs(60);
 
+/// Identity of a title for de-duplication: same TMDB id + same kind = one title,
+/// even when the store holds both a local library row and a `tmdb:*` stub.
+fn title_dedupe_key(title: &Title) -> String {
+    match title.external_ids.tmdb {
+        Some(tmdb) => format!(
+            "{}:{tmdb}",
+            match title.kind {
+                MediaKind::Movie => "movie",
+                MediaKind::Series => "series",
+            }
+        ),
+        None => format!("id:{}", title.id),
+    }
+}
+
+/// Which duplicate row to keep: a real library row beats a `tmdb:*` stub,
+/// then richer metadata wins.
+fn title_keep_rank(title: &Title) -> (u8, u8, u8, u8) {
+    (
+        u8::from(!title.id.starts_with("tmdb:")),
+        u8::from(title.rating.is_some()),
+        u8::from(title.artwork.poster.is_some()),
+        u8::from(!title.genres.is_empty() || !title.cast.is_empty()),
+    )
+}
+
+/// Collapse duplicates in place-order: the first position is kept, and a later
+/// duplicate replaces it only when its [`title_keep_rank`] is strictly higher.
+fn dedupe_titles<T>(
+    items: Vec<T>,
+    key: impl Fn(&T) -> String,
+    rank: impl Fn(&T) -> (u8, u8, u8, u8),
+) -> Vec<T> {
+    let mut positions: HashMap<String, usize> = HashMap::new();
+    let mut out: Vec<T> = Vec::with_capacity(items.len());
+    for item in items {
+        let k = key(&item);
+        if let Some(&at) = positions.get(&k) {
+            if rank(&item) > rank(&out[at]) {
+                out[at] = item;
+            }
+        } else {
+            positions.insert(k, out.len());
+            out.push(item);
+        }
+    }
+    out
+}
+
+fn dedupe_title_rows(titles: Vec<Title>) -> Vec<Title> {
+    dedupe_titles(titles, title_dedupe_key, title_keep_rank)
+}
+
 async fn catalog(
     State(state): State<AppState>,
     params: Result<Query<CatalogParams>, QueryRejection>,
@@ -1057,10 +1245,14 @@ async fn catalog(
 
     let (items, total): (Vec<Title>, usize) = match indexed {
         Some(entries) => {
-            let mut matched: Vec<IndexedTitle> = entries
-                .into_iter()
-                .filter(|entry| matches_catalog_filters(entry, &query))
-                .collect();
+            let mut matched: Vec<IndexedTitle> = dedupe_titles(
+                entries
+                    .into_iter()
+                    .filter(|entry| matches_catalog_filters(entry, &query))
+                    .collect(),
+                |entry| title_dedupe_key(&entry.title),
+                |entry| title_keep_rank(&entry.title),
+            );
             if sort == CatalogSort::AddedDesc {
                 for entry in &mut matched {
                     entry.added_at = added_at_by_id.get(&entry.title.id).cloned().unwrap_or_default();
@@ -1073,7 +1265,9 @@ async fn catalog(
         }
         None => {
             let page = state.store.list_titles(&query, limit).map_err(internal)?;
-            (page.items, page.total)
+            let deduped = dedupe_title_rows(page.items);
+            let total = deduped.len();
+            (deduped, total)
         }
     };
     // Additive field: every catalog item carries its "added to library" time
@@ -1159,10 +1353,59 @@ async fn search_history_clear(State(state): State<AppState>) -> ApiResult<Json<V
     Ok(Json(json!({ "ok": true })))
 }
 
+/// Remote catalog ids look like `tmdb:movie:259695` / `tmdb:tv:224377` (the
+/// same shape the discovery endpoints hand to the UI). TMDB's provider expects
+/// `movie:259695` / `tv:224377`.
+fn tmdb_provider_item_id(id: &str) -> Option<String> {
+    let rest = id.strip_prefix("tmdb:")?;
+    let (kind, number) = rest.split_once(':')?;
+    if !matches!(kind, "movie" | "tv") {
+        return None;
+    }
+    if number.is_empty() || !number.chars().all(|c| c.is_ascii_digit()) {
+        return None;
+    }
+    Some(format!("{kind}:{number}"))
+}
+
 async fn title_detail(
     State(state): State<AppState>,
     UrlPath(id): UrlPath<String>,
 ) -> ApiResult<Json<Value>> {
+    // A title that only exists in the TMDB catalogue (discovery, search, home
+    // trends) still opens the full detail page: everything comes live from the
+    // provider in the same shape as a local library title.
+    if let Some(provider_item_id) = tmdb_provider_item_id(&id) {
+        let Some(provider) = state.metadata.clone() else {
+            return Err(ApiError::not_found("title not found"));
+        };
+        let language = state.enrichment_language();
+        let title = provider
+            .fetch_title(&provider_item_id, language)
+            .await
+            .map_err(internal)?;
+        let mut episodes = Vec::new();
+        if title.kind == MediaKind::Series {
+            if let Ok(list) = provider
+                .fetch_episodes(
+                    &EpisodeQuery {
+                        provider_item_id: provider_item_id.clone(),
+                        season: 1,
+                    },
+                    language,
+                )
+                .await
+            {
+                episodes = list;
+            }
+        }
+        return Ok(Json(json!({
+            "title": title,
+            "episodes": episodes,
+            "progress": null,
+            "catalog_only": true,
+        })));
+    }
     let title = state
         .store
         .get_title(&id)
@@ -1188,6 +1431,22 @@ async fn title_related(
     params: Result<Query<RelatedParams>, QueryRejection>,
 ) -> ApiResult<Json<Value>> {
     let params = query_payload(params)?;
+    let limit = params.limit.unwrap_or(12).clamp(1, 40);
+    // Catalogue-only titles (not in the local library) get the same "more like
+    // this" shelf straight from the provider recommendations.
+    if let Some(provider_item_id) = tmdb_provider_item_id(&id) {
+        let Some(provider) = state.metadata.clone() else {
+            return Ok(Json(json!({ "items": [] })));
+        };
+        if state.demo {
+            return Ok(Json(json!({ "items": [] })));
+        }
+        let items = provider
+            .recommendation_titles(&provider_item_id, state.enrichment_language(), limit)
+            .await
+            .unwrap_or_default();
+        return Ok(Json(json!({ "items": items })));
+    }
     let items = state
         .catalog_service()
         .related_titles(&id, params.limit.unwrap_or(12))
@@ -1234,7 +1493,7 @@ async fn discover(
         language,
         limit,
     };
-    let items = match state.discovery.get(&key) {
+    let mut items = match state.discovery.get(&key) {
         Some(items) => items,
         None => match provider.discover_titles(section, language, limit).await {
             Ok(mut items) => {
@@ -1248,6 +1507,22 @@ async fn discover(
             }
         },
     };
+    // «Ещё в каталоге TMDB» must never repeat what is already in the library
+    // (same TMDB id + kind), otherwise the catalog shows the same film twice.
+    let library_keys: std::collections::HashSet<String> = state
+        .store
+        .list_all_titles()
+        .map(|titles| titles.iter().map(title_dedupe_key).collect())
+        .unwrap_or_default();
+    items.retain(|title| !library_keys.contains(&title_dedupe_key(title)));
+    items = dedupe_title_rows(items);
+    items.truncate(limit);
+    if items.is_empty() {
+        payload["available"] = json!(true);
+        payload["provider"] = json!(provider.id());
+        payload["items"] = json!([]);
+        return Ok(Json(payload));
+    }
     payload["available"] = json!(true);
     payload["provider"] = json!(provider.id());
     payload["items"] = json!(items);
@@ -1261,11 +1536,18 @@ async fn title_recommendations(
 ) -> ApiResult<Json<Value>> {
     let params = query_payload(params)?;
     let limit = clamp_discovery_limit(params.limit, 12);
-    let title = state
-        .store
-        .get_title(&id)
-        .map_err(internal)?
-        .ok_or_else(|| ApiError::not_found("title not found"))?;
+    let remote_item = tmdb_provider_item_id(&id);
+    let local_title = if remote_item.is_some() {
+        None
+    } else {
+        Some(
+            state
+                .store
+                .get_title(&id)
+                .map_err(internal)?
+                .ok_or_else(|| ApiError::not_found("title not found"))?,
+        )
+    };
     let mut payload = json!({
         "available": true,
         "provider": Value::Null,
@@ -1286,17 +1568,23 @@ async fn title_recommendations(
     // A local title that was never matched to TMDB has nothing to ask for.
     // Saying so explicitly (`available` stays true: the provider works) lets
     // the UI offer "enrich metadata" instead of "no recommendations".
-    let Some(tmdb_id) = title.external_ids.tmdb else {
-        payload["reason"] = json!("not_matched");
-        return Ok(Json(payload));
-    };
-    let provider_item_id = format!(
-        "{}:{tmdb_id}",
-        match title.kind {
-            MediaKind::Movie => "movie",
-            MediaKind::Series => "tv",
+    let provider_item_id = match remote_item {
+        Some(item_id) => item_id,
+        None => {
+            let title = local_title.expect("local title was loaded above");
+            let Some(tmdb_id) = title.external_ids.tmdb else {
+                payload["reason"] = json!("not_matched");
+                return Ok(Json(payload));
+            };
+            format!(
+                "{}:{tmdb_id}",
+                match title.kind {
+                    MediaKind::Movie => "movie",
+                    MediaKind::Series => "tv",
+                }
+            )
         }
-    );
+    };
     let self_remote_id = format!("tmdb:{provider_item_id}");
     let language = state.enrichment_language();
     let key = DiscoveryCacheKey::Recommendations {
@@ -1328,6 +1616,524 @@ async fn title_recommendations(
     Ok(Json(payload))
 }
 
+/// `GET /api/recommendations/for-you?limit=20`
+///
+/// A personal shelf built from what the viewer actually did: personal ratings,
+/// favourites, the watchlist and watch progress point at strong local titles;
+/// their TMDB "recommendations" are blended (anchors that matter more and
+/// titles endorsed by several anchors rank first). Titles already in the local
+/// library are skipped so the shelf shows something new.
+async fn personal_recommendations(
+    State(state): State<AppState>,
+    params: Result<Query<RelatedParams>, QueryRejection>,
+) -> ApiResult<Json<Value>> {
+    let params = query_payload(params)?;
+    let limit = clamp_discovery_limit(params.limit, 20);
+    let mut payload = json!({
+        "available": true,
+        "provider": Value::Null,
+        "reason": Value::Null,
+        "items": [],
+        "based_on": [],
+        "queries": [],
+        "genres": [],
+    });
+    if state.demo {
+        payload["available"] = json!(false);
+        payload["reason"] = json!("demo_mode");
+        return Ok(Json(payload));
+    }
+    let Some(provider) = state.metadata.clone() else {
+        payload["available"] = json!(false);
+        payload["reason"] = json!(state.metadata_reason.unwrap_or("missing_credential"));
+        return Ok(Json(payload));
+    };
+    payload["provider"] = json!(provider.id());
+
+    let titles = dedupe_title_rows(state.store.list_all_titles().map_err(internal)?);
+    let by_id: HashMap<&str, &Title> = titles.iter().map(|title| (title.id.as_str(), title)).collect();
+
+    // ── 1. Explicit signals: ratings, favourites, watchlist, progress ──────
+    let mut weights: HashMap<String, f64> = HashMap::new();
+    let mut disliked: std::collections::HashSet<String> = std::collections::HashSet::new();
+    let mut used_queries: Vec<String> = Vec::new();
+    {
+        let mut bump = |id: &str, delta: f64| {
+            if by_id.contains_key(id) {
+                *weights.entry(id.to_string()).or_insert(0.0) += delta;
+            }
+        };
+        for row in state.store.personal_ratings().map_err(internal)? {
+            if let Some(rating) = row.rating {
+                if rating >= 6 {
+                    bump(&row.title_id, 2.0 + f64::from(rating - 5) * 1.4);
+                } else if rating <= 4 {
+                    bump(&row.title_id, -2.0);
+                    disliked.insert(row.title_id.clone());
+                } else {
+                    bump(&row.title_id, 1.0);
+                }
+            }
+            if row.watched && !disliked.contains(&row.title_id) {
+                bump(&row.title_id, 2.0);
+            }
+        }
+        for title in state.store.favorites().map_err(internal)? {
+            bump(&title.id, 4.0);
+        }
+        for entry in state.store.watchlist().map_err(internal)? {
+            bump(&entry.title_id, 3.0);
+        }
+        for progress in state.store.all_progress().map_err(internal)? {
+            if progress.position_secs > 0.0 && !disliked.contains(&progress.title_id) {
+                bump(&progress.title_id, if progress.watched { 1.2 } else { 3.2 });
+            }
+        }
+
+        // ── 2. Search history → soft taste signals ─────────────────────────
+        // What the viewer searched for is the freshest statement of intent:
+        // titles matching a recent query become lighter anchors, and the query
+        // itself is surfaced back to the UI ("вы искали …").
+        let normalize = |text: &str| text.to_lowercase().replace('ё', "е");
+        let history = state.store.recent_searches(12).unwrap_or_default();
+        for (index, raw) in history.iter().enumerate() {
+            let query = raw.trim();
+            if query.chars().count() < 2 {
+                continue;
+            }
+            let needle = normalize(query);
+            let recency = (1.0 - 0.08 * index.min(8) as f64).max(0.35);
+            let mut hits: Vec<(&Title, f64)> = Vec::new();
+            for title in &titles {
+                if disliked.contains(&title.id) {
+                    continue;
+                }
+                let title_text = normalize(&format!(
+                    "{} {} {}",
+                    title.title.ru.clone().unwrap_or_default(),
+                    title.title.en.clone().unwrap_or_default(),
+                    title.original_title.clone().unwrap_or_default()
+                ));
+                let title_hit = title_text.contains(&needle);
+                let mut hay = title_text;
+                for g in &title.genres {
+                    if let Some(v) = &g.name.ru {
+                        hay.push(' ');
+                        hay.push_str(&normalize(v));
+                    }
+                    if let Some(v) = &g.name.en {
+                        hay.push(' ');
+                        hay.push_str(&normalize(v));
+                    }
+                }
+                for person in title.directors.iter().chain(title.cast.iter()) {
+                    hay.push(' ');
+                    hay.push_str(&normalize(&person.name));
+                }
+                if !hay.contains(&needle) {
+                    continue;
+                }
+                let strength = if title_hit { 1.0 } else { 0.55 };
+                let quality = title.rating.map(|r| f64::from(r.value())).unwrap_or(6.0);
+                hits.push((title, strength * (0.7 + quality / 20.0)));
+            }
+            hits.sort_by(|a, b| {
+                b.1.partial_cmp(&a.1)
+                    .unwrap_or(std::cmp::Ordering::Equal)
+                    .then_with(|| a.0.id.cmp(&b.0.id))
+            });
+            hits.truncate(6);
+            if hits.is_empty() {
+                continue;
+            }
+            if used_queries.len() < 4 {
+                used_queries.push(query.to_string());
+            }
+            for (title, strength) in hits {
+                bump(&title.id, 1.5 * recency * strength);
+            }
+        }
+    }
+
+    // ── 3. Taste profile: genres and people from positive signals ──────────
+    let mut genre_profile: HashMap<String, (f64, String, String)> = HashMap::new();
+    let mut people_profile: HashMap<String, f64> = HashMap::new();
+    for (id, weight) in &weights {
+        if *weight <= 0.0 {
+            continue;
+        }
+        let Some(title) = by_id.get(id.as_str()) else { continue };
+        for g in &title.genres {
+            let ru = g.name.ru.clone().unwrap_or_default();
+            let en = g.name.en.clone().unwrap_or_else(|| ru.clone());
+            let key = if !en.trim().is_empty() {
+                en.trim().to_lowercase()
+            } else {
+                ru.trim().to_lowercase()
+            };
+            if key.is_empty() {
+                continue;
+            }
+            let entry = genre_profile
+                .entry(key)
+                .or_insert((0.0, ru.clone(), en.clone()));
+            entry.0 += *weight;
+        }
+        for person in title.directors.iter().chain(title.cast.iter()) {
+            let name = person.name.trim().to_lowercase();
+            if name.chars().count() >= 3 {
+                *people_profile.entry(name).or_insert(0.0) += *weight;
+            }
+        }
+    }
+    let mut disliked_genres: HashMap<String, f64> = HashMap::new();
+    for id in &disliked {
+        let Some(title) = by_id.get(id.as_str()) else { continue };
+        for g in &title.genres {
+            let key = g
+                .name
+                .en
+                .clone()
+                .or_else(|| g.name.ru.clone())
+                .unwrap_or_default()
+                .trim()
+                .to_lowercase();
+            if !key.is_empty() {
+                *disliked_genres.entry(key).or_insert(0.0) += 1.0;
+            }
+        }
+    }
+    let mut max_genre_weight = genre_profile
+        .values()
+        .map(|(weight, _, _)| *weight)
+        .fold(0.0_f64, f64::max)
+        .max(1.0);
+    let mut top_genres: Vec<(f64, String, String)> = genre_profile
+        .values()
+        .filter(|(weight, _, _)| *weight > 0.0)
+        .map(|(weight, ru, en)| (*weight, en.clone(), ru.clone()))
+        .collect();
+    top_genres.sort_by(|a, b| {
+        b.0.partial_cmp(&a.0)
+            .unwrap_or(std::cmp::Ordering::Equal)
+            .then_with(|| a.1.cmp(&b.1))
+    });
+    let genres_payload: Vec<Value> = top_genres
+        .iter()
+        .take(4)
+        .map(|(_, en, ru)| json!({ "en": en, "ru": ru }))
+        .collect();
+    let search_queries: Vec<String> = used_queries
+        .iter()
+        .map(|q| q.trim().chars().take(48).collect::<String>())
+        .collect();
+    payload["queries"] = json!(search_queries);
+    payload["genres"] = json!(genres_payload);
+
+    let language = state.enrichment_language();
+    let mut anchors: Vec<(f64, Title)> = weights
+        .iter()
+        .filter(|(_, weight)| **weight > 0.5)
+        .filter_map(|(id, weight)| {
+            by_id
+                .get(id.as_str())
+                .filter(|title| title.external_ids.tmdb.is_some())
+                .map(|title| (*weight, (*title).clone()))
+        })
+        .collect();
+    anchors.sort_by(|a, b| {
+        b.0.partial_cmp(&a.0)
+            .unwrap_or(std::cmp::Ordering::Equal)
+            .then_with(|| a.1.id.cmp(&b.1.id))
+    });
+    anchors.truncate(6);
+
+    // ── 4. Recent searches that did not match the local library ───────────
+    // A query for a title outside the library (e.g. a new series) is still a
+    // clear intent signal: ask TMDB for that title and use it as a soft anchor.
+    // Its genres/people feed the same taste profile as ratings and favourites.
+    let extra_queries: Vec<(String, f64)> = state
+        .store
+        .recent_searches(12)
+        .unwrap_or_default()
+        .iter()
+        .enumerate()
+        .filter_map(|(index, raw)| {
+            let query = raw.trim();
+            if query.chars().count() < 2
+                || used_queries
+                    .iter()
+                    .any(|used| used.eq_ignore_ascii_case(query))
+            {
+                return None;
+            }
+            let recency = (1.0 - 0.08 * index.min(8) as f64).max(0.35);
+            Some((query.to_string(), recency))
+        })
+        .take(3)
+        .collect();
+    if !extra_queries.is_empty() {
+        let searches = extra_queries.iter().map(|(query, _)| {
+            let provider = provider.clone();
+            let query = query.clone();
+            async move { provider.search_titles(&query, language).await }
+        });
+        let search_results = futures_util::future::join_all(searches).await;
+        let mut wanted: Vec<(f64, String)> = Vec::new();
+        for ((_, recency), result) in extra_queries.iter().zip(search_results) {
+            let Ok(hits) = result else { continue };
+            if let Some(hit) = hits.into_iter().find(|hit| !hit.provider_item_id.is_empty()) {
+                wanted.push((2.4 * recency, hit.provider_item_id));
+            }
+        }
+        let fetches = wanted.iter().map(|(_, item_id)| {
+            let provider = provider.clone();
+            let item_id = item_id.clone();
+            async move { provider.fetch_title(&item_id, language).await }
+        });
+        let fetched = futures_util::future::join_all(fetches).await;
+        let mut added_remote = false;
+        for ((weight, _), result) in wanted.into_iter().zip(fetched) {
+            let Ok(title) = result else { continue };
+            if title.external_ids.tmdb.is_none() {
+                continue;
+            }
+            let profile_weight = weight * 0.8;
+            for g in &title.genres {
+                let ru = g.name.ru.clone().unwrap_or_default();
+                let en = g.name.en.clone().unwrap_or_else(|| ru.clone());
+                let key = if !en.trim().is_empty() {
+                    en.trim().to_lowercase()
+                } else {
+                    ru.trim().to_lowercase()
+                };
+                if !key.is_empty() {
+                    genre_profile
+                        .entry(key)
+                        .or_insert((0.0, ru, en))
+                        .0 += profile_weight;
+                }
+            }
+            for person in title.directors.iter().chain(title.cast.iter()) {
+                let name = person.name.trim().to_lowercase();
+                if name.chars().count() >= 3 {
+                    *people_profile.entry(name).or_insert(0.0) += profile_weight;
+                }
+            }
+            added_remote = true;
+            anchors.push((weight, title));
+        }
+        if added_remote {
+            max_genre_weight = genre_profile
+                .values()
+                .map(|(weight, _, _)| *weight)
+                .fold(0.0_f64, f64::max)
+                .max(1.0);
+            let mut refreshed: Vec<(f64, String, String)> = genre_profile
+                .values()
+                .filter(|(weight, _, _)| *weight > 0.0)
+                .map(|(weight, ru, en)| (*weight, en.clone(), ru.clone()))
+                .collect();
+            refreshed.sort_by(|a, b| {
+                b.0.partial_cmp(&a.0)
+                    .unwrap_or(std::cmp::Ordering::Equal)
+                    .then_with(|| a.1.cmp(&b.1))
+            });
+            payload["genres"] = json!(refreshed
+                .iter()
+                .take(4)
+                .map(|(_, en, ru)| json!({ "en": en, "ru": ru }))
+                .collect::<Vec<_>>());
+            if payload["queries"].as_array().map(|q| q.is_empty()).unwrap_or(true) {
+                payload["queries"] = json!(extra_queries
+                    .iter()
+                    .take(4)
+                    .map(|(q, _)| q.chars().take(48).collect::<String>())
+                    .collect::<Vec<_>>());
+            }
+        }
+    }
+    anchors.sort_by(|a, b| {
+        b.0.partial_cmp(&a.0)
+            .unwrap_or(std::cmp::Ordering::Equal)
+            .then_with(|| a.1.id.cmp(&b.1.id))
+    });
+    anchors.truncate(8);
+    if anchors.is_empty() {
+        payload["reason"] = json!("no_signals");
+        return Ok(Json(payload));
+    }
+
+    let in_library: std::collections::HashSet<String> =
+        titles.iter().map(title_dedupe_key).collect();
+    // Warm every uncached anchor request concurrently: the TMDB calls are independent,
+    // so a cold personal shelf costs one round-trip instead of up to six in sequence.
+    let missing: Vec<(DiscoveryCacheKey, String)> = anchors
+        .iter()
+        .filter_map(|(_, anchor)| {
+            let tmdb_id = anchor.external_ids.tmdb?;
+            let prefix = match anchor.kind {
+                MediaKind::Movie => "movie",
+                MediaKind::Series => "tv",
+            };
+            let provider_item_id = format!("{prefix}:{tmdb_id}");
+            let key = DiscoveryCacheKey::Recommendations {
+                item_id: provider_item_id.clone(),
+                language,
+                limit: 12,
+            };
+            state
+                .discovery
+                .get(&key)
+                .is_none()
+                .then_some((key, provider_item_id))
+        })
+        .collect();
+    if !missing.is_empty() {
+        let fetches = missing.iter().map(|(_, item_id)| {
+            let provider = provider.clone();
+            let item_id = item_id.clone();
+            async move { provider.recommendation_titles(&item_id, language, 12).await }
+        });
+        let results = futures_util::future::join_all(fetches).await;
+        for ((key, _), result) in missing.into_iter().zip(results) {
+            if let Ok(mut items) = result {
+                items.truncate(12);
+                state.discovery.put(key, items);
+            }
+        }
+    }
+    let mut scored: HashMap<String, (f64, Title)> = HashMap::new();
+    let mut based_on: Vec<Value> = Vec::new();
+    for (rank, (weight, anchor)) in anchors.iter().enumerate() {
+        let Some(tmdb_id) = anchor.external_ids.tmdb else { continue };
+        let prefix = match anchor.kind {
+            MediaKind::Movie => "movie",
+            MediaKind::Series => "tv",
+        };
+        let provider_item_id = format!("{prefix}:{tmdb_id}");
+        let anchor_score = weight * (1.0 - 0.1 * rank as f64);
+        let key = DiscoveryCacheKey::Recommendations {
+            item_id: provider_item_id.clone(),
+            language,
+            limit: 12,
+        };
+        let list = match state.discovery.get(&key) {
+            Some(items) => items,
+            None => match provider.recommendation_titles(&provider_item_id, language, 12).await {
+                Ok(mut items) => {
+                    items.truncate(12);
+                    state.discovery.put(key, items.clone());
+                    items
+                }
+                Err(_) => Vec::new(),
+            },
+        };
+        if list.is_empty() {
+            continue;
+        }
+        if based_on.len() < 3 {
+            based_on.push(json!({
+                "id": anchor.id,
+                "title": anchor.title.ru.clone().or_else(|| anchor.title.en.clone()).unwrap_or_default(),
+            }));
+        }
+        for item in list {
+            let item_key = title_dedupe_key(&item);
+            if in_library.contains(&item_key) || item.id == format!("tmdb:{provider_item_id}") {
+                continue;
+            }
+            // Genre affinity: how much of the viewer's taste this title covers.
+            let mut affinity = 0.0_f64;
+            let mut dislike = 0.0_f64;
+            for g in &item.genres {
+                let genre_key = g
+                    .name
+                    .en
+                    .clone()
+                    .or_else(|| g.name.ru.clone())
+                    .unwrap_or_default()
+                    .trim()
+                    .to_lowercase();
+                if let Some((genre_weight, _, _)) = genre_profile.get(&genre_key) {
+                    affinity += *genre_weight / max_genre_weight;
+                }
+                if let Some(hits) = disliked_genres.get(&genre_key) {
+                    dislike += *hits;
+                }
+            }
+            // People affinity: favourite actors / directors carry over.
+            let mut people_score = 0.0_f64;
+            for person in item.directors.iter().chain(item.cast.iter()) {
+                let name = person.name.trim().to_lowercase();
+                if let Some(person_weight) = people_profile.get(&name) {
+                    people_score += (*person_weight).min(6.0);
+                }
+            }
+            let mut multiplier =
+                0.72 + 0.5 * affinity.min(1.2) + 0.38 * (people_score / 8.0).min(1.0);
+            if dislike > 0.0 && affinity <= 0.02 {
+                multiplier *= 0.5;
+            }
+            let add = anchor_score * multiplier.max(0.2);
+            scored
+                .entry(item_key)
+                .and_modify(|(score, _)| *score += add)
+                .or_insert((add, item));
+        }
+    }
+    let mut ranked: Vec<(f64, Title)> = scored
+        .into_values()
+        .map(|(score, title)| {
+            let quality = title.rating.map(|rating| f64::from(rating.value())).unwrap_or(6.0);
+            (score * (0.7 + quality / 20.0), title)
+        })
+        .collect();
+    ranked.sort_by(|a, b| {
+        b.0.partial_cmp(&a.0)
+            .unwrap_or(std::cmp::Ordering::Equal)
+            .then_with(|| a.1.id.cmp(&b.1.id))
+    });
+    // Diversity: no more than 3 titles of one primary genre in the main pass,
+    // then backfill from the overflow so the shelf stays full.
+    let mut picked: Vec<(f64, Title)> = Vec::new();
+    let mut overflow: Vec<(f64, Title)> = Vec::new();
+    let mut primary_counts: HashMap<String, usize> = HashMap::new();
+    for (score, title) in ranked {
+        let primary = title
+            .genres
+            .first()
+            .and_then(|g| g.name.en.clone().or_else(|| g.name.ru.clone()))
+            .map(|name| name.trim().to_lowercase())
+            .filter(|name| !name.is_empty());
+        let capped = primary
+            .as_ref()
+            .map(|key| primary_counts.get(key).copied().unwrap_or(0) >= 3)
+            .unwrap_or(false);
+        if picked.len() >= limit || capped {
+            overflow.push((score, title));
+            continue;
+        }
+        if let Some(key) = &primary {
+            *primary_counts.entry(key.clone()).or_insert(0) += 1;
+        }
+        picked.push((score, title));
+    }
+    for item in overflow {
+        if picked.len() >= limit {
+            break;
+        }
+        picked.push(item);
+    }
+    let items: Vec<Title> = picked.into_iter().take(limit).map(|(_, title)| title).collect();
+    payload["items"] = json!(items);
+    payload["based_on"] = json!(based_on);
+    if payload["items"].as_array().map(|list| list.is_empty()).unwrap_or(true) {
+        payload["reason"] = json!("no_candidates");
+    }
+    Ok(Json(payload))
+}
+
 /// Where a title is legally available, according to TMDB watch/providers
 /// data (sourced from JustWatch). The response always carries the required
 /// attribution and the JustWatch link for the requested region.
@@ -1342,11 +2148,18 @@ async fn title_watch_providers(
 ) -> ApiResult<Json<Value>> {
     let params = query_payload(params)?;
     let region = normalize_watch_region(params.region.as_deref().unwrap_or("RU"))?;
-    let title = state
-        .store
-        .get_title(&id)
-        .map_err(internal)?
-        .ok_or_else(|| ApiError::not_found("title not found"))?;
+    let remote_item = tmdb_provider_item_id(&id);
+    let local_title = if remote_item.is_some() {
+        None
+    } else {
+        Some(
+            state
+                .store
+                .get_title(&id)
+                .map_err(internal)?
+                .ok_or_else(|| ApiError::not_found("title not found"))?,
+        )
+    };
     let mut payload = json!({
         "available": false,
         "provider": Value::Null,
@@ -1373,17 +2186,23 @@ async fn title_watch_providers(
         return Ok(Json(payload));
     };
     payload["provider"] = json!(provider.id());
-    let Some(tmdb_id) = title.external_ids.tmdb else {
-        payload["reason"] = json!("not_matched");
-        return Ok(Json(payload));
-    };
-    let provider_item_id = format!(
-        "{}:{tmdb_id}",
-        match title.kind {
-            MediaKind::Movie => "movie",
-            MediaKind::Series => "tv",
+    let provider_item_id = match remote_item {
+        Some(item_id) => item_id,
+        None => {
+            let title = local_title.expect("local title was loaded above");
+            let Some(tmdb_id) = title.external_ids.tmdb else {
+                payload["reason"] = json!("not_matched");
+                return Ok(Json(payload));
+            };
+            format!(
+                "{}:{tmdb_id}",
+                match title.kind {
+                    MediaKind::Movie => "movie",
+                    MediaKind::Series => "tv",
+                }
+            )
         }
-    );
+    };
     let language = state.enrichment_language();
     let key = DiscoveryCacheKey::WatchProviders {
         item_id: provider_item_id.clone(),
@@ -2106,9 +2925,13 @@ async fn title_sources(
 
 #[derive(Debug, Deserialize)]
 struct ScanInput {
+    #[serde(default)]
     path: String,
     #[serde(default)]
     name: Option<String>,
+    /// Explicit video files to import without walking folders (Android MediaStore).
+    #[serde(default)]
+    files: Vec<String>,
 }
 
 struct ScanCounts {
@@ -2132,6 +2955,9 @@ async fn library_scan(
         return Err(ApiError::bad_request(
             "demo mode is in-memory only; restart without --demo to scan real folders",
         ));
+    }
+    if !input.files.is_empty() {
+        return import_explicit_files(&state, input).await;
     }
     let raw = input.path.trim();
     if raw.is_empty() || raw.len() > 4096 || raw.contains('\0') {
@@ -2191,6 +3017,49 @@ async fn library_scan(
     .await
     .map_err(internal)?
     .map_err(internal)?;
+    finish_library_scan(&state, counts).await
+}
+
+/// Imports explicit video files without opening any folder. The Android app
+/// finds videos through MediaStore and sends their paths here: scoped storage
+/// may refuse directory listing while still allowing media files to be read
+/// with the permission granted to the app.
+async fn import_explicit_files(state: &AppState, input: ScanInput) -> ApiResult<Json<Value>> {
+    const MAX_FILES: usize = 20_000;
+    if input.files.len() > MAX_FILES {
+        return Err(ApiError::bad_request("too many files in one scan"));
+    }
+    let store = Arc::clone(&state.store);
+    let counts = tokio::task::spawn_blocking(move || -> Result<ScanCounts, String> {
+        let mut files = Vec::new();
+        for raw in input.files {
+            let raw = raw.trim();
+            if raw.is_empty() || raw.len() > 4096 || raw.contains('\0') {
+                continue;
+            }
+            let path = PathBuf::from(raw);
+            let Ok(metadata) = std::fs::metadata(&path) else {
+                continue;
+            };
+            if !metadata.is_file() {
+                continue;
+            }
+            if let Some(file) = describe_local_file(&path, metadata.len()) {
+                files.push(file);
+            }
+        }
+        files.sort_by(|a, b| a.path.cmp(&b.path));
+        files.dedup_by(|a, b| a.path == b.path);
+        let now = Utc::now();
+        import_scanned_files(&store, &files, now).map_err(|error| error.to_string())
+    })
+    .await
+    .map_err(internal)?
+    .map_err(internal)?;
+    finish_library_scan(state, counts).await
+}
+
+async fn finish_library_scan(state: &AppState, counts: ScanCounts) -> ApiResult<Json<Value>> {
     let language = state.enrichment_language();
     let service = state.catalog_service();
     let report = service
@@ -2206,7 +3075,7 @@ async fn library_scan(
     {
         state.titles_changed();
     }
-    let metadata = metadata_report_json(&state, &report);
+    let metadata = metadata_report_json(state, &report);
     Ok(Json(json!({
         "ok": true,
         "scanned_files": counts.scanned_files,
@@ -4140,6 +5009,42 @@ async fn data_import(
     })))
 }
 
+/// Cast hub API (Android/TV direction) on the loopback server. The host UI is
+/// the implicit controller device `host`; the LAN gateway authorizes phones
+/// with their paired device id and reuses the same dispatcher.
+async fn cast_api(
+    State(state): State<AppState>,
+    method: Method,
+    uri: Uri,
+    body: Bytes,
+) -> Response {
+    let path = uri.path().to_owned();
+    if !state.remote.enabled() {
+        let read = method == Method::GET || method == Method::HEAD;
+        if read && (path == "/api/cast/status" || path == "/api/cast/receivers") {
+            return Json(json!({
+                "ok": true, "enabled": false, "gateway": false, "receivers": [],
+                "device": { "id": "host", "name": "Этот ПК" },
+            }))
+            .into_response();
+        }
+        return (
+            StatusCode::SERVICE_UNAVAILABLE,
+            Json(json!({ "error": "remote is disabled: set SC_REMOTE_ENABLED=1 and restart the server" })),
+        )
+            .into_response();
+    }
+    let cast = state.remote.cast_hub();
+    let (code, mut value) = crate::cast::handle_api(&cast, "host", "Этот ПК", method.as_str(), &path, &body)
+        .unwrap_or((404, json!({ "error": "unknown cast endpoint" })));
+    if let Some(obj) = value.as_object_mut() {
+        obj.insert("gateway".into(), json!(false));
+        obj.entry("enabled").or_insert(json!(true));
+    }
+    let status = StatusCode::from_u16(code).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR);
+    (status, Json(value)).into_response()
+}
+
 // ---- LAN remote: loopback side (task-37) --------------------------------
 
 fn remote_disabled_error(state: &AppState) -> ApiError {
@@ -5315,6 +6220,8 @@ pub(crate) mod tests {
             timeline_cache_dir: std::env::temp_dir().join("kadr-test-trickplay-cache"),
             remote: crate::remote::RemoteHub::disabled(),
             index: None,
+            index_gz: None,
+            index_etag: None,
             ui_path: PathBuf::from("ui/dist/index.html"),
             started: Instant::now(),
             plugins: Arc::new(sc_plugin_host::PluginManager::for_tests(&std::env::temp_dir(), &std::env::temp_dir().join("kadr-test-no-plugins"))),
@@ -5336,6 +6243,8 @@ pub(crate) mod tests {
             timeline_cache_dir: std::env::temp_dir().join("kadr-test-trickplay-cache"),
             remote: crate::remote::RemoteHub::disabled(),
             index: None,
+            index_gz: None,
+            index_etag: None,
             ui_path: PathBuf::from("ui/dist/index.html"),
             started: Instant::now(),
             plugins: Arc::new(sc_plugin_host::PluginManager::for_tests(&std::env::temp_dir(), &std::env::temp_dir().join("kadr-test-no-plugins"))),
@@ -5390,6 +6299,7 @@ pub(crate) mod tests {
             Ok(Json(ScanInput {
                 path: path.to_owned(),
                 name: None,
+                files: Vec::new(),
             })),
         )
         .await
@@ -6413,6 +7323,8 @@ pub(crate) mod tests {
             timeline_cache_dir: std::env::temp_dir().join("kadr-test-trickplay-cache"),
             remote: crate::remote::RemoteHub::disabled(),
             index: None,
+            index_gz: None,
+            index_etag: None,
             ui_path: PathBuf::from("ui/dist/index.html"),
             started: Instant::now(),
             plugins: Arc::new(sc_plugin_host::PluginManager::for_tests(&std::env::temp_dir(), &std::env::temp_dir().join("kadr-test-no-plugins"))),
@@ -6900,6 +7812,58 @@ pub(crate) mod tests {
                 "{allowed} must stay scannable"
             );
         }
+    }
+
+    #[tokio::test]
+    async fn scan_explicit_files_imports_without_folder_listing() {
+        let library = library();
+        let store = Arc::new(Store::open(&library.db_path).unwrap());
+        let state = state_without_provider(Arc::clone(&store), false, "missing_credential");
+        let files = vec![
+            library
+                .media_dir
+                .join("The Matrix (1999).mkv")
+                .to_string_lossy()
+                .into_owned(),
+            library
+                .media_dir
+                .join("No Metadata Film (2021).mkv")
+                .to_string_lossy()
+                .into_owned(),
+            library
+                .media_dir
+                .join("missing.mp4")
+                .to_string_lossy()
+                .into_owned(),
+            library
+                .media_dir
+                .join("notes.txt")
+                .to_string_lossy()
+                .into_owned(),
+        ];
+        let result = library_scan(
+            State(state.clone()),
+            Ok(Json(ScanInput {
+                path: String::new(),
+                name: None,
+                files,
+            })),
+        )
+        .await
+        .unwrap()
+        .0;
+        assert_eq!(result["ok"], true);
+        assert_eq!(result["scanned_files"], 2);
+        assert_eq!(result["linked_files"], 2);
+        assert_eq!(result["added_files"], 2);
+        assert_eq!(result["imported_titles"], 2);
+        assert_eq!(result["removed_files"], 0);
+        assert_eq!(result["catalog_total"], 2);
+        let linked = store.list_library_files().unwrap();
+        assert_eq!(linked.len(), 2);
+        assert!(linked
+            .iter()
+            .all(|file| !file.path.ends_with("missing.mp4") && !file.path.ends_with("notes.txt")));
     }
 
     #[tokio::test]

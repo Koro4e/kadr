@@ -1,0 +1,134 @@
+/* KADR v2 · «Тихий кадр» — design tokens.
+   One dark cinema canvas, one warm paper, one ember accent. No extra themes per page. */
+
+:root {
+  color-scheme: dark;
+
+  /* type */
+  --font-sans: "Golos Text", "Manrope Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Prata", "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Consolas, monospace;
+
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-base: 15px;
+  --text-md: 17px;
+  --text-lg: 20px;
+  --text-xl: 24px;
+  --text-2xl: 32px;
+  --text-3xl: 44px;
+  --text-display: clamp(34px, 4.6vw, 68px);
+  --leading-tight: 1.08;
+  --leading-snug: 1.28;
+  --leading-normal: 1.55;
+
+  /* palette — dark (default) */
+  --bg: #0f100e;
+  --bg-elevated: #141511;
+  --surface: #191b16;
+  --surface-2: #20221c;
+  --surface-3: #2a2d25;
+  --surface-hover: #23261f;
+  --text: #f3efe5;
+  --text-2: rgba(243, 239, 229, 0.66);
+  --text-3: rgba(243, 239, 229, 0.42);
+  --line: rgba(243, 239, 229, 0.1);
+  --line-strong: rgba(243, 239, 229, 0.2);
+  --inverse: #16170f;
+  --inverse-text: #f3efe5;
+  --paper: #f3efe5;
+  --ink: #15160f;
+  --accent: #ff6b4a;
+  --accent-2: #ff8a66;
+  --accent-soft: rgba(255, 107, 74, 0.14);
+  --accent-contrast: #1c0e09;
+  --gold: #e6c27c;
+  --success: #7fc79a;
+  --danger: #ff7a6b;
+  --danger-soft: rgba(255, 122, 107, 0.13);
+  --scrim: rgba(8, 9, 7, 0.74);
+  --shadow-soft: 0 18px 50px -24px rgba(0, 0, 0, 0.55);
+  --shadow-pop: 0 30px 80px -20px rgba(0, 0, 0, 0.65);
+
+  /* shape */
+  --r-xs: 8px;
+  --r-sm: 12px;
+  --r-md: 16px;
+  --r-lg: 22px;
+  --r-xl: 30px;
+  --r-pill: 999px;
+
+  /* layout */
+  --sidebar-w: 272px;
+  --content-max: 1500px;
+  --page-pad-x: 48px;
+  --page-pad-y: 36px;
+  --bottom-nav-h: 68px;
+  --tap: 44px;
+
+  /* motion */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-soft: cubic-bezier(0.4, 0, 0.2, 1);
+  --dur-fast: 140ms;
+  --dur-base: 240ms;
+  --dur-slow: 420ms;
+}
+
+@media (max-width: 1023px) {
+  :root {
+    --page-pad-x: 20px;
+    --page-pad-y: 20px;
+  }
+}
+
+@media (max-width: 480px) {
+  :root {
+    --page-pad-x: 16px;
+    --page-pad-y: 16px;
+  }
+}
+
+/* light theme: warm gallery paper, ink text */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f4f0e7;
+  --bg-elevated: #f8f5ee;
+  --surface: #fbf9f3;
+  --surface-2: #efeadf;
+  --surface-3: #e4dece;
+  --surface-hover: #ece6d9;
+  --text: #1a1b15;
+  --text-2: rgba(26, 27, 21, 0.66);
+  --text-3: rgba(26, 27, 21, 0.44);
+  --line: rgba(26, 27, 21, 0.1);
+  --line-strong: rgba(26, 27, 21, 0.22);
+  --inverse: #1a1b15;
+  --inverse-text: #f7f3ea;
+  --paper: #1a1b15;
+  --ink: #f7f3ea;
+  --accent: #de4f30;
+  --accent-2: #c94324;
+  --accent-soft: rgba(222, 79, 48, 0.1);
+  --accent-contrast: #fff7f2;
+  --gold: #9a7425;
+  --success: #2f7d4f;
+  --danger: #c43f31;
+  --danger-soft: rgba(196, 63, 49, 0.09);
+  --scrim: rgba(16, 17, 12, 0.55);
+  --shadow-soft: 0 18px 50px -26px rgba(42, 34, 20, 0.35);
+  --shadow-pop: 0 30px 80px -24px rgba(42, 34, 20, 0.35);
+}
+
+:root[data-reduced-motion="true"] {
+  --dur-fast: 1ms;
+  --dur-base: 1ms;
+  --dur-slow: 1ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 1ms;
+    --dur-base: 1ms;
+    --dur-slow: 1ms;
+  }
+}

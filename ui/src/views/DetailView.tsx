@@ -1,5 +1,5 @@
-import { useRef, useState } from "react";
-import { ArrowLeft, Check, Clapperboard, Layers, Play, Plus, Star, WandSparkles } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowLeft, Check, Clapperboard, Layers, Play, Plus, Star, WandSparkles, X } from "lucide-react";
 import { PeopleSheet } from "../components/PeopleSheet";
 import { TrailerGallery } from "../components/TrailerGallery";
 import { TrailerModal } from "../components/TrailerModal";
@@ -10,9 +10,12 @@ import { HeroBackdrop, PosterArt } from "../Artwork";
 import { PosterCard } from "../components/Cards";
 import { TmdbCredit } from "../components/Bits";
 import { WatchProviders } from "../components/WatchProviders";
-import { SourcesPanel, type OnlinePlayback } from "../components/SourcesPanel";
+import { SourcesPanel, sourceQueryFor, type OnlinePlayback } from "../components/SourcesPanel";
+import { prefetchSourcesSearch } from "../sources-search-cache";
+import { prefetchOnlineStream } from "../online-autoplay";
 import { AddToCollectionButton, TitleTagsBlock } from "../components/CollectionsDetail";
 import type { ReactNode } from "react";
+import { createPortal } from "react-dom";
 
 export type DetailEpisode = {
   id: string;
@@ -61,6 +64,10 @@ type DetailViewProps = {
   onBack: () => void;
   progressPct: number;
   progressText: string;
+  /** Метка сохранённого прогресса («S1 E5») для выбора сезона по умолчанию. */
+  resumeEpisode?: string;
+  /** Всего сезонов по данным каталога (список серий может быть загружен не полностью). */
+  seriesSeasons?: number;
   tabs: { key: string; label: string }[];
   activeTab: string;
   onTab: (key: string) => void;
@@ -80,6 +87,8 @@ type DetailViewProps = {
   onPlayEpisode?: (episode: DetailEpisode) => void;
   /** Catalog id used to look up legal watch offers (TMDB/JustWatch). */
   titleId?: string | null;
+  /** TMDB-only catalogue title: full detail page, but no local-file actions. */
+  catalogOnly?: boolean;
   /** Known external ids (imdb/tmdb/tvdb) for the "Уточнить метаданные" control. */
   externalIds?: unknown;
   /** Opens the manual TMDB match dialog. */
@@ -154,8 +163,124 @@ export function DetailView(props: DetailViewProps) {
   // F3 (task-62): TMDB videos/images/cast ids for this title. The hook is
   // unconditional and returns empty data until (or unless) the API answers.
   const media = useTitleMedia(props.titleId);
+  // Прогрев онлайн-поиска сразу при открытии страницы тайтла: к клику по
+  // «Источники» выдача уже в кэше и рисуется мгновенно.
+  const prefetchQuery = sourceQueryFor(props.title || "");
+  const prefetchOriginalQuery = sourceQueryFor(props.originalTitle || "");
+  const prefetchMeta = {
+    year: props.year && /^(18|19|20)\d{2}$/.test(props.year.trim()) ? props.year.trim() : undefined,
+    kind: props.kind === "series" ? ("series" as const) : props.kind === "movie" ? ("movie" as const) : undefined,
+    originalTitle: prefetchOriginalQuery || undefined,
+    titleId: props.titleId || undefined,
+  };
+  useEffect(() => {
+    if (prefetchQuery) prefetchSourcesSearch(prefetchQuery, prefetchMeta);
+    if (prefetchOriginalQuery && prefetchOriginalQuery.toLowerCase() !== prefetchQuery.toLowerCase()) {
+      prefetchSourcesSearch(prefetchOriginalQuery, prefetchMeta);
+    }
+    // Первичный старт: пока пользователь читает страницу тайтла, заранее ищем
+    // источник, резолвим лучший поток и греем его плейлисты/первые сегменты.
+    const resume = /S(\d+)\s*E(\d+)/i.exec(props.resumeEpisode || "");
+    const episode = resume ? { season: Number(resume[1]), episode: Number(resume[2]) } : undefined;
+    prefetchOnlineStream({
+      title: props.title || "",
+      originalTitle: props.originalTitle || "",
+      year: props.year && props.year !== "—" ? props.year : undefined,
+      titleId: props.titleId || undefined,
+      ru: props.ru,
+      t: props.t,
+      episode,
+      series: props.kind === "series",
+      kind: props.kind === "series" ? "series" : props.kind === "movie" ? "movie" : undefined,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [prefetchQuery, prefetchOriginalQuery, props.titleId, props.kind, props.resumeEpisode, props.ru]);
   const [trailerOpen, setTrailerOpen] = useState(false);
+  const [episodeSeasonKey, setEpisodeSeasonKey] = useState<string | null>(null);
+  useEffect(() => {
+    setEpisodeSeasonKey(null);
+  }, [props.titleId]);
   const [person, setPerson] = useState<{ id: number; name: string } | null>(null);
+  // Битые фото TMDB: убираем <img> из разметки, чтобы остались инициалы.
+  const [failedPhotos, setFailedPhotos] = useState<Set<string>>(() => new Set());
+  // «Онлайн-источники» — панель, выезжающая справа поверх страницы тайтла.
+  // Под ней остаётся последняя открытая вкладка (обычно «О сериале»/«Серии»).
+  const sourcesOpen = activeTab === "sources";
+  const fallbackTab = props.tabs.find((tab) => tab.key !== "sources")?.key ?? "about";
+  const lastTabRef = useRef(fallbackTab);
+  if (activeTab !== "sources" && props.tabs.some((tab) => tab.key === activeTab)) {
+    lastTabRef.current = activeTab;
+  }
+  const bodyTabCandidate = sourcesOpen ? lastTabRef.current : activeTab;
+  const bodyTab = props.tabs.some((tab) => tab.key === bodyTabCandidate) ? bodyTabCandidate : fallbackTab;
+  const [drawerState, setDrawerState] = useState<"closed" | "open" | "closing">(sourcesOpen ? "open" : "closed");
+  const drawerRef = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    if (sourcesOpen) {
+      setDrawerState("open");
+      return;
+    }
+    setDrawerState((state) => (state === "open" ? "closing" : state));
+  }, [sourcesOpen]);
+  useEffect(() => {
+    if (drawerState !== "closing") return;
+    const timer = window.setTimeout(() => setDrawerState("closed"), 200);
+    return () => window.clearTimeout(timer);
+  }, [drawerState]);
+  useEffect(() => {
+    if (drawerState !== "open") return;
+    // Пока панель открыта, страница под ней не скроллится и не ловит фокус.
+    const pane = document.querySelector<HTMLElement>(".main-pane");
+    const layer = document.querySelector<HTMLElement>(".detail-layer");
+    pane?.style.setProperty("overflow-y", "hidden", "important");
+    layer?.style.setProperty("overflow-y", "hidden", "important");
+    const frame = window.requestAnimationFrame(() => drawerRef.current?.focus({ preventScroll: true }));
+    return () => {
+      window.cancelAnimationFrame(frame);
+      pane?.style.removeProperty("overflow-y");
+      layer?.style.removeProperty("overflow-y");
+    };
+  }, [drawerState]);
+  useEffect(() => {
+    if (drawerState !== "closing") return;
+    const frame = window.requestAnimationFrame(() => document.getElementById("tab-sources")?.focus());
+    return () => window.cancelAnimationFrame(frame);
+  }, [drawerState]);
+  useEffect(() => {
+    if (drawerState !== "open") return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        props.onTab(lastTabRef.current === "sources" ? fallbackTab : lastTabRef.current);
+        return;
+      }
+      if (e.key !== "Tab") return;
+      const root = drawerRef.current;
+      if (!root) return;
+      const items = Array.from(
+        root.querySelectorAll<HTMLElement>('button:not([disabled]), a[href], input:not([disabled]), [tabindex]:not([tabindex="-1"])'),
+      ).filter((el) => el.getClientRects().length > 0);
+      if (!items.length) return;
+      e.preventDefault();
+      const active = document.activeElement as HTMLElement | null;
+      const at = active ? items.indexOf(active) : -1;
+      const next = e.shiftKey
+        ? at <= 0
+          ? items[items.length - 1]
+          : items[at - 1]
+        : at < 0 || at >= items.length - 1
+          ? items[0]
+          : items[at + 1];
+      next.focus();
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [drawerState, props.onTab, fallbackTab]);
+  const closeSources = () => {
+    if (sourcesOpen) props.onTab(lastTabRef.current === "sources" ? fallbackTab : lastTabRef.current);
+    else setDrawerState("closing");
+  };
   // The detail layer becomes `inert` while the trailer is open, which blurs the
   // opener; keep our own ref so Esc can return focus to the «Трейлер» button.
   const trailerBtnRef = useRef<HTMLButtonElement | null>(null);
@@ -178,6 +303,23 @@ export function DetailView(props: DetailViewProps) {
     if (typeof c.tmdb_id === "number" && !personIdByName.has(key)) personIdByName.set(key, c.tmdb_id);
     if (c.character && c.character.trim() && !roleByName.has(key)) roleByName.set(key, c.character.trim());
   }
+  const photoByName = new Map<string, string>();
+  for (const c of media.cast ?? []) {
+    if (!c || typeof c.name !== "string") continue;
+    const key = c.name.trim();
+    const path = typeof c.profile_path === "string" ? c.profile_path.trim() : "";
+    if (path.startsWith("/") && !path.includes("..") && !photoByName.has(key)) {
+      photoByName.set(key, `https://image.tmdb.org/t/p/w185${path}`);
+    }
+  }
+  const initialsOf = (name: string) =>
+    name
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => Array.from(part)[0]?.toUpperCase() ?? "")
+      .join("");
   const pct = Math.round(Math.max(0, Math.min(100, props.progressPct)));
   const seasonGroups = new Map<string, DetailEpisode[]>();
   for (const ep of props.episodes) {
@@ -186,6 +328,19 @@ export function DetailView(props: DetailViewProps) {
     if (list) list.push(ep);
     else seasonGroups.set(key, [ep]);
   }
+  const seasonEntries = Array.from(seasonGroups.entries());
+  const resumeSeasonKey = (() => {
+    const match = /S(\d+)\s*E(\d+)/i.exec(props.resumeEpisode || "");
+    return match ? `S${Number(match[1])}` : null;
+  })();
+  const activeEpisodeSeasonKey =
+    episodeSeasonKey && seasonGroups.has(episodeSeasonKey)
+      ? episodeSeasonKey
+      : resumeSeasonKey && seasonGroups.has(resumeSeasonKey)
+        ? resumeSeasonKey
+        : seasonEntries[0]?.[0] ?? "other";
+  const seasonLabelFor = (seasonKey: string) =>
+    seasonKey === "other" ? t("Episodes", "Серии") : t("Season ", "Сезон ") + seasonKey.slice(1);
   const seasonNumbers = new Set<number>();
   for (const ep of props.episodes) if (ep.season != null) seasonNumbers.add(ep.season);
   const directorNames = (props.director || "")
@@ -207,7 +362,7 @@ export function DetailView(props: DetailViewProps) {
   const kindWord = props.kind === "series" ? t("Series", "Сериал") : t("Film", "Фильм");
   const kindLower = props.kind === "series" ? t("series", "сериал") : t("film", "фильм");
   // Кикер-моно: «СЕРИАЛ · 5 СЕЗОНОВ» / «ФИЛЬМ · 2008» / «ФИЛЬМ · 148 МИН»
-  const seasonsCount = seasonNumbers.size;
+  const seasonsCount = props.seriesSeasons && props.seriesSeasons > 0 ? props.seriesSeasons : seasonNumbers.size;
   const kickerParts = [kindWord];
   if (clean(props.year)) kickerParts.push(props.year.trim());
   else if (props.kind === "series" && seasonsCount > 0) kickerParts.push(`${seasonsCount} ${seasonsWord(seasonsCount, ru)}`);
@@ -233,11 +388,11 @@ export function DetailView(props: DetailViewProps) {
   const heroMeta = sparseLocal ? [kindLower, ...metaItems] : metaItems;
   const displayTitleFallback = t("Episode", "Серия");
   const sourceLabel = props.sourceLabel || t("Sources", "Источники");
-  const aboutId = `dv-panel-${activeTab}`;
+  const aboutId = `dv-panel-${bodyTab}`;
 
   return (
     <div className="detail-layer nx-dv-layer" data-surface="hall" inert={props.inert || trailerOpen || undefined}>
-      <section className="dv nx-dv" aria-labelledby="detail-title">
+      <section className="dv nx-dv" aria-labelledby="detail-title" inert={sourcesOpen || undefined}>
         {/* ── HERO: «афишная тумба» — кадр на всю ширину, тёплый уголь снизу/слева ── */}
         <header className="dv-hero nx-dv-hero">
           <div className="nx-dv-hero-media" aria-hidden="true">
@@ -288,7 +443,7 @@ export function DetailView(props: DetailViewProps) {
                   ))}
                 </ul>
               )}
-              {props.airingNote && <div className="nx-dv-airing">{props.airingNote}</div>}
+              {!props.catalogOnly && props.airingNote && <div className="nx-dv-airing">{props.airingNote}</div>}
               {props.synopsis ? (
                 <p className="dv-synopsis nx-dv-synopsis">{props.synopsis}</p>
               ) : sparseLocal ? (
@@ -308,6 +463,8 @@ export function DetailView(props: DetailViewProps) {
                   <Play size={18} fill="currentColor" strokeWidth={0} aria-hidden="true" />
                   <span>{props.primaryLabel}</span>
                 </button>
+                {!props.catalogOnly && (
+                  <>
                 <button
                   id="detailSave"
                   type="button"
@@ -332,6 +489,8 @@ export function DetailView(props: DetailViewProps) {
                   <span>{sourceLabel}</span>
                 </button>
                 <AddToCollectionButton t={t} titleId={props.titleId ?? ""} titleName={props.title} dataRow={1} />
+                  </>
+                )}
                 {trailer && (
                   <button
                     id="detailTrailer"
@@ -358,7 +517,7 @@ export function DetailView(props: DetailViewProps) {
                     )}
                   </button>
                 )}
-                {props.watchlistControl}
+                {!props.catalogOnly && props.watchlistControl}
               </div>
 
               {pct > 0 && (
@@ -373,7 +532,7 @@ export function DetailView(props: DetailViewProps) {
               )}
             </div>
 
-            {props.ratingBlock && <aside className="nx-dv-aside">{props.ratingBlock}</aside>}
+            {!props.catalogOnly && props.ratingBlock && <aside className="nx-dv-aside">{props.ratingBlock}</aside>}
           </div>
         </header>
 
@@ -388,7 +547,8 @@ export function DetailView(props: DetailViewProps) {
                   type="button"
                   role="tab"
                   aria-selected={active}
-                  aria-controls={`dv-panel-${tab.key}`}
+                  aria-controls={tab.key === "sources" ? "dv-sources-drawer" : `dv-panel-${tab.key}`}
+                  aria-expanded={tab.key === "sources" ? active : undefined}
                   tabIndex={active ? 0 : -1}
                   data-row={2}
                   className={"dv-tab nx-dv-tab" + (active ? " is-active" : "")}
@@ -401,14 +561,14 @@ export function DetailView(props: DetailViewProps) {
           </div>
 
           {/* task-63 (F4): теги видны на любой вкладке деталки (включая серии с активной вкладкой «Серии»). */}
-          {props.titleId ? (
+          {props.titleId && !props.catalogOnly ? (
             <div className="nx-dv-tags">
               <TitleTagsBlock key={"tags:" + props.titleId} t={t} titleId={props.titleId} />
             </div>
           ) : null}
 
-          <div className="dv-body nx-dv-body" id={aboutId} role="tabpanel" aria-labelledby={`tab-${activeTab}`} key={activeTab}>
-            {activeTab === "about" && (
+          <div className="dv-body nx-dv-body" id={aboutId} role="tabpanel" aria-labelledby={`tab-${bodyTab}`} key={bodyTab}>
+            {bodyTab === "about" && (
               <div className="nx-dv-about">
                 <div className="dv-about-text nx-dv-about-text">
                   <div className="nx-dv-section-head">
@@ -442,7 +602,7 @@ export function DetailView(props: DetailViewProps) {
                       ))}
                     </dl>
                   )}
-                  {props.kind === "series" && (
+                  {props.kind === "series" && !props.catalogOnly && (
                     <button
                       type="button"
                       className="nx-dv-episodes-cta"
@@ -477,20 +637,20 @@ export function DetailView(props: DetailViewProps) {
               </div>
             )}
 
-            {activeTab === "about" && stills.length > 0 && (
+            {bodyTab === "about" && stills.length > 0 && (
               <div className="nx-dv-stills">
                 <TrailerGallery title={props.title} backdrops={stills} ru={ru} />
               </div>
             )}
 
-            {activeTab === "cast" && (
+            {bodyTab === "cast" && (
               <div className="dv-cast nx-dv-cast">
-                <div className="nx-dv-section-head">
+                <div className="nx-dv-section-head nx-dv-cast-head">
                   <span className="nx-dv-label">{t("Credits", "Титры")}</span>
                   <h2 className="dv-h2 nx-dv-h2">{t("Cast & crew", "Актёры и команда")}</h2>
                 </div>
                 {directorNames.length > 0 && (
-                  <div className="nx-dv-crew">
+                  <div className="nx-dv-crew nx-dv-crew--director">
                     <span className="nx-dv-label">{directorNames.length > 1 ? t("Directors", "Режиссёры") : t("Director", "Режиссёр")}</span>
                     <ul className="nx-dv-crew-list">
                       {directorNames.map((name, i) => (
@@ -500,12 +660,46 @@ export function DetailView(props: DetailViewProps) {
                   </div>
                 )}
                 {castNames.length > 0 && (
-                  <div className="nx-dv-crew nx-dv-cast-block">
+                  <div className="nx-dv-cast-block">
                     <span className="nx-dv-label">{t("Cast", "В ролях")}</span>
                     <ul className="nx-dv-cast-list">
                       {castNames.map((name, index) => {
                         const personId = personIdByName.get(name);
                         const role = roleByName.get(name);
+                        const photo = photoByName.get(name);
+                        const initials = initialsOf(name);
+                        const body = (
+                          <>
+                            <span className="nx-dv-cast-avatar" aria-hidden="true">
+                              {photo && !failedPhotos.has(photo) && (
+                                <img
+                                  src={photo}
+                                  alt=""
+                                  loading="lazy"
+                                  decoding="async"
+                                  onError={() =>
+                                    setFailedPhotos((prev) => {
+                                      if (prev.has(photo)) return prev;
+                                      const next = new Set(prev);
+                                      next.add(photo);
+                                      return next;
+                                    })
+                                  }
+                                />
+                              )}
+                              <span className="nx-dv-cast-initials">{initials}</span>
+                            </span>
+                            <span className="nx-dv-cast-text">
+                              <span className="nx-dv-cast-name">{name}</span>
+                              {role && <span className="nx-dv-cast-role">{role}</span>}
+                            </span>
+                            {personId ? (
+                              <span className="nx-dv-cast-arrow" aria-hidden="true">
+                                →
+                              </span>
+                            ) : null}
+                          </>
+                        );
                         return (
                           <li key={name + index} className="nx-dv-cast-item">
                             {personId ? (
@@ -516,15 +710,10 @@ export function DetailView(props: DetailViewProps) {
                                 onClick={() => setPerson({ id: personId, name })}
                                 title={t(`Filmography: ${name}`, `Фильмография: ${name}`)}
                               >
-                                <span className="nx-dv-cast-name">{name}</span>
-                                {role && <span className="nx-dv-cast-role">{role}</span>}
-                                <span className="nx-dv-cast-arrow" aria-hidden="true">→</span>
+                                {body}
                               </button>
                             ) : (
-                              <div className="nx-dv-cast-plain">
-                                <span className="nx-dv-cast-name">{name}</span>
-                                {role && <span className="nx-dv-cast-role">{role}</span>}
-                              </div>
+                              <div className="nx-dv-cast-plain">{body}</div>
                             )}
                           </li>
                         );
@@ -543,7 +732,7 @@ export function DetailView(props: DetailViewProps) {
               </div>
             )}
 
-            {activeTab === "episodes" && (
+            {bodyTab === "episodes" && (
               <div className="dv-episodes nx-dv-episodes">
                 <div className="nx-dv-section-head nx-dv-episodes-head">
                   <div>
@@ -556,6 +745,26 @@ export function DetailView(props: DetailViewProps) {
                     </span>
                   )}
                 </div>
+                {!props.episodesLoading && !props.episodesFailed && seasonEntries.length > 1 && (
+                  <div className="nx-dv-season-tabs" role="tablist" aria-label={t("Seasons", "Сезоны")}>
+                    {seasonEntries.map(([seasonKey, list]) => {
+                      const on = seasonKey === activeEpisodeSeasonKey;
+                      return (
+                        <button
+                          key={seasonKey}
+                          type="button"
+                          role="tab"
+                          aria-selected={on}
+                          className={"nx-dv-season-tab" + (on ? " is-on" : "")}
+                          onClick={() => setEpisodeSeasonKey(seasonKey)}
+                        >
+                          <span>{seasonLabelFor(seasonKey)}</span>
+                          <span className="nx-dv-season-tab-count">{list.length}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
                 {props.episodesLoading ? (
                   <div className="nx-dv-ep-skeleton-grid" aria-hidden="true">
                     {[0, 1, 2].map((i) => (
@@ -581,7 +790,7 @@ export function DetailView(props: DetailViewProps) {
                     </button>
                   </div>
                 ) : props.episodes.length > 0 ? (
-                  Array.from(seasonGroups.entries()).map(([seasonKey, list]) => (
+                  seasonEntries.filter(([seasonKey]) => seasonKey === activeEpisodeSeasonKey).map(([seasonKey, list]) => (
                     <section className="nx-dv-season" key={seasonKey} aria-label={
                       seasonKey === "other" ? t("Episodes", "Серии") : t("Season ", "Сезон ") + seasonKey.slice(1)
                     }>
@@ -650,27 +859,7 @@ export function DetailView(props: DetailViewProps) {
               </div>
             )}
 
-            {activeTab === "sources" && (
-              <div className="dv-sources nx-dv-sources">
-                <div className="nx-dv-section-head">
-                  <span className="nx-dv-label">{t("Watch", "Смотреть")}</span>
-                  <h2 className="dv-h2 nx-dv-h2">{t("Online sources", "Онлайн-источники")}</h2>
-                </div>
-                <div className="nx-dv-sources-slot">
-                  <SourcesPanel
-                    ru={ru}
-                    title={props.title}
-                    originalTitle={props.originalTitle}
-                    year={props.year}
-                    titleId={props.titleId}
-                    kind={props.kind}
-                    onWatch={props.onWatchOnline}
-                  />
-                </div>
-              </div>
-            )}
-
-            {activeTab === "similar" && (
+            {bodyTab === "similar" && (
               <div className="dv-similar nx-dv-similar">
                 {props.similar.length > 0 && (
                   <section
@@ -764,6 +953,43 @@ export function DetailView(props: DetailViewProps) {
           </div>
         </div>
       </section>
+      {drawerState !== "closed" && createPortal(
+        <div className={`nx-dv-drawer-layer${drawerState === "open" ? " is-open" : " is-closing"}`}>
+          <div className="nx-dv-drawer-scrim" aria-hidden="true" onClick={closeSources} />
+          <aside
+            id="dv-sources-drawer"
+            ref={drawerRef}
+            className="nx-dv-drawer"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="dv-sources-drawer-title"
+            tabIndex={-1}
+          >
+            <button
+              type="button"
+              className="nx-dv-drawer-close"
+              data-row={0}
+              onClick={closeSources}
+              aria-label={t("Close", "Закрыть")}
+            >
+              <X size={19} aria-hidden="true" />
+            </button>
+            <div className="nx-dv-drawer-scroll">
+              <SourcesPanel
+                variant="detail"
+                ru={ru}
+                title={props.title}
+                originalTitle={props.originalTitle}
+                year={props.year}
+                titleId={props.titleId}
+                kind={props.kind}
+                onWatch={props.onWatchOnline}
+              />
+            </div>
+          </aside>
+        </div>,
+        document.body,
+      )}
       {trailer && trailerOpen && (
         <TrailerModal trailer={trailer} title={props.title} ru={ru} onClose={closeTrailer} />
       )}

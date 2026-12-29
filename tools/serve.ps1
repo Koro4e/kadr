@@ -1,5 +1,10 @@
 $ErrorActionPreference = 'Stop'
 
+# DSH-прокси нужен только Kinobase (с прямого IP — капча «Проверка»).
+# Глобально резолверу его не даём: через прокси CDN LordFilm отвечает 410.
+$savedHttp = $env:HTTP_PROXY
+$savedHttps = $env:HTTPS_PROXY
+
 # DSH отдаёт и NO_PROXY, и no_proxy - Start-Process падает на дубле ключа.
 foreach ($n in 'HTTP_PROXY','http_proxy','HTTPS_PROXY','https_proxy','NO_PROXY','no_proxy','ALL_PROXY','all_proxy') {
     [System.Environment]::SetEnvironmentVariable($n, $null, 'Process')
@@ -13,10 +18,14 @@ Get-CimInstance Win32_Process -Filter "Name='python.exe'" |
     ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 Start-Sleep -Seconds 2
 
-# Резолвер
+# Резолвер — без глобального прокси; прокси только для Kinobase через env.
+if ($savedHttps -or $savedHttp) {
+    $env:SC_KINOBASE_PROXY = if ($savedHttps) { $savedHttps } else { $savedHttp }
+}
 Start-Process -FilePath 'python' `
     -ArgumentList @("$root\tools\ua_resolver.py", '--port', '8790', '--host', '127.0.0.1') `
     -WorkingDirectory "$root\tools" -WindowStyle Hidden
+[System.Environment]::SetEnvironmentVariable('SC_KINOBASE_PROXY', $null, 'Process')
 Start-Sleep -Seconds 3
 
 # Сервер: переменные ставим в текущий процесс, дочерний их унаследует

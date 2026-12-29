@@ -1,0 +1,13 @@
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; media-src 'self' blob: https:; connect-src 'self' https://koro4e.eu.cc wss://koro4e.eu.cc https://kadr-cloud.koro4e.workers.dev wss://kadr-cloud.koro4e.workers.dev; worker-src 'self' blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: no-referrer
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  Cache-Control: no-cache, max-age=0, must-revalidate
+
+/tv
+  Cache-Control: no-cache, max-age=0, must-revalidate
+
+/tv/*
+  Cache-Control: no-cache, max-age=0, must-revalidate

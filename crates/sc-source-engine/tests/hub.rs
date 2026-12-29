@@ -48,6 +48,7 @@ struct Fake {
     search_result: Result<Vec<CatalogItem>, ProviderError>,
     resolve_delay: Duration,
     fail_resolve: Option<ProviderError>,
+    fail_search: Arc<std::sync::atomic::AtomicBool>,
 }
 
 impl Fake {
@@ -70,9 +71,11 @@ impl Fake {
                 subtitle: None,
                 year: None,
                 poster: None,
+                kind: None,
             }]),
             resolve_delay: Duration::from_millis(0),
             fail_resolve: None,
+            fail_search: Arc::new(std::sync::atomic::AtomicBool::new(false)),
         }
     }
 }
@@ -85,10 +88,14 @@ impl SourceProvider for Fake {
     async fn search(&self, _q: &SearchQuery, cx: &CallCtx) -> Result<Vec<CatalogItem>, ProviderError> {
         self.search_calls.fetch_add(1, Ordering::SeqCst);
         let d = self.delay;
-        tokio::select! {
+        let res: Result<Vec<CatalogItem>, ProviderError> = tokio::select! {
             _ = cx.cancel.cancelled() => Err(ProviderError::Cancelled),
             _ = tokio::time::sleep(d) => self.search_result.clone(),
+        };
+        if self.fail_search.load(Ordering::SeqCst) {
+            return Err(ProviderError::BadResponse("transient provider failure".into()));
         }
+        res
     }
     async fn resolve(&self, _item: &CatalogItem, cx: &CallCtx) -> Result<Vec<StreamCandidate>, ProviderError> {
         if self.resolve_delay > Duration::ZERO {
@@ -120,25 +127,84 @@ fn budget_defaults_match_design() {
     assert_eq!(b.probe_cap_ms, 1500);
 }
 
+fn flaky_mark_failing(f: &Fake) {
+    f.fail_search.store(true, Ordering::SeqCst);
+}
+
+fn flaky_mark_ok(f: &Fake) {
+    f.fail_search.store(false, Ordering::SeqCst);
+}
+
 #[tokio::test]
-async fn early_return_on_first_valid_candidate_and_fast_provider_wins() {
-    let slow = Arc::new(Fake::new("p.slow", "archive.org", 5000, "https://archive.org/download/slow/a.mp4", 480));
+async fn every_eligible_provider_is_awaited_and_fast_candidate_is_kept() {
+    let slow = Arc::new(Fake::new("p.slow", "archive.org", 600, "https://archive.org/download/slow/a.mp4", 480));
     let fast = Arc::new(Fake::new("p.fast", "download.blender.org", 50, "https://download.blender.org/fast/b.mp4", 720));
-    // No grace window: the fast provider answers immediately.
+    // Zero grace window used to abort the slow provider as soon as p.fast
+    // answered; now both providers must land in the result.
     let hub = Hub::new(vec![slow.clone(), fast.clone()]).with_budget(Budget {
         collect_after_first_ms: 0,
+        per_provider_ms: 2000,
+        search_total_ms: 3000,
         ..Budget::default()
     });
     let t = Instant::now();
     let out = hub.search(SearchQuery::new("cuckoo"), CancellationToken::new()).await;
     let elapsed = t.elapsed();
-    assert_eq!(out.candidates.len(), 1);
-    assert_eq!(out.candidates[0].provider, "p.fast");
-    assert!(out.candidates[0].playable);
-    assert!(elapsed < Duration::from_millis(1500), "early return, got {elapsed:?}");
+    let providers: Vec<&str> = out.candidates.iter().map(|c| c.provider.as_str()).collect();
+    assert!(providers.contains(&"p.fast"), "p.fast missing: {providers:?}");
+    assert!(providers.contains(&"p.slow"), "p.slow missing: {providers:?}");
+    assert!(out.candidates.iter().all(|c| c.playable));
+    assert!(elapsed >= Duration::from_millis(550), "waited for slow provider, got {elapsed:?}");
+    assert!(elapsed < Duration::from_millis(2500), "did not wait for total budget, got {elapsed:?}");
     assert!(!out.cancelled);
-    assert_eq!(out.candidates[0].protocol, Protocol::Mp4);
-    assert!(!out.candidates[0].id.is_empty());
+    assert!(out.candidates.iter().any(|c| c.protocol == Protocol::Mp4 && !c.id.is_empty()));
+}
+
+#[tokio::test]
+async fn partial_candidates_survive_total_budget_and_are_not_cached() {
+    let hang = Arc::new(Fake::new("p.hang", "archive.org", 60_000, "https://archive.org/download/hang/a.mp4", 480));
+    let fast = Arc::new(Fake::new("p.fast", "download.blender.org", 30, "https://download.blender.org/fast/b.mp4", 720));
+    let hub = Hub::new(vec![hang.clone(), fast.clone()]).with_budget(Budget {
+        per_provider_ms: 5000,
+        search_total_ms: 300,
+        collect_after_first_ms: 0,
+        ..Budget::default()
+    });
+    let t = Instant::now();
+    let first = hub.search(SearchQuery::new("budget"), CancellationToken::new()).await;
+    assert!(t.elapsed() < Duration::from_millis(1200), "cut off at total budget: {:?}", t.elapsed());
+    assert!(first.candidates.iter().any(|c| c.provider == "p.fast"), "fast candidate lost: {:?}", first.candidates);
+    assert!(!first.cached);
+    assert!(first.failures.iter().any(|f| f.provider == "p.hang" && f.code == "timeout"), "hang timeout missing: {:?}", first.failures);
+    // A truncated sweep must not be served from cache on the next call.
+    let second = hub.search(SearchQuery::new("budget"), CancellationToken::new()).await;
+    assert!(!second.cached, "truncated result was cached");
+}
+
+#[tokio::test]
+async fn provider_failure_is_not_cached_but_a_clean_sweep_is() {
+    let ok = Arc::new(Fake::new("p.ok", "download.blender.org", 10, "https://download.blender.org/fast/b.mp4", 720));
+    let flaky = Arc::new(Fake::new("p.flaky", "archive.org", 10, "https://archive.org/download/flaky/a.mp4", 480));
+    flaky_mark_failing(&flaky);
+    let hub = Hub::new(vec![ok.clone(), Arc::clone(&flaky) as Arc<dyn SourceProvider>]).with_budget(Budget {
+        per_provider_ms: 1000,
+        search_total_ms: 2000,
+        ..Budget::default()
+    });
+    let first = hub.search(SearchQuery::new("flaky"), CancellationToken::new()).await;
+    assert!(first.candidates.iter().any(|c| c.provider == "p.ok"));
+    assert!(!first.failures.is_empty(), "failure must be reported");
+    assert!(!first.cached);
+    let second = hub.search(SearchQuery::new("flaky"), CancellationToken::new()).await;
+    assert!(!second.cached, "failed sweep was cached");
+    // Once the provider recovers, the clean sweep is cached.
+    flaky_mark_ok(&flaky);
+    let third = hub.search(SearchQuery::new("flaky"), CancellationToken::new()).await;
+    assert!(!third.cached && third.failures.is_empty());
+    assert!(third.candidates.iter().any(|c| c.provider == "p.flaky"));
+    let fourth = hub.search(SearchQuery::new("flaky"), CancellationToken::new()).await;
+    assert!(fourth.cached, "clean sweep was not cached");
+    assert_eq!(fourth.candidates.len(), third.candidates.len());
 }
 
 #[tokio::test]
@@ -285,11 +351,11 @@ async fn cache_hits_by_provider_query_page_and_expires() {
     assert_eq!(calls.load(Ordering::SeqCst), 1, "provider not called again");
     let _ = hub.search(SearchQuery { page: 2, ..SearchQuery::new("cuckoo") }, CancellationToken::new()).await;
     assert_eq!(calls.load(Ordering::SeqCst), 2, "page is part of key");
-    // TTL clamped to 15..=60 s
+    // TTL clamped to 30..=900 s
     let hub_short = Hub::new(vec![]).with_cache_ttl(Duration::from_secs(1));
-    assert_eq!(hub_short.cache_ttl_for_test(), Duration::from_secs(15));
-    let hub_long = Hub::new(vec![]).with_cache_ttl(Duration::from_secs(600));
-    assert_eq!(hub_long.cache_ttl_for_test(), Duration::from_secs(60));
+    assert_eq!(hub_short.cache_ttl_for_test(), Duration::from_secs(30));
+    let hub_long = Hub::new(vec![]).with_cache_ttl(Duration::from_secs(3600));
+    assert_eq!(hub_long.cache_ttl_for_test(), Duration::from_secs(900));
     let m = hub.metrics().snapshot();
     assert_eq!(m.searches, 3);
     assert_eq!(m.cache_hits, 1);

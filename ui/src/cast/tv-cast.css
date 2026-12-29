@@ -1,0 +1,1032 @@
+/* KADR · ТВ (cast): слой «На ТВ» — привязка по коду и пульт телевизора. */
+.tvc-root {
+  position: fixed;
+  left: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(4, 5, 7, 0.72);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  font-family: inherit;
+  color: #eef2f6;
+}
+.tvc-sheet {
+  width: 580px;
+  max-width: 100%;
+  max-height: calc(100vh - 40px);
+  overflow-y: auto;
+  border-radius: 28px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background:
+    radial-gradient(120% 80% at 50% -10%, rgba(226, 181, 106, 0.14) 0%, rgba(226, 181, 106, 0) 60%),
+    linear-gradient(180deg, #16191f 0%, #0c0e12 100%);
+  box-shadow: 0 44px 120px -36px rgba(0, 0, 0, 0.95), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  padding: 24px 26px 20px;
+  box-sizing: border-box;
+  -webkit-overflow-scrolling: touch;
+}
+.tvc-sheet *,
+.tvc-sheet *::before,
+.tvc-sheet *::after {
+  box-sizing: border-box;
+}
+
+.tvc-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+.tvc-kicker {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.32em;
+  color: #e2b56a;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tvc-head-title {
+  margin: 8px 0 0;
+  font-size: 27px;
+  line-height: 1.1;
+  font-weight: 700;
+  color: #f6f3ec;
+  letter-spacing: -0.01em;
+}
+.tvc-head-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+.tvc-head-tv {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 170px;
+  padding: 6px 11px;
+  border-radius: 99px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.04);
+  font-size: 12px;
+  color: rgba(238, 242, 246, 0.72);
+}
+.tvc-head-tvname {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tvc-dot {
+  display: inline-block;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #6c7682;
+}
+.tvc-dot.is-on {
+  background: #6fd39d;
+  box-shadow: 0 0 0 3px rgba(111, 211, 157, 0.16), 0 0 10px rgba(111, 211, 157, 0.6);
+}
+.tvc-close {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.04);
+  color: #eef2f6;
+  cursor: pointer;
+  padding: 0;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.tvc-close:hover,
+.tvc-close:focus-visible {
+  background: rgba(226, 181, 106, 0.16);
+  border-color: rgba(226, 181, 106, 0.55);
+  outline: none;
+}
+
+.tvc-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.tvc-center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 34px 0;
+  color: rgba(238, 242, 246, 0.68);
+  font-size: 14px;
+}
+
+/* ── ТВ-режим выключен ─────────────────────────────── */
+.tvc-setup {
+  padding: 8px 2px 6px;
+  text-align: center;
+}
+.tvc-setup-ico {
+  width: 64px;
+  height: 64px;
+  margin: 4px auto 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 20px;
+  border: 1px solid rgba(226, 181, 106, 0.3);
+  background: rgba(226, 181, 106, 0.08);
+  color: #e9c07c;
+}
+.tvc-setup-title {
+  font-size: 19px;
+  font-weight: 700;
+  color: #f6f3ec;
+}
+.tvc-setup-text {
+  margin: 10px auto 0;
+  max-width: 460px;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: rgba(238, 242, 246, 0.68);
+}
+.tvc-setup-muted {
+  color: rgba(238, 242, 246, 0.42);
+  font-size: 12.5px;
+}
+
+/* ── Общие элементы ───────────────────────────────── */
+.tvc-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: rgba(238, 242, 246, 0.44);
+}
+.tvc-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 42px;
+  padding: 0 16px;
+  border-radius: 99px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.05);
+  color: #eef2f6;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+}
+.tvc-btn:hover:not(:disabled),
+.tvc-btn:focus-visible {
+  background: rgba(226, 181, 106, 0.16);
+  border-color: rgba(226, 181, 106, 0.55);
+  outline: none;
+}
+.tvc-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.tvc-btn:disabled {
+  opacity: 0.36;
+  cursor: default;
+}
+.tvc-btn--primary {
+  background: #efe6d2;
+  border-color: #efe6d2;
+  color: #15130f;
+  font-weight: 700;
+}
+.tvc-btn--primary:hover:not(:disabled),
+.tvc-btn--primary:focus-visible {
+  background: #fff7e6;
+  border-color: #fff7e6;
+}
+.tvc-btn--wide {
+  width: 100%;
+  height: 52px;
+  font-size: 15px;
+}
+.tvc-btn--ghost {
+  background: transparent;
+  border-color: rgba(255, 255, 255, 0.1);
+  color: rgba(238, 242, 246, 0.78);
+}
+.tvc-btn--tool {
+  flex: 1;
+  min-width: 0;
+  height: 46px;
+  border-radius: 14px;
+  padding: 0 10px;
+  font-size: 13px;
+  overflow: hidden;
+}
+.tvc-btn--tool span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tvc-btn--unlink {
+  background: transparent;
+  border-color: rgba(224, 106, 90, 0.26);
+  color: #f0a79b;
+}
+.tvc-btn--unlink:hover:not(:disabled),
+.tvc-btn--unlink:focus-visible {
+  background: rgba(224, 106, 90, 0.14);
+  border-color: rgba(224, 106, 90, 0.55);
+}
+.tvc-btn--sm {
+  height: 32px;
+  padding: 0 12px;
+  font-size: 12px;
+}
+
+.tvc-error {
+  padding: 11px 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(224, 106, 90, 0.36);
+  background: rgba(52, 22, 19, 0.72);
+  color: #ffd9d2;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.tvc-error--tv {
+  border-color: rgba(224, 106, 90, 0.46);
+  background: linear-gradient(180deg, rgba(60, 25, 21, 0.8) 0%, rgba(30, 14, 13, 0.85) 100%);
+}
+.tvc-notice {
+  padding: 10px 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(226, 181, 106, 0.32);
+  background: rgba(226, 181, 106, 0.09);
+  color: #f0d29b;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.tvc-warn {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 10px 13px;
+  border-radius: 14px;
+  border: 1px solid rgba(226, 181, 106, 0.3);
+  background: rgba(226, 181, 106, 0.08);
+  color: #f0d29b;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+.tvc-warn svg {
+  flex: none;
+  margin-top: 1px;
+}
+
+/* ── Привязка по коду ─────────────────────────────── */
+.tvc-code-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.tvc-code-label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: rgba(238, 242, 246, 0.72);
+}
+.tvc-code-row {
+  display: flex;
+  gap: 10px;
+  align-items: stretch;
+}
+.tvc-code-input {
+  flex: 1;
+  min-width: 0;
+  height: 52px;
+  padding: 0 18px;
+  border-radius: 16px;
+  border: 1px solid rgba(226, 181, 106, 0.42);
+  background: rgba(7, 8, 10, 0.72);
+  color: #f3d49d;
+  font-family: "JetBrains Mono", "JBMono", Consolas, ui-monospace, monospace;
+  font-size: 27px;
+  font-weight: 700;
+  letter-spacing: 0.34em;
+  text-align: center;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.tvc-code-input::placeholder {
+  color: rgba(238, 242, 246, 0.2);
+  font-size: 22px;
+}
+.tvc-code-input:focus {
+  border-color: #e2b56a;
+  box-shadow: 0 0 0 3px rgba(226, 181, 106, 0.2);
+}
+.tvc-code-input[aria-invalid="true"] {
+  border-color: rgba(224, 106, 90, 0.72);
+}
+.tvc-code-row .tvc-btn {
+  height: 52px;
+  padding: 0 20px;
+  border-radius: 16px;
+  flex: none;
+}
+.tvc-hint {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: rgba(238, 242, 246, 0.5);
+  word-break: break-word;
+}
+
+.tvc-list-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 4px;
+}
+.tvc-refresh {
+  border: 0;
+  background: none;
+  padding: 4px 2px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: #e9c07c;
+  cursor: pointer;
+}
+.tvc-refresh:hover,
+.tvc-refresh:focus-visible {
+  color: #fff1d6;
+  outline: none;
+}
+.tvc-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.tvc-empty {
+  padding: 14px;
+  border-radius: 14px;
+  border: 1px dashed rgba(255, 255, 255, 0.12);
+  color: rgba(238, 242, 246, 0.5);
+  font-size: 12.5px;
+  line-height: 1.5;
+  text-align: center;
+}
+.tvc-row {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  background: rgba(255, 255, 255, 0.035);
+}
+.tvc-row.is-offline {
+  opacity: 0.62;
+}
+.tvc-row.is-mine {
+  border-color: rgba(226, 181, 106, 0.26);
+  background: rgba(226, 181, 106, 0.06);
+}
+.tvc-row-icon {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #e9c07c;
+}
+.tvc-row-main {
+  flex: 1;
+  min-width: 0;
+}
+.tvc-row-name {
+  font-size: 14px;
+  font-weight: 700;
+  color: #f3f6f9;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tvc-row-sub {
+  margin-top: 2px;
+  font-size: 12px;
+  color: rgba(238, 242, 246, 0.5);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ── Пульт ────────────────────────────────────────── */
+.tvc-remote {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+.tvc-now {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 15px 16px;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.055) 0%, rgba(255, 255, 255, 0.02) 100%);
+}
+.tvc-now-main {
+  min-width: 0;
+}
+.tvc-now-title {
+  margin-top: 6px;
+  font-family: Georgia, "Prata", "Times New Roman", serif;
+  font-size: 23px;
+  line-height: 1.15;
+  color: #f6f3ec;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.tvc-now-sub {
+  margin-top: 5px;
+  font-size: 13px;
+  color: rgba(238, 242, 246, 0.72);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tvc-now-meta {
+  margin-top: 4px;
+  font-size: 11.5px;
+  letter-spacing: 0.04em;
+  color: rgba(238, 242, 246, 0.44);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tvc-status {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border-radius: 99px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(9, 10, 13, 0.55);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: rgba(238, 242, 246, 0.82);
+  white-space: nowrap;
+}
+.tvc-status--is-ok {
+  color: #8fe3b8;
+  border-color: rgba(111, 211, 157, 0.4);
+  background: rgba(30, 66, 48, 0.44);
+}
+.tvc-status--is-warn {
+  color: #f0d29b;
+  border-color: rgba(226, 181, 106, 0.4);
+  background: rgba(66, 50, 24, 0.44);
+}
+.tvc-status--is-bad {
+  color: #ffb9ae;
+  border-color: rgba(224, 106, 90, 0.48);
+  background: rgba(66, 26, 21, 0.5);
+}
+.tvc-status--is-busy {
+  color: #cfe0f2;
+  border-color: rgba(150, 180, 214, 0.36);
+  background: rgba(32, 44, 60, 0.44);
+}
+
+.tvc-timeline {
+  padding: 2px 2px 0;
+}
+.tvc-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  height: 28px;
+  background: transparent;
+  cursor: pointer;
+  display: block;
+  outline: none;
+}
+.tvc-range::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.16);
+}
+.tvc-range::-moz-range-track {
+  height: 6px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.16);
+}
+.tvc-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  margin-top: -7px;
+  border-radius: 50%;
+  background: #f6efe0;
+  border: 3px solid #e2b56a;
+  box-shadow: 0 0 0 5px rgba(226, 181, 106, 0.16);
+}
+.tvc-range::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #f6efe0;
+  border: 3px solid #e2b56a;
+  box-shadow: 0 0 0 5px rgba(226, 181, 106, 0.16);
+}
+.tvc-range:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 6px rgba(226, 181, 106, 0.34);
+}
+.tvc-range--seek {
+  height: 32px;
+}
+.tvc-range--vol {
+  flex: 1;
+  min-width: 0;
+  height: 26px;
+}
+.tvc-range--vol::-webkit-slider-runnable-track {
+  height: 4px;
+}
+.tvc-times {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 1px;
+  font-family: "JetBrains Mono", "JBMono", Consolas, ui-monospace, monospace;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: rgba(238, 242, 246, 0.56);
+}
+.tvc-time-now {
+  color: #f0d29b;
+}
+.tvc-timeline-empty {
+  padding: 14px 4px 4px;
+  font-size: 12.5px;
+  color: rgba(238, 242, 246, 0.5);
+  text-align: center;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.tvc-transport {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 2px 0;
+}
+.tvc-ctl {
+  position: relative;
+  width: 48px;
+  height: 48px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.05);
+  color: #eef2f6;
+  cursor: pointer;
+  padding: 0;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+}
+.tvc-ctl:hover,
+.tvc-ctl:focus-visible {
+  background: rgba(226, 181, 106, 0.16);
+  border-color: rgba(226, 181, 106, 0.55);
+  outline: none;
+}
+.tvc-ctl:active {
+  transform: scale(0.95);
+}
+.tvc-ctl--primary {
+  width: 66px;
+  height: 66px;
+  margin: 0 4px;
+  background: #efe6d2;
+  border-color: #efe6d2;
+  color: #15130f;
+  box-shadow: 0 10px 30px -12px rgba(226, 181, 106, 0.7);
+}
+.tvc-ctl--primary:hover,
+.tvc-ctl--primary:focus-visible {
+  background: #fff7e6;
+  border-color: #fff7e6;
+}
+.tvc-ctl-sup {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  font-family: "JetBrains Mono", "JBMono", Consolas, ui-monospace, monospace;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0;
+  pointer-events: none;
+}
+.tvc-tools {
+  display: flex;
+  gap: 8px;
+}
+.tvc-audio {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.tvc-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.tvc-chip-btn {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 99px;
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  background: rgba(255, 255, 255, 0.04);
+  color: rgba(238, 242, 246, 0.74);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tvc-chip-btn.is-on {
+  color: #15130f;
+  background: #e2b56a;
+  border-color: #e2b56a;
+}
+.tvc-chip-btn:hover:not(.is-on),
+.tvc-chip-btn:focus-visible {
+  border-color: rgba(226, 181, 106, 0.55);
+  outline: none;
+}
+.tvc-volume {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.tvc-icon-btn {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.04);
+  color: #eef2f6;
+  cursor: pointer;
+  padding: 0;
+}
+.tvc-icon-btn:hover,
+.tvc-icon-btn:focus-visible {
+  border-color: rgba(226, 181, 106, 0.55);
+  outline: none;
+}
+.tvc-icon-btn.is-on {
+  color: #ffb9ae;
+  border-color: rgba(224, 106, 90, 0.45);
+  background: rgba(224, 106, 90, 0.12);
+}
+.tvc-vol-pct {
+  flex: none;
+  width: 42px;
+  text-align: right;
+  font-family: "JetBrains Mono", "JBMono", Consolas, ui-monospace, monospace;
+  font-size: 12px;
+  color: rgba(238, 242, 246, 0.56);
+}
+.tvc-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 12px;
+  margin-top: 2px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+}
+.tvc-foot .tvc-btn {
+  height: 40px;
+}
+.tvc-foot-note {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: rgba(238, 242, 246, 0.4);
+  text-align: center;
+}
+
+/* ── Готов к показу ───────────────────────────────── */
+.tvc-ready {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.tvc-tvcard {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.055) 0%, rgba(255, 255, 255, 0.02) 100%);
+}
+.tvc-tv-orb {
+  flex: none;
+  width: 46px;
+  height: 46px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 15px;
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(238, 242, 246, 0.6);
+}
+.tvc-tv-orb.is-on {
+  background: rgba(111, 211, 157, 0.12);
+  color: #8fe3b8;
+}
+.tvc-tvcard-main {
+  flex: 1;
+  min-width: 0;
+}
+.tvc-tvcard-name {
+  font-size: 16px;
+  font-weight: 700;
+  color: #f3f6f9;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tvc-tvcard-sub {
+  margin-top: 2px;
+  font-size: 12.5px;
+  color: rgba(238, 242, 246, 0.54);
+}
+.tvc-ready-hint {
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: rgba(238, 242, 246, 0.5);
+  text-align: center;
+  padding: 0 6px;
+}
+.tvc-ready .tvc-foot {
+  margin-top: 4px;
+}
+
+/* ── Кнопка-ярлык в плеере ────────────────────────── */
+.tv-cast-fab {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 1150;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 46px;
+  padding: 0 18px 0 14px;
+  border-radius: 99px;
+  border: 1px solid rgba(226, 181, 106, 0.5);
+  background: linear-gradient(180deg, rgba(28, 24, 18, 0.96) 0%, rgba(12, 11, 9, 0.97) 100%);
+  color: #f3e3c3;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  box-shadow: 0 18px 44px -18px rgba(0, 0, 0, 0.9), 0 8px 24px -12px rgba(226, 181, 106, 0.45);
+  transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+}
+.tv-cast-fab:hover,
+.tv-cast-fab:focus-visible {
+  border-color: #e2b56a;
+  transform: translateY(-1px);
+  outline: none;
+}
+.tv-cast-fab-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #6fd39d;
+  box-shadow: 0 0 0 3px rgba(111, 211, 157, 0.16), 0 0 10px rgba(111, 211, 157, 0.65);
+}
+.tv-cast-fab.is-bad {
+  border-color: rgba(224, 106, 90, 0.5);
+  color: #ffd9d2;
+}
+.tv-cast-fab.is-bad .tv-cast-fab-dot {
+  background: #e06a5a;
+  box-shadow: 0 0 0 3px rgba(224, 106, 90, 0.16);
+}
+.tv-cast-fab-sub {
+  font-weight: 500;
+  color: rgba(243, 227, 195, 0.62);
+  max-width: 170px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tv-cast-osd-btn svg {
+  flex: none;
+}
+
+@keyframes tvc-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.tvc-spin {
+  animation: tvc-spin 0.9s linear infinite;
+  flex: none;
+}
+
+@media (max-width: 560px) {
+  .tvc-root {
+    padding: 10px;
+    align-items: flex-end;
+  }
+  .tvc-sheet {
+    max-height: calc(100vh - 20px);
+    padding: 20px 18px 16px;
+    border-radius: 24px;
+  }
+  .tvc-head-title {
+    font-size: 23px;
+  }
+  .tvc-now-title {
+    font-size: 20px;
+  }
+  .tvc-code-input {
+    font-size: 23px;
+    letter-spacing: 0.26em;
+  }
+  .tvc-code-row .tvc-btn span {
+    display: none;
+  }
+  .tvc-tools {
+    flex-direction: column;
+  }
+  .tvc-btn--tool {
+    flex: none;
+    width: 100%;
+  }
+  .tvc-foot {
+    flex-wrap: wrap;
+  }
+  .tvc-foot .tvc-btn {
+    flex: 1;
+  }
+  .tv-cast-fab {
+    right: 14px;
+    bottom: 14px;
+  }
+  .tv-cast-fab-sub {
+    display: none;
+  }
+}
+
+/* Режим связи «На ТВ»: LAN-хаб или облако KADR (Cloudflare relay). */
+.tvc-mode {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 12px 0;
+  padding: 4px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+  width: -moz-fit-content;
+  width: fit-content;
+}
+.tvc-mode-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.62);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  padding: 8px 12px;
+  border-radius: 9px;
+  cursor: pointer;
+}
+.tvc-mode-btn.is-active {
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+}
+.tvc-mode-btn:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.7);
+  outline-offset: 1px;
+}
+
+/* Shared CastRemote inside the legacy Android/TV overlay. The overlay is its
+   own dark surface, so define the v2 design tokens locally (tv.css is not
+   loaded by the legacy entry). */
+.tvc-root {
+  --surface: #16191f;
+  --surface-2: #1f242e;
+  --paper: #f6f3ec;
+  --ink: #0c0e12;
+  --text: #f3f0e8;
+  --text-2: rgba(243, 240, 232, 0.74);
+  --text-3: rgba(243, 240, 232, 0.52);
+  --line: rgba(246, 243, 236, 0.13);
+  --line-strong: rgba(246, 243, 236, 0.26);
+  --accent: #e2b56a;
+  --accent-2: #f0c985;
+  --accent-contrast: #15130f;
+  --accent-soft: rgba(226, 181, 106, 0.15);
+  --gold: #e2b56a;
+  --danger: #ff9284;
+  --danger-soft: rgba(255, 107, 94, 0.13);
+  --r-sm: 10px;
+  --r-md: 14px;
+  --r-lg: 18px;
+  --r-xl: 24px;
+  --r-pill: 999px;
+  --font-display: Georgia, "Times New Roman", serif;
+  --dur-fast: 140ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-soft: ease;
+}
+
+.tvc-root .tv-remote {
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.tvc-root .tv-remote--overlay .tv-now__art {
+  min-height: 190px;
+}
+
+@media (max-width: 420px) {
+  .tvc-root {
+    padding: 8px;
+  }
+
+  .tvc-root .tvc-sheet {
+    padding: 18px 14px 16px;
+    border-radius: 22px;
+    max-height: calc(100vh - 16px);
+  }
+}
+
+/* Аудит пульта: вторичный текст в legacy-оверлее (тёмный фон #16191f) был
+   rgba(243,240,232,.52) ≈ 5.5:1 — уже выше AA; усиливаем до .64 для
+   единообразия с .cast-remote. Скоуп: только .tvc-root. */
+.tvc-root .tv-remote {
+  --text-3: rgba(243, 240, 232, 0.64);
+}
+
+/* TV stall diagnostics from the old TV page: shown under the status pill. */
+.tv-remote__diag {
+  display: block;
+  margin-top: 6px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: rgba(255, 170, 90, 0.1);
+  color: rgba(255, 205, 150, 0.95);
+  font: 500 11px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  word-break: break-word;
+}

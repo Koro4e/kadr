@@ -196,7 +196,7 @@ impl Fake {
                 subtitle: None,
                 poster: None,
             }],
-            item: CatalogItem { item_id: "item-1".into(), title: "Fixture item".into(), subtitle: None, year: None, poster: None },
+            item: CatalogItem { item_id: "item-1".into(), title: "Fixture item".into(), subtitle: None, year: None, poster: None, kind: None },
         }
     }
 }

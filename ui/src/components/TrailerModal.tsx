@@ -20,7 +20,7 @@ export type TitleMediaInfo = {
   trailer?: TrailerInfo | null;
   videos?: TrailerInfo[];
   images?: { backdrops?: string[]; posters?: string[] };
-  cast?: { tmdb_id: number; name: string; character?: string | null }[];
+  cast?: { tmdb_id: number; name: string; character?: string | null; profile_path?: string | null }[];
 };
 
 const FOCUSABLE =

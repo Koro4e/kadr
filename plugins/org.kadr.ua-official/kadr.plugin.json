@@ -52,7 +52,8 @@
       "map": {
         "title": "/title",
         "url": "/page",
-        "subtitle": "/catalog"
+        "subtitle": "/catalog",
+        "kind": "/kind"
       }
     }
   ],

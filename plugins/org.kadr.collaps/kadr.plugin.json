@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "id": "org.kadr.collaps",
+  "name": "Collaps — фильмы и сериалы",
+  "version": "1.0.0",
+  "description": {
+    "ru": "Collaps — серый онлайн-балансер фильмов и сериалов. Поиск идёт по названию через цепочку TMDB → ID, локальный резолвер отдаёт HLS-потоки с озвучками и кэширует их. Источник серый и нестабильный: каталог и доступность потока могут меняться, всё воспроизведение идёт через локальный резолвер KADR на порту 8790.",
+    "en": "Collaps is a grey-market online balancer for movies and series. Title search goes through a TMDB → ID lookup; the local resolver returns HLS streams with multiple audio dubs and caches them. The source is grey and unstable: the catalogue and stream availability may change, and all playback goes through the local KADR resolver on port 8790."
+  },
+  "capabilities": ["search", "stream"],
+  "permissions": {
+    "network": {
+      "hosts": [
+        "127.0.0.1"
+      ],
+      "local_network": true
+    }
+  },
+  "rows": [
+    {
+      "id": "search",
+      "title": {
+        "ru": "Поиск на Collaps",
+        "en": "Search Collaps"
+      },
+      "request": {
+        "url": "http://127.0.0.1:8790/collaps-search?q={query}",
+        "method": "get",
+        "headers": { "accept": "application/json" },
+        "timeout_ms": 15000
+      },
+      "items_pointer": "/items",
+      "map": {
+        "title": "/title",
+        "url": "/page",
+        "kind": "/kind",
+        "year": "/year"
+      }
+    }
+  ],
+  "actions": [
+    {
+      "id": "resolve-hls",
+      "title": { "ru": "Воспроизвести (Collaps)", "en": "Play (Collaps)" },
+      "request": {
+        "url": "http://127.0.0.1:8790/collaps?page={item_id}",
+        "method": "get",
+        "headers": { "accept": "application/json" },
+        "timeout_ms": 20000
+      },
+      "url_pointer": "/url"
+    }
+  ]
+}

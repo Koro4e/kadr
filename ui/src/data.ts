@@ -39,6 +39,7 @@ export type Settings = {
 };
 export type Bootstrap = {
   demo: boolean;
+  host_platform?: string | null;
   catalog: ApiTitle[];
   continue: { progress: ApiProgress; title: ApiTitle }[];
   favorites: string[];

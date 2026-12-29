@@ -1,0 +1,338 @@
+/* ==========================================================================
+   KADR · «Тихий зал» — режим боковой панели (Настройки → Интерфейс → Панель навигации: Сбоку)
+   TV-first left rail for wide screens (≥881px); compact icon rail on 881–1099px.
+   Below 881px the existing bottom dock takes over (kadr-v9-cinema-responsive.css).
+   Enable via html.kadr-nav-side (settingsPrefs.applyPrefsToDocument).
+   ========================================================================== */
+@media (min-width: 881px) {
+  /* ── Rail ─────────────────────────────────────────────────────────────── */
+  html.v9.kadr-nav-side #root .v9-side {
+    position: fixed !important;
+    inset: 0 auto 0 0 !important;
+    width: 236px !important;
+    height: 100vh !important;
+    height: 100dvh !important;
+    box-sizing: border-box !important;
+    display: flex !important;
+    flex-direction: column !important;
+    flex-wrap: nowrap !important;
+    align-items: stretch !important;
+    justify-content: flex-start !important;
+    gap: 0 !important;
+    margin: 0 !important;
+    padding: 0 14px 18px !important;
+    overflow: hidden auto !important;
+    background: linear-gradient(180deg, #0d1015 0%, #090b0f 100%) !important;
+    border: 0 !important;
+    border-right: 1px solid rgba(255, 255, 255, 0.07) !important;
+    border-radius: 0 !important;
+    box-shadow: 18px 0 50px -34px rgba(0, 0, 0, 0.9) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    scrollbar-width: none;
+  }
+  html.v9.kadr-nav-side #root .v9-side::-webkit-scrollbar { display: none; }
+  html.v9.kadr-nav-side #root .v9-side::before,
+  html.v9.kadr-nav-side #root .v9-side::after { content: none !important; display: none !important; }
+
+  /* ── Brand header ─────────────────────────────────────────────────────── */
+  html.v9.kadr-nav-side #root .v9-side .v9-side__brand {
+    display: flex !important;
+    align-items: center !important;
+    align-self: stretch !important;
+    flex: none !important;
+    gap: 12px !important;
+    height: 74px !important;
+    margin: 0 0 16px !important;
+    padding: 0 10px !important;
+    border: 0 !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.07) !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+  }
+  html.v9.kadr-nav-side #root .v9-side .v9-side__mark {
+    width: 8px !important;
+    height: 8px !important;
+    flex: none !important;
+    border-radius: 2px !important;
+    background: var(--c-accent) !important;
+    box-shadow: 0 0 0 4px rgba(244, 164, 92, 0.12) !important;
+    transform: none !important;
+  }
+  html.v9.kadr-nav-side #root .v9-side .v9-side__brandtext {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 5px !important;
+    min-width: 0 !important;
+  }
+  html.v9.kadr-nav-side #root .v9-side .v9-side__brandtext b {
+    display: block !important;
+    font-family: var(--k-sans) !important;
+    font-size: 17px !important;
+    font-weight: 800 !important;
+    line-height: 1 !important;
+    letter-spacing: 0.24em !important;
+    color: var(--c-ink) !important;
+  }
+  html.v9.kadr-nav-side #root .v9-side .v9-side__tag {
+    display: block !important;
+    font-family: var(--k-sans) !important;
+    font-size: 10px !important;
+    font-weight: 500 !important;
+    line-height: 1 !important;
+    letter-spacing: 0.03em !important;
+    color: var(--c-ink-3) !important;
+    white-space: nowrap !important;
+  }
+
+  /* ── Groups and captions ──────────────────────────────────────────────── */
+  html.v9.kadr-nav-side #root .v9-side .v9-side__group,
+  html.v9.kadr-nav-side #root .v9-side .v9-side__group.v9-side__group--sys {
+    display: flex !important;
+    flex-direction: column !important;
+    flex-wrap: nowrap !important;
+    align-items: stretch !important;
+    align-self: stretch !important;
+    flex: none !important;
+    gap: 2px !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+  }
+  html.v9.kadr-nav-side #root .v9-side .v9-side__cap {
+    display: block !important;
+    margin: 4px 0 8px !important;
+    padding: 0 12px !important;
+    font-family: var(--k-sans) !important;
+    font-size: 10px !important;
+    font-weight: 700 !important;
+    line-height: 1 !important;
+    letter-spacing: 0.16em !important;
+    text-transform: uppercase !important;
+    color: var(--c-ink-3) !important;
+  }
+  html.v9.kadr-nav-side #root .v9-side .v9-side__group--sys .v9-side__cap { margin-top: 24px !important; }
+  html.v9.kadr-nav-side #root .v9-side .v9-side__sp {
+    display: block !important;
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    min-height: 18px !important;
+    height: auto !important;
+  }
+
+  /* ── Items ────────────────────────────────────────────────────────────── */
+  html.v9.kadr-nav-side #root .v9-side .v9-side__item {
+    position: relative !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 12px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    height: 42px !important;
+    margin: 0 !important;
+    padding: 0 12px !important;
+    box-sizing: border-box !important;
+    border: 1px solid transparent !important;
+    border-radius: 10px !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: var(--c-ink-2) !important;
+    font-family: var(--k-sans) !important;
+    font-size: 14px !important;
+    font-weight: 500 !important;
+    letter-spacing: -0.005em !important;
+    line-height: 1 !important;
+    text-align: left !important;
+    white-space: nowrap !important;
+    transition: color 0.16s ease, background-color 0.16s ease, border-color 0.16s ease !important;
+  }
+  html.v9.kadr-nav-side #root .v9-side .v9-side__item .v9-side__icon {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 18px !important;
+    height: 18px !important;
+    flex: none !important;
+    color: var(--c-ink-3) !important;
+    transition: color 0.16s ease !important;
+  }
+  html.v9.kadr-nav-side #root .v9-side .v9-side__item .v9-side__icon svg {
+    display: block !important;
+    width: 18px !important;
+    height: 18px !important;
+  }
+  html.v9.kadr-nav-side #root .v9-side .v9-side__item .v9-side__label {
+    display: inline-block !important;
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    text-align: left !important;
+  }
+  html.v9.kadr-nav-side #root .v9-side .v9-side__item:hover {
+    background: rgba(255, 255, 255, 0.055) !important;
+    color: var(--c-ink) !important;
+  }
+  html.v9.kadr-nav-side #root .v9-side .v9-side__item:hover .v9-side__icon { color: var(--c-ink-2) !important; }
+  html.v9.kadr-nav-side #root .v9-side .v9-side__item.is-active,
+  html.v9.kadr-nav-side #root .v9-side .v9-side__item[aria-current="page"] {
+    background: rgba(244, 164, 92, 0.11) !important;
+    border-color: rgba(244, 164, 92, 0.2) !important;
+    color: #fbfaf7 !important;
+    font-weight: 600 !important;
+  }
+  html.v9.kadr-nav-side #root .v9-side .v9-side__item.is-active .v9-side__icon,
+  html.v9.kadr-nav-side #root .v9-side .v9-side__item[aria-current="page"] .v9-side__icon { color: var(--c-accent) !important; }
+  html.v9.kadr-nav-side #root .v9-side .v9-side__item.is-active::before,
+  html.v9.kadr-nav-side #root .v9-side .v9-side__item.is-active::after,
+  html.v9.kadr-nav-side #root .v9-side .v9-side__item[aria-current="page"]::before,
+  html.v9.kadr-nav-side #root .v9-side .v9-side__item[aria-current="page"]::after { content: none !important; display: none !important; }
+
+  /* ── Search item: full-width quiet field ──────────────────────────────── */
+  html.v9.kadr-nav-side #root .v9-side #v9nav--1 {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 10px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    height: 40px !important;
+    margin: 10px 0 0 !important;
+    padding: 0 10px 0 12px !important;
+    border: 1px solid rgba(255, 255, 255, 0.09) !important;
+    border-radius: 10px !important;
+    background: rgba(255, 255, 255, 0.04) !important;
+  }
+  html.v9.kadr-nav-side #root .v9-side #v9nav--1 .v9-side__icon {
+    display: inline-flex !important;
+    width: 16px !important;
+    height: 16px !important;
+    color: var(--c-ink-3) !important;
+  }
+  html.v9.kadr-nav-side #root .v9-side #v9nav--1 .v9-side__icon svg {
+    width: 16px !important;
+    height: 16px !important;
+  }
+  html.v9.kadr-nav-side #root .v9-side #v9nav--1 .v9-side__label {
+    display: inline-block !important;
+    flex: 1 1 auto !important;
+    text-align: left !important;
+  }
+  html.v9.kadr-nav-side #root .v9-side #v9nav--1::after {
+    display: inline-block !important;
+    position: static !important;
+    flex: none !important;
+    margin: 0 !important;
+    padding: 3px 5px !important;
+    font-size: 9px !important;
+    line-height: 1 !important;
+  }
+  html.v9.kadr-nav-side #root .v9-side #v9nav--1:hover {
+    background: rgba(255, 255, 255, 0.075) !important;
+    border-color: rgba(255, 255, 255, 0.14) !important;
+    color: var(--c-ink) !important;
+  }
+
+  /* ── Server status at the bottom ──────────────────────────────────────── */
+  html.v9.kadr-nav-side #root .v9-side .v9-side__foot {
+    position: static !important;
+    display: flex !important;
+    align-items: center !important;
+    align-self: stretch !important;
+    flex: none !important;
+    gap: 10px !important;
+    width: auto !important;
+    height: auto !important;
+    margin: 12px 0 0 !important;
+    padding: 14px 10px 0 !important;
+    border: 0 !important;
+    border-top: 1px solid rgba(255, 255, 255, 0.07) !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+  html.v9.kadr-nav-side #root .v9-side .v9-side__foot > div { min-width: 0 !important; }
+  html.v9.kadr-nav-side #root .v9-side .v9-side__foot b {
+    display: block !important;
+    font-family: var(--k-sans) !important;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    line-height: 1.25 !important;
+    color: var(--c-ink-2) !important;
+    white-space: nowrap !important;
+  }
+  html.v9.kadr-nav-side #root .v9-side .v9-side__foot small {
+    display: block !important;
+    margin-top: 3px !important;
+    font-family: var(--k-sans) !important;
+    font-size: 10.5px !important;
+    line-height: 1.25 !important;
+    color: var(--c-ink-3) !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+
+  /* ── Page shifts right of the rail ────────────────────────────────────── */
+  html.v9.kadr-nav-side #root .main-pane {
+    margin-left: 236px !important;
+    padding-top: 0 !important;
+    min-height: 100vh !important;
+  }
+  html.v9.kadr-nav-side #root .main-pane .home-view > .nx-hero .nx-hero__inner {
+    padding-top: 56px !important;
+  }
+  /* Detail and player layers own the full viewport; the rail is hidden there (strict.css). */
+  html.v9.kadr-nav-side:has(.detail-layer.nx-dv-layer) #root .main-pane {
+    margin-left: 0 !important;
+    padding-top: 0 !important;
+  }
+}
+
+/* ── Compact icon rail (tablets, narrow windows 881–1099px) ─────────────── */
+@media (min-width: 881px) and (max-width: 1099px) {
+  html.v9.kadr-nav-side #root .v9-side {
+    width: 76px !important;
+    padding: 14px 10px !important;
+    align-items: center !important;
+  }
+  html.v9.kadr-nav-side #root .v9-side .v9-side__brand { display: none !important; }
+  html.v9.kadr-nav-side #root .v9-side .v9-side__brandtext { display: none !important; }
+  html.v9.kadr-nav-side #root .v9-side .v9-side__cap { display: none !important; }
+  html.v9.kadr-nav-side #root .v9-side .v9-side__group,
+  html.v9.kadr-nav-side #root .v9-side .v9-side__group.v9-side__group--sys {
+    align-items: center !important;
+    align-self: stretch !important;
+    gap: 4px !important;
+  }
+  html.v9.kadr-nav-side #root .v9-side .v9-side__group + .v9-side__group { margin-top: 14px !important; }
+  html.v9.kadr-nav-side #root .v9-side .v9-side__item {
+    width: 46px !important;
+    height: 44px !important;
+    padding: 0 !important;
+    justify-content: center !important;
+    gap: 0 !important;
+  }
+  html.v9.kadr-nav-side #root .v9-side .v9-side__item .v9-side__label { display: none !important; }
+  html.v9.kadr-nav-side #root .v9-side #v9nav--1 {
+    width: 46px !important;
+    height: 44px !important;
+    margin: 10px 0 0 !important;
+    padding: 0 !important;
+    justify-content: center !important;
+    gap: 0 !important;
+  }
+  html.v9.kadr-nav-side #root .v9-side #v9nav--1 .v9-side__label { display: none !important; }
+  html.v9.kadr-nav-side #root .v9-side #v9nav--1::after { display: none !important; content: none !important; }
+  html.v9.kadr-nav-side #root .v9-side .v9-side__foot {
+    align-self: stretch !important;
+    justify-content: center !important;
+    margin: 10px 0 0 !important;
+    padding: 12px 0 0 !important;
+  }
+  html.v9.kadr-nav-side #root .v9-side .v9-side__foot > div { display: none !important; }
+  html.v9.kadr-nav-side #root .main-pane { margin-left: 76px !important; }
+}

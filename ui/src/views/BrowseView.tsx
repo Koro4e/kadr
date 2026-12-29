@@ -1,8 +1,7 @@
-import { useEffect, useRef, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type RefObject } from "react";
-import { ChevronDown, Play, Search } from "lucide-react";
+import { useEffect, useRef, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
+import { ChevronDown, Play } from "lucide-react";
 import type { ApiTitle, Lang } from "../data";
 import type { RailCard } from "../model";
-import { Rail } from "../components/Rail";
 import { PosterCard, StillCard } from "../components/Cards";
 import { TmdbCredit } from "../components/Bits";
 import { CollectionsSection } from "../components/CollectionsPanel";
@@ -416,15 +415,7 @@ export function MineView(props: MineViewProps) {
         </div>
       </header>
 
-      {/* task-65 (F6): «Расписание» — первым блоком во вкладке «Продолжить» (до полок). */}
-      {props.calendar && activeTab === "continue" ? props.calendar : null}
-
-      {activeTab === "watchlist" && props.watchlistShelf ? (
-        <>
-          {props.watchlistShelf}
-          {MineCollections}
-        </>
-      ) : cards.length === 0 && !(props.calendar && activeTab === "continue") ? (
+      {activeTab === "watchlist" && props.watchlistShelf ? props.watchlistShelf : cards.length === 0 && !(props.calendar && activeTab === "continue") ? (
         <div className="empty-panel">
           <h2>
             {activeTab === "continue"
@@ -521,6 +512,9 @@ export function MineView(props: MineViewProps) {
         </div>
       )}
 
+      {/* «Расписание» — после полки «Продолжить»: первым экраном всегда кино. */}
+      {props.calendar && activeTab === "continue" ? props.calendar : null}
+
       {/* task-64 (F5): «Случайный фильм» — в том числе из избранного. */}
       {props.onRandomTitle && (
         <div className="kcol-random-row" data-testid="mine-random-row">
@@ -541,8 +535,8 @@ export function MineView(props: MineViewProps) {
           </span>
           <p>
             {t(
-              "Favorites and progress stay on this computer.",
-              "Избранное и прогресс остаются на этом компьютере.",
+              "Favorites and progress stay private.",
+              "Избранное и прогресс остаются только у вас.",
             )}
           </p>
         </div>
@@ -552,353 +546,5 @@ export function MineView(props: MineViewProps) {
   );
 }
 
-export type SearchSuggestion = { index: number; card: RailCard; meta: string };
 
-type SearchViewProps = {
-  t: (en: string, ru: string) => string;
-  lang: Lang;
-  ru: boolean;
-  query: string;
-  onQuery: (value: string) => void;
-  inputRef: RefObject<HTMLInputElement | null>;
-  loading: boolean;
-  showSkeleton: boolean;
-  error: string;
-  total: number;
-  results: RailCard[];
-  hasQuery: boolean;
-  suggestions: RailCard[];
-  suggestionsLabel: string;
-  searchLabel: string;
-  matches: SearchSuggestion[];
-  activeMatch: number;
-  onActiveMatch: (index: number) => void;
-  onEscapeMatch: () => void;
-  onRetry: () => void;
-  onPickMatch: (index: number) => void;
-  onOpen: (card: RailCard) => void;
-  onClear: () => void;
-  onSuggestion: (card: RailCard) => void;
-  /** Недавние запросы (localStorage ∪ сервер), новые первыми. */
-  history: string[];
-  onHistoryPick: (value: string) => void;
-  /** Записать запрос в историю по Enter или клику по подсказке. */
-  onCommitSearch: (value: string) => void;
-  onClearHistory: () => void;
-  /** 2–3 альтернативы из локальной библиотеки при нуле результатов. */
-  alternatives: { card: RailCard; reason: string }[];
-  onPickAlternative: (card: RailCard) => void;
-};
-
-export function SearchView(props: SearchViewProps) {
-  const { t, lang, ru, query, loading, error, results, hasQuery, suggestions } = props;
-  const q = query.trim();
-  const active = props.activeMatch;
-  return (
-    <section className="search-view nx-search" aria-labelledby="search-title">
-      <h1 className="sr-only" id="search-title">
-        {t("Search", "Поиск")}
-      </h1>
-      <div className="search-field">
-        <Search size={24} aria-hidden="true" />
-        <input
-          ref={props.inputRef}
-          data-row={1}
-          id="query"
-          type="search"
-          inputMode="search"
-          autoComplete="off"
-          spellCheck={false}
-          aria-label={props.searchLabel}
-          aria-controls="search-suggest"
-          aria-expanded={hasQuery && props.matches.length > 0}
-          aria-activedescendant={hasQuery && props.matches.length > 0 ? "search-suggest-" + active : undefined}
-          placeholder={t("Film or series…", "Фильм или сериал…")}
-          value={query}
-          onChange={(event) => props.onQuery(event.target.value)}
-          aria-autocomplete="list"
-          aria-description={t(
-            "Type a title. Press Enter to open the match, or press / from any screen to come back here.",
-            "Введите название. Enter откроет найденное, «/» с любого экрана вернёт в поиск.",
-          )}
-          onKeyDown={(event) => {
-            if (event.key === "Enter" && event.target instanceof HTMLInputElement) {
-              const typed = event.target.value.trim();
-              if (typed) props.onCommitSearch(typed);
-            }
-            if (!hasQuery || props.matches.length === 0) return;
-            if (event.key === "ArrowDown") {
-              event.preventDefault();
-              props.onActiveMatch(Math.min(props.matches.length - 1, active + 1));
-            } else if (event.key === "ArrowUp") {
-              event.preventDefault();
-              props.onActiveMatch(Math.max(0, active - 1));
-            } else if (event.key === "Enter") {
-              const pick = props.matches[active] || props.matches[0];
-              if (pick) {
-                event.preventDefault();
-                props.onPickMatch(pick.index);
-              }
-            } else if (event.key === "Escape" && query) {
-              event.preventDefault();
-              event.stopPropagation();
-              props.onClear();
-            }
-          }}
-        />
-        {query && (
-          <button
-            type="button"
-            className="search-clear"
-            data-row={1}
-            onClick={props.onClear}
-            aria-label={t("Clear search", "Очистить поиск")}
-          >
-            <span aria-hidden="true">×</span>
-          </button>
-        )}
-      </div>
-
-      {hasQuery && props.matches.length > 0 && (
-        <ul className="search-suggest" id="search-suggest" role="listbox" aria-label={t("Suggestions", "Подсказки")}>
-          {props.matches.map((m, i) => (
-            <li
-              key={m.card.key}
-              id={"search-suggest-" + i}
-              role="option"
-              tabIndex={-1}
-              aria-selected={i === active}
-              className={"search-suggest-row" + (i === active ? " is-active" : "")}
-              onMouseEnter={() => props.onActiveMatch(i)}
-              onMouseDown={(e) => {
-                e.preventDefault();
-                props.onCommitSearch(q);
-                props.onPickMatch(m.index);
-              }}
-              onKeyDown={(e) => {
-                if (e.key === "Escape") {
-                  e.stopPropagation();
-                  props.onEscapeMatch();
-                } else if (e.key === "Enter") {
-                  e.preventDefault();
-                  props.onPickMatch(m.index);
-                } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-                  e.preventDefault();
-                  const next = props.matches[i + (e.key === "ArrowDown" ? 1 : -1)];
-                  if (next) {
-                    props.onActiveMatch(i + (e.key === "ArrowDown" ? 1 : -1));
-                    (document.getElementById("search-suggest-" + (i + (e.key === "ArrowDown" ? 1 : -1))) as HTMLElement | null)?.focus();
-                  }
-                }
-              }}
-            >
-              <span className="search-suggest-title">{m.card.title}</span>
-              <span className="search-suggest-meta">{m.meta}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-
-      {!error && (
-        <div className="search-meta" role="status" aria-live="polite" aria-atomic="true">
-          {loading && q
-            ? t("Searching the library…", "Ищем по библиотеке…")
-            : hasQuery && !loading
-              ? [
-                  `${t("Found", "Найдено")} · ${props.total}`,
-                  props.total === 0 ? t("No titles matched", "Ничего не совпало") : "",
-                ]
-                  .filter(Boolean)
-                  .join(" · ")
-              : ""}
-        </div>
-      )}
-
-      {!hasQuery && props.history.length > 0 && (
-        <section className="search-history" aria-labelledby="search-history-title">
-          <div className="search-history-head">
-            <h2 className="search-history-title" id="search-history-title">
-              {t("Recent searches", "Недавние запросы")}
-            </h2>
-            <button
-              type="button"
-              className="search-history-clear"
-              data-row={1}
-              onClick={props.onClearHistory}
-              aria-label={t("Clear search history", "Очистить историю поиска")}
-            >
-              {t("Clear history", "Очистить историю")}
-            </button>
-          </div>
-          <ul className="search-history-list" aria-label={t("Recent searches", "Недавние запросы")}>
-            {props.history.map((item) => (
-              <li key={item}>
-                <button
-                  type="button"
-                  className="search-history-chip"
-                  data-row={1}
-                  onClick={() => props.onHistoryPick(item)}
-                >
-                  <Search size={14} aria-hidden="true" />
-                  <span className="search-history-text">{item}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {error ? (
-        <div className="empty-panel" role="alert" aria-live="assertive">
-          <h2>{t("Search did not finish", "Поиск не завершился")}</h2>
-          <p>{error}</p>
-          <button type="button" className="btn btn-primary btn-lg" onClick={props.onRetry} data-row={1}>
-            {t("Try again", "Повторить")}
-          </button>
-        </div>
-      ) : loading && props.showSkeleton ? (
-        <div className="browse-grid" aria-hidden="true">
-          {Array.from({ length: 6 }).map((_, index) => (
-            <div className="skel-card" key={index}>
-              <span className="skel-art" />
-              <span className="skel-line" />
-              <span className="skel-line short" />
-            </div>
-          ))}
-        </div>
-      ) : loading ? (
-        /* P7 «загрузка без мигания»: идёт debounce/запрос (<150 мс или до старта сети) — пока
-           не показываем ни скелетон, ни «Ничего не найдено»; держим только что показанные
-           результаты в приглушённом виде. */
-        results.length > 0 ? (
-          <div className="browse-grid" style={{ opacity: 0.55 }}>
-            {results.map((card, index) => (
-              <PosterCard
-                key={card.key}
-                card={card}
-                id={"card" + index}
-                dataRow={2 + Math.floor(index / 6)}
-                onOpen={props.onOpen}
-                lang={lang}
-                ru={ru}
-              />
-            ))}
-          </div>
-        ) : null
-      ) : hasQuery && results.length === 0 ? (
-        <>
-          <div className="empty-panel empty-search">
-            <h2>
-              {t("Nothing for “", "По запросу «")}
-              {q}
-              {t("”", "» — ничего")}
-            </h2>
-            <p>
-              {t(
-                "Try a shorter title or another spelling. Search only looks inside your local library.",
-                "Попробуйте более короткое название или другое написание. Поиск идёт только по вашей локальной кинотеке.",
-              )}
-            </p>
-            <button type="button" className="btn btn-primary btn-lg" onClick={props.onClear} data-row={1}>
-              {t("Clear search", "Очистить поиск")}
-            </button>
-          </div>
-          {props.alternatives.length > 0 ? (
-            <section
-              className="search-alternatives"
-              id="search-alternatives"
-              aria-labelledby="search-alternatives-title"
-            >
-              <header className="search-alternatives-head">
-                <span className="search-alternatives-kicker">{t("While you decide", "Пока вы выбираете")}</span>
-                <h2 className="search-alternatives-title" id="search-alternatives-title">
-                  {t("Perhaps you were looking for", "Возможно, вы искали")}
-                </h2>
-              </header>
-              <div className="search-alternatives-grid">
-                {props.alternatives.map((alt, index) => (
-                  <button
-                    key={alt.card.key}
-                    type="button"
-                    id={"search-alt-" + index}
-                    className="search-alt"
-                    data-row={2 + index}
-                    onClick={() => props.onPickAlternative(alt.card)}
-                    aria-label={`${alt.card.title}. ${alt.reason}`}
-                  >
-                    <span className="search-alt-poster" aria-hidden="true">
-                      {alt.card.poster ? (
-                        <img src={alt.card.poster} alt="" loading="lazy" />
-                      ) : (
-                        <span className="search-alt-fallback">
-                          {alt.card.title.slice(0, 1).toUpperCase()}
-                        </span>
-                      )}
-                    </span>
-                    <span className="search-alt-copy">
-                      <span className="search-alt-name">{alt.card.title}</span>
-                      <span className="search-alt-meta">{alt.card.meta}</span>
-                      <span className="search-alt-reason">{alt.reason}</span>
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </section>
-          ) : suggestions.length > 0 && (
-            <Rail
-              id="search-suggestions"
-              kicker={t("From your shelves", "С ваших полок")}
-              title={props.suggestionsLabel}
-              prevLabel={t("Scroll back", "Прокрутить назад")}
-              nextLabel={t("Scroll forward", "Прокрутить вперёд")}
-            >
-              {suggestions.map((card) => (
-                <PosterCard
-                  key={card.key}
-                  card={card}
-                  dataRow={6}
-                  onOpen={props.onSuggestion}
-                  lang={lang}
-                  ru={ru}
-                />
-              ))}
-            </Rail>
-          )}
-        </>
-      ) : results.length > 0 ? (
-        <div className="browse-grid">
-          {results.map((card, index) => (
-            <PosterCard
-              key={card.key}
-              card={card}
-              id={"card" + index}
-              dataRow={2 + Math.floor(index / 6)}
-              onOpen={props.onOpen}
-              lang={lang}
-              ru={ru}
-            />
-          ))}
-        </div>
-      ) : suggestions.length > 0 ? (
-        <div className="search-start">
-          <p className="search-start-hint">
-            {t("Type a title — KADR will find it in your library.", "Введите название — KADR найдёт его в вашей кинотеке.")}
-          </p>
-          <div className="browse-grid nx-search-grid" role="group" aria-label={props.suggestionsLabel}>
-            {suggestions.map((card, index) => (
-              <PosterCard
-                key={card.key}
-                card={card}
-                id={"search-start-" + index}
-                dataRow={6 + Math.floor(index / 6)}
-                onOpen={props.onSuggestion}
-                lang={lang}
-                ru={ru}
-              />
-            ))}
-          </div>
-        </div>
-      ) : null}
-    </section>
-  );
-}
+export { SearchView } from "./SearchView";

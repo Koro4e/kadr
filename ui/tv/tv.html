@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#090a0d">
+<title>KADR · ТВ</title>
+<style>/*__FONTS__*/</style>
+<style>/*__CSS__*/</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- Экран ожидания: код пары, «подключено» -->
+  <section id="screen-wait">
+    <div class="tv-wait-inner">
+      <div class="tv-wait-top">
+        <div class="tv-kicker">KADR · Телевизор</div>
+        <div class="tv-url-pill" id="tvUrl"></div>
+      </div>
+
+      <div class="tv-wait-center" id="tvWaitCenter">
+        <div class="tv-logo">KA<span>D</span>R</div>
+        <div class="tv-logo-sub">Кино с телефона — на большом экране</div>
+
+        <div class="tv-connected" id="tvConnected">
+          <div class="tv-connected-title"><i class="tv-connected-dot"></i><span class="tv-connected-label">Телефон подключён</span><span class="tv-connected-sep">·</span><b id="tvConnectedBy">—</b></div>
+          <div class="tv-connected-sub">Выберите фильм на телефоне — он начнётся здесь.</div>
+          <div class="tv-connected-code" id="tvConnectedCode"></div>
+        </div>
+
+        <div class="tv-quick-card is-hidden" id="tvQuickCard">
+          <div class="tv-quick-qr" id="tvQuickQr"></div>
+          <div class="tv-quick-info">
+            <div class="tv-quick-kicker">Приложение KADR</div>
+            <div class="tv-quick-title">Откройте KADR на телефоне и выберите «На телевизор»</div>
+            <div class="tv-quick-step">Телефон сам найдёт телевизор и подключится — код вводить не нужно. QR ведёт на приложение KADR.</div>
+            <div class="tv-quick-url" id="tvQuickUrl"></div>
+          </div>
+        </div>
+
+        <button type="button" class="tv-code-reveal" id="tvCodeReveal">Код для ручного ввода</button>
+
+        <div class="tv-code-card" id="tvCodeCard">
+          <div class="tv-code-label">Код для ручного подключения</div>
+          <div class="tv-code-row" id="tvCode"></div>
+          <div class="tv-code-hint" id="tvCodeHint">Если автоматическое подключение недоступно, откройте KADR на телефоне, нажмите «На ТВ» и введите этот код.</div>
+        </div>
+      </div>
+
+      <div class="tv-wait-bottom">
+        <div class="tv-status" id="tvWaitStatus"><i class="tv-dot" id="tvWaitDot"></i><span id="tvWaitText">Подключение к KADR…</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Плеер -->
+  <section id="screen-player" class="is-hidden">
+    <video id="tvVideo" playsinline webkit-playsinline preload="auto"></video>
+
+    <div class="tv-poster-cover is-hidden" id="tvCover">
+      <div class="tv-cover-bg" id="tvCoverBg"></div>
+      <div class="tv-cover-shade"></div>
+    </div>
+
+    <div class="tv-error is-hidden" id="tvError">
+      <div class="tv-error-inner">
+        <div class="tv-error-kicker">KADR · воспроизведение остановлено</div>
+        <div class="tv-error-title" id="tvErrorTitle">Не удалось воспроизвести</div>
+        <div class="tv-error-msg" id="tvErrorMsg"></div>
+        <div class="tv-error-hint" id="tvErrorHint"></div>
+        <div class="tv-error-detail" id="tvErrorDetail"></div>
+      </div>
+    </div>
+
+    <div class="tv-endcard is-hidden" id="tvEndCard">
+      <div class="tv-end-kicker" id="tvEndKicker">KADR · показ завершён</div>
+      <div class="tv-end-title" id="tvEndTitle">Титры</div>
+      <div class="tv-end-next" id="tvEndNext"></div>
+    </div>
+
+    <div class="tv-spinner" id="tvSpinner"><i></i><span id="tvSpinnerText">Загрузка</span></div>
+
+    <!-- Пассивная плашка: только название, статус и время. Управление полностью на телефоне. -->
+    <div class="tv-hud" id="tvOsd">
+      <div class="tv-hud__top">
+        <div class="tv-hud__brand"><span class="tv-hud__dot"></span>KADR</div>
+        <span class="tv-chip is-live" id="tvChipStatus">—</span>
+      </div>
+      <div class="tv-hud__title" id="tvOsdTitle">—</div>
+      <div class="tv-hud__sub" id="tvOsdSub"></div>
+      <div class="tv-hud__meta">
+        <span class="tv-hud__meta-pill" id="tvChipEngine" style="display:none"></span>
+      </div>
+      <div class="tv-hud__progress">
+        <div class="tv-hud__bar" id="tvTimeline">
+          <div class="tv-hud__track"><div class="tv-hud__buf" id="tvBuf"></div><div class="tv-hud__fill" id="tvFill"></div></div>
+          <div class="tv-hud__knob" id="tvKnob"></div>
+        </div>
+        <div class="tv-hud__times">
+          <span class="tv-hud__time"><b id="tvTimeNow">0:00</b><span class="tv-hud__sep">/</span><span id="tvTimeDur">0:00</span></span>
+          <span class="tv-hud__source" id="tvTimeLeft"></span>
+        </div>
+      </div>
+    </div>
+    <div class="tv-toast" id="tvToast"></div>
+    <div class="tv-banner" id="tvBanner"><i class="tv-dot" id="tvBannerDot"></i><span id="tvBannerText"></span></div>
+  </section>
+
+</div>
+<script>/*__CONFIG__*/</script>
+<script>/*__POLYFILLS__*/</script>
+<script>/*__HLS__*/</script>
+<script>/*__QR__*/</script>
+<script>/*__TVJS__*/</script>
+</body>
+</html>

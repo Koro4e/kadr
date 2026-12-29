@@ -179,6 +179,7 @@ pub fn validate_manifest(manifest: &Manifest) -> Result<(), ManifestError> {
             row.map.subtitle.as_ref(),
             row.map.poster.as_ref(),
             row.map.year.as_ref(),
+            row.map.kind.as_ref(),
         ]
         .into_iter()
         .flatten()

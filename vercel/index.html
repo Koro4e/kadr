@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#07080a">
+  <title>KADR ТВ — вход</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="page">
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark">KA<span>D</span>R</span><span class="brand-sub">TV ENTRY</span></div>
+    <div class="topmeta">ВХОД НА ТЕЛЕВИЗОР</div>
+  </header>
+
+  <main class="hero">
+    <div class="hero-copy">
+      <div class="eyebrow">ПОСТОЯННЫЙ АДРЕС ВХОДА</div>
+      <h1>KADR начинается<br><span>с этого экрана.</span></h1>
+      <p class="lead">Страница входа всегда живёт на Vercel, хост KADR работает на телефоне, а видео и управление идут мимо Vercel.</p>
+      <div class="signals">
+        <div class="signal"><span class="signal-num">01</span><p><b>Vercel</b> отдаёт статическую страницу входа</p></div>
+        <div class="signal"><span class="signal-num">02</span><p><b>Телефон</b> держит KADR-хост и сессии</p></div>
+        <div class="signal"><span class="signal-num">03</span><p><b>Телевизор</b> открывает адрес KADR и поток сам</p></div>
+      </div>
+    </div>
+
+    <section class="entry-card" aria-labelledby="entryTitle">
+      <div class="card-kicker">ТОЧКА ВХОДА</div>
+      <h2 id="entryTitle">Открыть KADR на ТВ</h2>
+      <p class="card-note">HTTPS-туннель к телефону или локальный адрес вида <code>http://192.168.1.10:8791/tv</code>.</p>
+
+      <label class="field-label" for="addressInput">Адрес KADR</label>
+      <input id="addressInput" class="field" type="text" inputmode="url" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://…/tv">
+      <div id="entryError" class="error" role="alert" aria-live="polite"></div>
+      <button id="openButton" class="btn btn-primary" type="button">Открыть KADR</button>
+
+      <div id="quickLinks" class="quick is-hidden">
+        <div class="quick-label">Адреса по умолчанию</div>
+        <a id="quickTunnel" class="quick-link is-hidden" href="#">Туннель к телефону</a>
+        <a id="quickLan" class="quick-link is-hidden" href="#">Домашняя сеть</a>
+      </div>
+
+      <p id="storageNote" class="storage-note">Адрес сохранится в этом браузере после первого перехода.</p>
+      <noscript><p class="noscript">Для выбора адреса нужен JavaScript. Локальный адрес KADR можно открыть вручную в адресной строке.</p></noscript>
+    </section>
+  </main>
+
+  <section class="facts" aria-label="Как это работает">
+    <div class="fact"><h3>Vercel — только вход</h3><p>Статика: страница, стили и скрипт выбора адреса. Ни API, ни WebSocket, ни видео здесь не размещаются.</p></div>
+    <div class="fact"><h3>Поток идёт мимо</h3><p>После перехода ТВ работает с KADR-хостом и источником напрямую. Vercel не хранит токены и не проксирует медиа.</p></div>
+    <div class="fact"><h3>Два маршрута</h3><p>HTTPS-туннель к телефону или локальный адрес в Wi‑Fi. HTTPS-страница не может сама обратиться к <code>http://192.168…</code> — адрес открывается переходом.</p></div>
+  </section>
+
+  <footer class="footer">
+    <span>KADR · статическая страница входа</span>
+    <span class="status">Сейчас: LAN-режим через ПК · телефон-хост — следующий этап</span>
+  </footer>
+</div>
+<script src="/config.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>

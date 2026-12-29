@@ -1,0 +1,475 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#07080a">
+<meta name="referrer" content="no-referrer">
+<title>KADR · Пульт</title>
+<style>
+* { -webkit-box-sizing: border-box; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; padding: 0; background: #07080a; color: #f4f6f8; }
+body { min-height: 100vh; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  background: radial-gradient(120% 70% at 50% 0%, #191b20 0%, #0b0c10 46%, #07080a 100%) fixed; }
+.wrap { max-width: 460px; margin: 0 auto; padding: 18px 16px calc(26px + env(safe-area-inset-bottom, 0px)); }
+.top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+.brand { font-family: "Courier New", monospace; font-weight: 700; letter-spacing: .3em; font-size: 15px; color: #f4f1ea; }
+.brand b { color: #e2b56a; }
+.badge { display: inline-flex; align-items: center; font-family: "Courier New", monospace; font-size: 10px; letter-spacing: .16em; text-transform: uppercase;
+  padding: 6px 10px; border-radius: 99px; border: 1px solid rgba(255,255,255,.1); color: rgba(238,242,246,.55); background: rgba(255,255,255,.03); }
+.badge i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 7px; background: #7c8794; }
+.badge.on { color: #9be3bd; border-color: rgba(111,211,157,.3); }
+.badge.on i { background: #6fd39d; box-shadow: 0 0 10px rgba(111,211,157,.8); }
+.badge.off { color: #f0a79b; border-color: rgba(224,106,90,.3); }
+.badge.off i { background: #e06a5a; }
+.tvname { font-size: 22px; font-weight: 650; letter-spacing: .01em; line-height: 1.2; }
+.tvsub { margin-top: 4px; font-family: "Courier New", monospace; font-size: 11px; letter-spacing: .08em; color: rgba(238,242,246,.42); }
+.card { margin-top: 14px; padding: 16px; border-radius: 22px; border: 1px solid rgba(255,255,255,.09);
+  background: linear-gradient(180deg, rgba(255,255,255,.06) 0%, rgba(255,255,255,.025) 100%); }
+.kicker { font-family: "Courier New", monospace; font-size: 10px; letter-spacing: .28em; text-transform: uppercase; color: rgba(238,242,246,.42); }
+.now-status { display: inline-block; margin-top: 10px; font-family: "Courier New", monospace; font-size: 10px; letter-spacing: .14em; text-transform: uppercase;
+  padding: 5px 9px; border-radius: 99px; color: #e9c07c; border: 1px solid rgba(226,181,106,.3); background: rgba(226,181,106,.07); }
+.now-status.live { color: #9be3bd; border-color: rgba(111,211,157,.32); background: rgba(111,211,157,.08); }
+.now-status.paused { color: #e9c07c; }
+.now-status.off { color: rgba(238,242,246,.45); border-color: rgba(255,255,255,.1); background: rgba(255,255,255,.02); }
+.now-title { margin-top: 10px; font-size: 20px; font-weight: 650; line-height: 1.28; word-break: break-word; }
+.now-sub { margin-top: 4px; font-size: 13px; line-height: 1.4; color: rgba(238,242,246,.55); min-height: 18px; word-break: break-word; }
+.timebar { margin-top: 14px; height: 5px; border-radius: 99px; background: rgba(255,255,255,.09); overflow: hidden; }
+.timefill { display: block; height: 100%; width: 0%; border-radius: 99px; background: linear-gradient(90deg, #b98a45, #e9c07c); transition: width .25s linear; }
+.times { display: flex; justify-content: space-between; margin-top: 8px; font-family: "Courier New", monospace; font-size: 12px; letter-spacing: .04em; color: rgba(238,242,246,.6); }
+.times span:first-child { color: #f4f6f8; }
+
+.pad { display: flex; align-items: stretch; justify-content: space-between; margin-top: 14px; }
+.btn { -webkit-appearance: none; appearance: none; border: 1px solid rgba(255,255,255,.1); background: rgba(255,255,255,.045); color: #f4f6f8;
+  border-radius: 18px; font-family: inherit; font-size: 15px; font-weight: 600; padding: 0 10px; height: 62px; min-width: 62px; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; flex-direction: column; line-height: 1.15; transition: background .12s, transform .08s; }
+.btn:active { background: rgba(255,255,255,.12); transform: scale(.97); }
+.btn small { display: block; margin-top: 3px; font-family: "Courier New", monospace; font-size: 9px; font-weight: 400; letter-spacing: .1em; color: rgba(238,242,246,.48); text-transform: uppercase; }
+.btn.play { flex: 1; margin: 0 10px; height: 74px; border-radius: 22px; font-size: 17px; background: linear-gradient(180deg, #ecc784, #c89a52); color: #14100a; border-color: rgba(255,255,255,.18);
+  box-shadow: 0 12px 30px -12px rgba(226,181,106,.55); }
+.btn.play:active { background: #d9ad63; }
+.btn.play span { font-size: 22px; line-height: 1; }
+.btn.play small { color: rgba(20,16,10,.62); }
+.btn.wide { flex: 1; }
+.btn.wide + .btn.wide { margin-left: 10px; }
+.btn.danger { color: #f0a79b; border-color: rgba(224,106,90,.28); background: rgba(224,106,90,.07); }
+.btn.ghost { color: rgba(238,242,246,.8); }
+.btn.small { height: 46px; min-width: 46px; border-radius: 14px; font-size: 18px; padding: 0 14px; }
+.btn.small:disabled { opacity: .32; }
+.btn.on { color: #e9c07c; border-color: rgba(226,181,106,.4); background: rgba(226,181,106,.12); }
+
+.row { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; }
+.volval { font-family: "Courier New", monospace; font-size: 13px; color: #e9c07c; min-width: 54px; text-align: center; }
+.audio-btn { width: 100%; justify-content: space-between; flex-direction: row; margin-top: 10px; padding: 0 16px; }
+.audio-btn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.audio-btn small { margin-top: 0; margin-left: 10px; }
+.hint { margin-top: 12px; text-align: center; font-size: 12px; color: rgba(238,242,246,.36); line-height: 1.5; }
+.hidden { display: none !important; }
+
+.overlay { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 20; display: none; align-items: center; justify-content: center; padding: 24px;
+  background: rgba(7,8,10,.9); text-align: center; }
+.overlay.show { display: flex; }
+.overlay-box { max-width: 340px; }
+.overlay-title { font-size: 20px; font-weight: 650; }
+.overlay-text { margin-top: 10px; font-size: 14px; line-height: 1.55; color: rgba(238,242,246,.62); }
+.overlay-btn { margin-top: 18px; height: 48px; padding: 0 22px; border-radius: 14px; border: 1px solid rgba(226,181,106,.4); background: rgba(226,181,106,.12); color: #e9c07c;
+  font: inherit; font-weight: 600; cursor: pointer; }
+.toast { position: fixed; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%) translateY(16px); opacity: 0; pointer-events: none;
+  padding: 10px 16px; border-radius: 99px; background: rgba(20,22,27,.96); border: 1px solid rgba(255,255,255,.12); font-size: 13px; color: #f4f6f8;
+  transition: opacity .18s, transform .18s; z-index: 30; max-width: 86vw; text-align: center; }
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+@media (max-height: 640px) { .card { margin-top: 10px; padding: 13px; } .btn { height: 54px; } .btn.play { height: 64px; } .now-title { font-size: 18px; margin-top: 8px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="brand">KA<b>D</b>R · ПУЛЬТ</div>
+    <div class="badge" id="badge"><i></i><span id="badgeText">Подключение…</span></div>
+  </div>
+
+  <div class="tvname" id="tvName">Телевизор</div>
+  <div class="tvsub" id="tvSub">KADR · мгновенный пульт по QR</div>
+
+  <div class="card">
+    <div class="kicker">Сейчас на ТВ</div>
+    <div class="now-status off" id="nowStatus">Ожидание</div>
+    <div class="now-title" id="nowTitle">Ничего не запущено</div>
+    <div class="now-sub" id="nowSub"></div>
+    <div class="timebar"><i class="timefill" id="timeFill"></i></div>
+    <div class="times"><span id="timeCur">0:00</span><span id="timeDur">0:00</span></div>
+  </div>
+
+  <div class="pad">
+    <button class="btn" id="btnBack" type="button" aria-label="Назад на 10 секунд">−10<span></span><small>назад</small></button>
+    <button class="btn play" id="btnToggle" type="button" aria-label="Пауза или играть"><span id="toggleIcon">▶</span><small id="toggleLabel">пауза</small></button>
+    <button class="btn" id="btnFwd" type="button" aria-label="Вперёд на 10 секунд">+10<small>вперёд</small></button>
+  </div>
+
+  <div class="pad">
+    <button class="btn wide ghost" id="btnPrev" type="button" aria-label="Предыдущая серия">◀<small>серия / назад</small></button>
+    <button class="btn wide danger" id="btnStop" type="button" aria-label="Стоп">■<small>стоп</small></button>
+    <button class="btn wide ghost" id="btnNext" type="button" aria-label="Следующая серия">▶<small>серия / вперёд</small></button>
+  </div>
+
+  <div class="card">
+    <div class="kicker">Громкость</div>
+    <div class="row">
+      <button class="btn small" id="btnVolDown" type="button" aria-label="Тише">−</button>
+      <span class="volval" id="volVal">100%</span>
+      <button class="btn small" id="btnMute" type="button" aria-label="Без звука">🔇</button>
+      <span class="volval" id="muteVal">звук</span>
+      <button class="btn small" id="btnVolUp" type="button" aria-label="Громче">+</button>
+    </div>
+    <button class="btn audio-btn hidden" id="btnAudio" type="button"><span id="audioLabel">Озвучка</span><small>сменить</small></button>
+  </div>
+
+  <div class="hint" id="hint">Пульт открывается по QR с экрана ТВ и управляет только этим телевизором.</div>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="overlay-box">
+    <div class="overlay-title" id="overlayTitle">Подключение к телевизору…</div>
+    <div class="overlay-text" id="overlayText">Если пульт не открывается, обновите QR-код на экране ТВ.</div>
+    <button class="overlay-btn" id="overlayBtn" type="button">Подключиться снова</button>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var STATUS_LABEL = { idle: 'Ожидание', loading: 'Загрузка', buffering: 'Буферизация', playing: 'Играет', paused: 'Пауза', ended: 'Завершено', error: 'Ошибка', unsupported: 'Не поддерживается' };
+  var $ = function (id) { return document.getElementById(id); };
+  var el = {
+    badge: $('badge'), badgeText: $('badgeText'), tvName: $('tvName'), tvSub: $('tvSub'),
+    nowStatus: $('nowStatus'), nowTitle: $('nowTitle'), nowSub: $('nowSub'), timeFill: $('timeFill'), timeCur: $('timeCur'), timeDur: $('timeDur'),
+    btnBack: $('btnBack'), btnToggle: $('btnToggle'), btnFwd: $('btnFwd'), toggleIcon: $('toggleIcon'), toggleLabel: $('toggleLabel'),
+    btnPrev: $('btnPrev'), btnStop: $('btnStop'), btnNext: $('btnNext'),
+    volVal: $('volVal'), muteVal: $('muteVal'), btnVolDown: $('btnVolDown'), btnVolUp: $('btnVolUp'), btnMute: $('btnMute'),
+    btnAudio: $('btnAudio'), audioLabel: $('audioLabel'), hint: $('hint'),
+    overlay: $('overlay'), overlayTitle: $('overlayTitle'), overlayText: $('overlayText'), overlayBtn: $('overlayBtn'), toast: $('toast')
+  };
+
+  function keyFromPath() {
+    var m = /^\/r\/([A-Za-z0-9_-]+)\/?$/.exec(window.location.pathname || '');
+    return m ? m[1] : '';
+  }
+  var KEY = keyFromPath();
+  var S = {
+    ws: null, open: false, gotHello: false, revoked: false, tries: 0, retryTimer: null,
+    receiver: null, state: null, now: null,
+    basePos: 0, baseAt: 0, duration: 0,
+    lastPos: 0, lastDur: 0
+  };
+
+  function setText(node, value) { if (node) node.textContent = value == null ? '' : String(value); }
+  function isNum(v) { return typeof v === 'number' && isFinite(v); }
+  function pad2(n) { n = Math.floor(Number(n) || 0); return n < 10 ? '0' + n : String(n); }
+  function fmtTime(sec) {
+    if (!isNum(sec) || sec < 0) sec = 0;
+    sec = Math.floor(sec);
+    var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+    if (h > 0) return h + ':' + pad2(m) + ':' + pad2(s);
+    return m + ':' + pad2(s);
+  }
+  function epLabel(now) {
+    if (!now) return '';
+    var parts = [];
+    if (now.season != null && now.episode != null) parts.push('S' + pad2(now.season) + 'E' + pad2(now.episode));
+    else if (now.episode != null) parts.push('E' + pad2(now.episode));
+    if (now.year) parts.push(String(now.year));
+    if (now.quality) parts.push(String(now.quality));
+    return parts.join(' · ');
+  }
+
+  var toastTimer = null;
+  function toast(msg) {
+    setText(el.toast, msg);
+    el.toast.className = 'toast show';
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.toast.className = 'toast'; }, 1800);
+  }
+
+  function showOverlay(title, text, canRetry) {
+    setText(el.overlayTitle, title);
+    setText(el.overlayText, text);
+    el.overlayBtn.className = canRetry ? 'overlay-btn' : 'overlay-btn hidden';
+    el.overlay.className = 'overlay show';
+  }
+  function hideOverlay() { el.overlay.className = 'overlay'; }
+
+  function setBadge(kind, label) {
+    el.badge.className = 'badge' + (kind ? ' ' + kind : '');
+    setText(el.badgeText, label);
+  }
+
+  function applyState(st, keepPos) {
+    if (!st || typeof st !== 'object') return;
+    S.state = st;
+    if (!keepPos || !isNum(st.position) || Math.abs(st.position - S.basePos) > 1.5) {
+      S.basePos = isNum(st.position) ? Math.max(0, st.position) : 0;
+      S.baseAt = Date.now();
+    }
+    S.duration = isNum(st.duration) ? Math.max(0, st.duration) : 0;
+    render();
+  }
+  function applyNow(now) { S.now = now && typeof now === 'object' ? now : null; render(); }
+  function applyReceiver(r) {
+    if (!r || typeof r !== 'object') return;
+    S.receiver = r;
+    setText(el.tvName, r.name || 'Телевизор');
+    var sub = 'KADR · пульт по QR';
+    if (r.claimed) sub = 'Подключён телефон: ' + (r.owner_name || '—');
+    if (r.online === false) sub = 'Телевизор не в сети';
+    setText(el.tvSub, sub);
+  }
+
+  function currentPos() {
+    var st = S.state;
+    if (!st) return 0;
+    var pos = S.basePos;
+    if ((st.status === 'playing' || st.status === 'buffering') && st.playing) {
+      pos += Math.max(0, (Date.now() - S.baseAt) / 1000);
+    }
+    if (S.duration > 0 && pos > S.duration) pos = S.duration;
+    return Math.max(0, pos);
+  }
+
+  function render() {
+    var st = S.state || {};
+    var now = S.now;
+    var online = !S.receiver || S.receiver.online !== false;
+
+    // Badge
+    if (!S.open) { setBadge('off', S.revoked ? 'отключён' : 'нет связи'); }
+    else if (!online) { setBadge('off', 'ТВ не в сети'); }
+    else { setBadge('on', 'на связи'); }
+
+    // Now playing
+    var status = st.status || 'idle';
+    var hasMedia = Boolean(now && now.title) || (status !== 'idle' && status !== '');
+    var statusEl = el.nowStatus;
+    if (!online) {
+      statusEl.className = 'now-status off'; setText(statusEl, 'ТВ не в сети');
+    } else if (status === 'playing' || status === 'buffering' || status === 'loading') {
+      statusEl.className = 'now-status live'; setText(statusEl, STATUS_LABEL[status] || status);
+    } else if (status === 'paused') {
+      statusEl.className = 'now-status paused'; setText(statusEl, STATUS_LABEL[status] || status);
+    } else {
+      statusEl.className = 'now-status' + (status === 'error' || status === 'unsupported' ? ' off' : '');
+      setText(statusEl, STATUS_LABEL[status] || status || 'Ожидание');
+    }
+
+    if (!online && !hasMedia) {
+      setText(el.nowTitle, 'Телевизор не в сети');
+      setText(el.nowSub, 'Включите ТВ и откройте страницу KADR — пульт подключится сам.');
+    } else if (!hasMedia || status === 'idle') {
+      setText(el.nowTitle, 'Ничего не запущено');
+      setText(el.nowSub, 'Выберите фильм на телефоне — или управляйте тем, что уже идёт.');
+    } else {
+      setText(el.nowTitle, (now && now.title) || 'Идёт воспроизведение');
+      var line = [];
+      if (EPISODE_LINE(now)) line.push(epLabel(now));
+      if (now && now.subtitle && now.subtitle !== now.title) line.push(String(now.subtitle));
+      if (st.error) line.push(String(st.error));
+      setText(el.nowSub, line.join(' · '));
+    }
+
+    // Time
+    var pos = hasMedia ? currentPos() : 0;
+    var dur = hasMedia ? S.duration : 0;
+    setText(el.timeCur, fmtTime(pos));
+    setText(el.timeDur, fmtTime(dur));
+    var pct = dur > 0 ? Math.min(100, Math.max(0, pos / dur * 100)) : 0;
+    el.timeFill.style.width = pct.toFixed(2) + '%';
+
+    // Play/pause
+    var playing = Boolean(st.playing) || status === 'playing' || status === 'buffering';
+    setText(el.toggleIcon, playing ? '❚❚' : '▶');
+    setText(el.toggleLabel, playing ? 'пауза' : 'играть');
+
+    // Volume
+    var vol = isNum(st.volume) ? Math.max(0, Math.min(1, st.volume)) : 1;
+    setText(el.volVal, Math.round(vol * 100) + '%');
+    var muted = Boolean(st.muted);
+    el.btnMute.className = 'btn small' + (muted ? ' on' : '');
+    setText(el.muteVal, muted ? 'без звука' : 'звук');
+
+    // Audio tracks
+    var tracks = st.audio_tracks && st.audio_tracks.length ? st.audio_tracks : [];
+    if (tracks.length > 1) {
+      var idx = isNum(st.audio_index) && st.audio_index >= 0 && st.audio_index < tracks.length ? st.audio_index : 0;
+      var label = tracks[idx] && tracks[idx].label ? tracks[idx].label : 'Озвучка';
+      setText(el.audioLabel, 'Озвучка: ' + label + ' (' + (idx + 1) + '/' + tracks.length + ')');
+      el.btnAudio.className = 'btn audio-btn';
+    } else {
+      el.btnAudio.className = 'btn audio-btn hidden';
+    }
+  }
+  function EPISODE_LINE(now) { return Boolean(now && (now.season != null || now.episode != null)); }
+
+  function send(obj) {
+    if (!S.ws || S.ws.readyState !== 1) { toast('Нет связи с телевизором'); return false; }
+    try { S.ws.send(JSON.stringify(obj)); return true; } catch (e) { toast('Нет связи с телевизором'); return false; }
+  }
+  function command(cmd, extra) {
+    var frame = { type: 'command', command: cmd };
+    if (extra) { for (var k in extra) { if (Object.prototype.hasOwnProperty.call(extra, k)) frame[k] = extra[k]; } }
+    return send(frame);
+  }
+
+  /* --------------------------- WebSocket --------------------------- */
+  function scheduleReconnect() {
+    if (S.revoked || S.retryTimer) return;
+    var delay = Math.min(5000, 700 * Math.pow(1.7, Math.min(5, S.tries)));
+    S.tries += 1;
+    S.retryTimer = setTimeout(function () { S.retryTimer = null; connect(); }, delay);
+  }
+  function connect() {
+    if (S.revoked) return;
+    if (!KEY) { showOverlay('Некорректная ссылка пульта', 'Отсканируйте QR-код с экрана телевизора заново.', false); return; }
+    if (S.ws && (S.ws.readyState === 0 || S.ws.readyState === 1)) return;
+    var proto = window.location.protocol === 'https:' ? 'wss://' : 'ws://';
+    var url = proto + window.location.host + '/r/' + encodeURIComponent(KEY) + '/ws';
+    var ws;
+    try { ws = new WebSocket(url); } catch (e) { scheduleReconnect(); return; }
+    S.ws = ws;
+    ws.onopen = function () {
+      if (S.ws !== ws) return;
+      S.open = true;
+      S.tries = 0;
+      render();
+    };
+    ws.onmessage = function (ev) {
+      if (S.ws !== ws) return;
+      var frame = null;
+      try { frame = JSON.parse(String(ev.data)); } catch (e) { return; }
+      if (!frame || !frame.type) return;
+      handleFrame(frame);
+    };
+    ws.onerror = function () { try { ws.close(); } catch (e) {} };
+    ws.onclose = function () {
+      if (S.ws !== ws) return;
+      S.ws = null; S.open = false;
+      render();
+      if (S.revoked) return;
+      if (!S.gotHello) {
+        showOverlay(S.tries >= 2 ? 'QR-код недействителен или устарел' : 'Подключение к телевизору…',
+          S.tries >= 2 ? 'Откройте на экране ТВ свежий QR-код и наведите камеру ещё раз. Пульт действует ограниченное время.' : 'Если пульт не открывается, обновите QR-код на экране ТВ.',
+          true);
+      } else {
+        showOverlay('Связь с телевизором потеряна', 'Переподключаемся… Если ТВ выключен или страница обновлена, отсканируйте новый QR на его экране.', true);
+      }
+      scheduleReconnect();
+    };
+  }
+
+  function handleFrame(frame) {
+    var type = frame.type;
+    if (type === 'hello') {
+      S.gotHello = true;
+      S.tries = 0;
+      hideOverlay();
+      applyReceiver(frame.receiver || {});
+      if (frame.now !== undefined) applyNow(frame.now);
+      if (frame.state) applyState(frame.state, false);
+      render();
+      return;
+    }
+    if (type === 'state') {
+      applyState(frame.state, false);
+      if (frame.now !== undefined) applyNow(frame.now);
+      return;
+    }
+    if (type === 'now') { applyNow(frame.now); return; }
+    if (type === 'status') {
+      applyReceiver(frame.receiver || {});
+      if (frame.now !== undefined) applyNow(frame.now);
+      if (frame.state) applyState(frame.state, false);
+      return;
+    }
+    if (type === 'revoked') {
+      S.revoked = true;
+      showOverlay('Пульт отключён', 'Сессия завершена или ТВ обновил QR-код. Наведите камеру на новый QR на экране телевизора.', false);
+      setBadge('off', 'отключён');
+      try { if (S.ws) S.ws.close(); } catch (e) {}
+      return;
+    }
+    if (type === 'error') {
+      toast(frame.error ? String(frame.error) : 'Ошибка команды');
+      return;
+    }
+    if (type === 'ack') {
+      if (frame.delivered === false) toast('ТВ не в сети — команда не доставлена');
+      return;
+    }
+    if (type === 'pong') return;
+  }
+
+  /* --------------------------- controls --------------------------- */
+  function bind(id, fn) {
+    var node = $(id);
+    if (!node) return;
+    node.addEventListener('click', function (ev) { ev.preventDefault(); fn(); }, false);
+  }
+  bind('btnToggle', function () { command('toggle'); });
+  bind('btnBack', function () { command('seek_by', { delta: -10 }); });
+  bind('btnFwd', function () { command('seek_by', { delta: 10 }); });
+  bind('btnPrev', function () { command('prev'); });
+  bind('btnNext', function () { command('next'); });
+  bind('btnStop', function () { command('stop'); });
+  bind('btnVolDown', function () {
+    var vol = S.state && isNum(S.state.volume) ? S.state.volume : 1;
+    var next = Math.max(0, Math.round((vol - 0.1) * 10) / 10);
+    command('volume', { volume: next });
+  });
+  bind('btnVolUp', function () {
+    var vol = S.state && isNum(S.state.volume) ? S.state.volume : 1;
+    var next = Math.min(1, Math.round((vol + 0.1) * 10) / 10);
+    command('volume', { volume: next });
+  });
+  bind('btnMute', function () {
+    var muted = Boolean(S.state && S.state.muted);
+    command('mute', { muted: !muted });
+  });
+  bind('btnAudio', function () {
+    var st = S.state || {};
+    var tracks = st.audio_tracks && st.audio_tracks.length ? st.audio_tracks : [];
+    if (tracks.length < 2) return;
+    var idx = isNum(st.audio_index) && st.audio_index >= 0 && st.audio_index < tracks.length ? st.audio_index : 0;
+    command('audio', { index: (idx + 1) % tracks.length });
+  });
+  el.overlayBtn.addEventListener('click', function (ev) {
+    ev.preventDefault();
+    S.revoked = false;
+    S.gotHello = false;
+    S.tries = 0;
+    if (S.ws) { try { S.ws.close(); } catch (e) {} S.ws = null; }
+    hideOverlay();
+    connect();
+  }, false);
+
+  /* --------------------------- clock / boot --------------------------- */
+  setInterval(function () {
+    var pos = currentPos();
+    var dur = S.duration;
+    if (Math.abs(pos - S.lastPos) < 0.2 && Math.abs(dur - S.lastDur) < 0.2) return;
+    S.lastPos = pos; S.lastDur = dur;
+    setText(el.timeCur, fmtTime(pos));
+    setText(el.timeDur, fmtTime(dur));
+    el.timeFill.style.width = (dur > 0 ? Math.min(100, Math.max(0, pos / dur * 100)) : 0).toFixed(2) + '%';
+  }, 250);
+
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden && !S.open && !S.revoked) { S.tries = 0; connect(); }
+  }, false);
+
+  render();
+  connect();
+})();
+</script>
+</body>
+</html>

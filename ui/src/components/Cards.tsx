@@ -90,6 +90,7 @@ export function PosterCard({ card, dataRow, onOpen, lang, id }: CardProps) {
       id={id}
       type="button"
       data-row={dataRow}
+      data-card-key={card.key}
       className={"nx-pcard pcard nx-card" + toneClass(card)}
       aria-label={aria}
       onClick={() => onOpen(card)}
@@ -141,6 +142,7 @@ export function StillCard({ card, dataRow, onOpen, onResume, ru, id }: CardProps
       id={id}
       type="button"
       data-row={dataRow}
+      data-card-key={card.key}
       className="nx-scard scard nx-card"
       aria-label={aria}
       onClick={() => resume(card)}
@@ -192,6 +194,7 @@ export function TrendCard({ card, dataRow, onOpen, ru, id }: CardProps) {
       id={id}
       type="button"
       data-row={dataRow}
+      data-card-key={card.key}
       className={"nx-tcard tcard nx-card" + toneClass(card)}
       aria-label={aria}
       onClick={() => onOpen(card)}

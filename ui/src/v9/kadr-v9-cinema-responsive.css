@@ -1,0 +1,412 @@
+/* ==========================================================================
+   KADR · «ТИХИЙ ЗАЛ» — responsive, mobile tab bar, reduced motion
+   ========================================================================== */
+
+/* ══ Compact desktop top bar ══ */
+@media (max-width: 1180px) {
+  html.v9 .browse-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)) !important; gap: 22px 14px !important; }
+  html.v9 .v9-side { padding-left: 20px !important; padding-right: 20px !important; gap: 8px !important; }
+  html.v9 .v9-side__brand { margin-right: 16px !important; }
+  html.v9 .v9-side__tag { display: none !important; }
+  html.v9 #root .v9-side .v9-side__brandtext b { display: inline !important; }
+  html.v9 #root .v9-side .v9-side__item > .v9-side__label { display: inline-block !important; }
+  html.v9 .v9-side__item { padding: 0 10px !important; font-size: 13px !important; }
+  html.v9 .v9-side__foot small { display: none !important; }
+  html.v9 .v9-side__group { gap: 1px !important; }
+  html.v9 .nx-hero__picks { display: none !important; }
+  html.v9 .nx-dv-hero-inner { gap: 28px !important; }
+}
+@media (max-width: 1020px) {
+  html.v9 .v9-side { padding-left: 14px !important; padding-right: 14px !important; gap: 4px !important; }
+  html.v9 .v9-side__brandtext { display: none !important; }
+  html.v9 .v9-side__item { height: 34px !important; padding: 0 8px !important; font-size: 12.5px !important; }
+  html.v9 .v9-side__group { gap: 0 !important; }
+  html.v9 .v9-side__foot { display: none !important; }
+  html.v9 #root .v9-side #v9nav--1 {
+    width: 36px !important;
+    min-width: 36px !important;
+    height: 34px !important;
+    margin-left: 4px !important;
+    padding: 0 !important;
+    justify-content: center !important;
+    gap: 0 !important;
+  }
+  html.v9 #root .v9-side #v9nav--1 > .v9-side__label,
+  html.v9 #root .v9-side #v9nav--1 > kbd { display: none !important; }
+  html.v9 #root .v9-side #v9nav--1 .v9-side__icon { display: inline-flex !important; }
+  html.v9 #root .v9-side #v9nav--1::after { content: none !important; display: none !important; }
+  html.v9 .v9-settings__layout { grid-template-columns: 190px minmax(0, 1fr) !important; gap: 32px !important; }
+  html.v9 .detail-layer.nx-dv-layer .nx-dv-aside { flex-basis: 268px !important; width: 268px !important; max-width: 268px !important; }
+}
+
+/* ══ Phones & small tablets: bottom icon tab bar ══ */
+@media (max-width: 880px) {
+  html.v9 #root .v9-side,
+  html.v9 .v9-side {
+    position: fixed !important;
+    top: auto !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    width: 100% !important;
+    height: calc(60px + env(safe-area-inset-bottom, 0px)) !important;
+    padding: 0 8px env(safe-area-inset-bottom, 0px) !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 0 !important;
+    border: 0 !important;
+    border-top: 1px solid rgba(255, 255, 255, 0.09) !important;
+    background: rgba(10, 12, 16, 0.94) !important;
+    -webkit-backdrop-filter: blur(22px) saturate(1.2) !important;
+    backdrop-filter: blur(22px) saturate(1.2) !important;
+    z-index: 90 !important;
+    box-sizing: border-box !important;
+  }
+  html.v9 #root .v9-side__brand,
+  html.v9 #root .v9-side__sp,
+  html.v9 #root .v9-side__foot,
+  html.v9 #root .v9-side__group > :not(.v9-side__item) { display: none !important; }
+  html.v9 #root .v9-side__group { display: contents !important; }
+  html.v9 #root .v9-side__group::before,
+  html.v9 #root .v9-side__group::after { content: none !important; display: none !important; }
+  html.v9 #root .v9-side .v9-side__item,
+  html.v9 #root .v9-side .v9-side__item#v9nav--1,
+  html.v9 #root .v9-side #v9nav--1 {
+    position: relative !important;
+    display: inline-flex !important;
+    flex: 1 1 0 !important;
+    width: auto !important;
+    max-width: 60px !important;
+    min-width: 0 !important;
+    height: 44px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 0 !important;
+    border: 0 !important;
+    border-radius: 12px !important;
+    background: transparent !important;
+    color: rgba(236, 233, 226, 0.56) !important;
+    font-size: 0 !important;
+    letter-spacing: 0 !important;
+    box-shadow: none !important;
+  }
+  html.v9 #root .v9-side .v9-side__item > .v9-side__label,
+  html.v9 #root .v9-side .v9-side__item > kbd { display: none !important; }
+  html.v9 #root .v9-side .v9-side__item > .v9-side__icon {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 22px !important;
+    height: 22px !important;
+    opacity: 1 !important;
+    color: inherit !important;
+  }
+  html.v9 #root .v9-side .v9-side__item svg { display: block !important; width: 21px !important; height: 21px !important; margin: 0 !important; }
+  html.v9 #root .v9-side .v9-side__item::before,
+  html.v9 #root .v9-side .v9-side__item::after { content: none !important; display: none !important; }
+  html.v9 #root .v9-side .v9-side__item.is-active,
+  html.v9 #root .v9-side .v9-side__item.is-current,
+  html.v9 #root .v9-side .v9-side__item[aria-current="page"],
+  html.v9 #root .v9-side .v9-side__item[aria-current="true"] {
+    background: rgba(244, 164, 92, 0.13) !important;
+    color: #f7be86 !important;
+  }
+  html.v9 #root .v9-side .v9-side__item.is-active .v9-side__icon,
+  html.v9 #root .v9-side .v9-side__item.is-current .v9-side__icon,
+  html.v9 #root .v9-side .v9-side__item[aria-current="page"] .v9-side__icon,
+  html.v9 #root .v9-side .v9-side__item.is-active svg,
+  html.v9 #root .v9-side .v9-side__item.is-current svg,
+  html.v9 #root .v9-side .v9-side__item[aria-current="page"] svg { color: #f7be86 !important; }
+  html.v9 #root .v9-side #v9nav--1::after { content: none !important; display: none !important; }
+
+  /* page frame clears the bottom bar */
+  html.v9 #root .main-pane { padding-top: 0 !important; padding-bottom: calc(60px + env(safe-area-inset-bottom, 0px)) !important; }
+  html.v9 #root .browse-view,
+  html.v9 #root .mine-view,
+  html.v9 #root .plugins-view,
+  html.v9 #root .search-view { padding: 22px 18px 34px !important; }
+
+  /* Home */
+  html.v9 #root .home-view .nx-hero { min-height: min(86svh, 680px) !important; }
+  html.v9 #root .home-view .nx-hero .nx-hero__inner { padding: 0 18px 24px !important; }
+  html.v9 #root .home-view .nx-hero .nx-hero__copy { width: 100% !important; max-width: 100% !important; padding: 0 !important; }
+  html.v9 .home-view .nx-hero__title { margin: 0 !important; font-size: clamp(32px, 9vw, 42px) !important; line-height: 1.04 !important; }
+  html.v9 .home-view .nx-hero__original { margin-top: 6px !important; font-size: 12.5px !important; }
+  html.v9 .home-view .nx-hero__meta { margin-top: 10px !important; gap: 6px 0 !important; font-size: 12.5px !important; }
+  html.v9 .home-view .nx-hero__synopsis {
+    display: -webkit-box !important;
+    margin-top: 10px !important;
+    max-width: 100% !important;
+    font-size: 13px !important;
+    line-height: 1.5 !important;
+    -webkit-line-clamp: 3 !important;
+    -webkit-box-orient: vertical !important;
+    overflow: hidden !important;
+  }
+  html.v9 .home-view .nx-hero__actions { flex-wrap: wrap !important; gap: 8px !important; margin-top: 16px !important; width: 100% !important; }
+  html.v9 .home-view .nx-hero__actions button { height: 44px !important; min-height: 44px !important; padding: 0 15px !important; font-size: 13.5px !important; }
+  html.v9 .home-view .nx-hero__actions button:first-child { padding: 0 22px !important; }
+  html.v9 .home-view .nx-home-paper,
+  html.v9 .nx-home-paper { padding-left: 18px !important; padding-right: 18px !important; }
+  html.v9 .nx-home-paper .nx-chapter { margin-left: 0 !important; margin-right: 0 !important; padding-left: 0 !important; padding-right: 0 !important; }
+  html.v9 .nx-home-paper .rail-head { margin-bottom: 10px !important; }
+  html.v9 .home-view .nx-mood .mood-launch { flex-direction: column !important; align-items: stretch !important; gap: 18px !important; padding: 22px 20px !important; }
+  html.v9 .home-view .nx-mood .mood-launch-actions { width: 100% !important; }
+  html.v9 .nx-foot { padding: 22px 18px 34px !important; }
+  html.v9 .nx-foot__inner { flex-direction: column !important; align-items: flex-start !important; gap: 14px !important; }
+  html.v9 .nx-foot__side { flex-wrap: wrap !important; gap: 12px !important; }
+
+  /* Catalog */
+  html.v9 .browse-view .editorial-head,
+  html.v9 .mine-view .editorial-head { margin-bottom: 16px !important; padding-bottom: 16px !important; gap: 14px !important; }
+  html.v9 .browse-view .editorial-title,
+  html.v9 .mine-view .editorial-title { font-size: 30px !important; }
+  html.v9 .browse-toolbar { gap: 6px !important; margin-bottom: 18px !important; }
+  html.v9 .browse-view .browse-toolbar .menu-select-btn { height: 38px !important; padding: 0 10px !important; }
+  html.v9 .browse-view .browse-toolbar .menu-select-key { display: none !important; }
+  html.v9 .browse-toolbar .toolbar-result { flex-basis: 100% !important; margin-left: 0 !important; order: 9 !important; }
+  html.v9 .browse-grid { grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)) !important; gap: 20px 12px !important; }
+  html.v9 .browse-grid .nx-pcard .pcard-title { min-height: 2.6em !important; font-size: 13px !important; }
+  html.v9 .browse-grid .nx-pcard .pcard-meta { margin-top: 4px !important; font-size: 11.5px !important; }
+  html.v9 .browse-grid .nx-pcard .pcard-meta-text { font-size: 11.5px !important; }
+  html.v9 .browse-view .page-discovery { margin-top: 30px !important; padding-top: 24px !important; }
+
+  /* Mine */
+  html.v9 .mine-tabs { display: flex !important; width: 100% !important; }
+  html.v9 .mine-tab { flex: none !important; }
+  html.v9 .mine-continue-grid { grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)) !important; gap: 18px 10px !important; margin-bottom: 34px !important; }
+  html.v9 .mine-continue-grid .scard-title { font-size: 13px !important; }
+  html.v9 .mine-continue-grid .scard-meta { font-size: 11.5px !important; }
+  html.v9 .mine-continue-grid .scard-remaining { left: 10px !important; bottom: 10px !important; font-size: 11px !important; }
+  html.v9 .continue-remove { opacity: 0.92 !important; width: 26px !important; height: 26px !important; }
+  html.v9 #root .mine-view .cal { padding-top: 24px !important; }
+  html.v9 #root .mine-view .cal .cal-head { flex-direction: column !important; align-items: stretch !important; flex-wrap: nowrap !important; gap: 14px !important; margin-bottom: 18px !important; }
+  html.v9 #root .mine-view .cal .cal-head > div:first-child { flex: 0 0 auto !important; width: 100% !important; min-width: 0 !important; height: auto !important; }
+  html.v9 #root .mine-view .cal .cal-title { font-size: 22px !important; }
+  html.v9 #root .mine-view .cal .cal-head-side { width: 100% !important; flex-wrap: wrap !important; justify-content: flex-start !important; gap: 8px !important; }
+  html.v9 #root .mine-view .cal .cal-remind-toggle { flex: 0 0 auto !important; width: auto !important; height: 36px !important; padding: 0 12px !important; font-size: 12.5px !important; }
+  html.v9 #root .mine-view .cal .cal-date-pick { flex: 0 0 auto !important; height: 36px !important; padding: 0 8px 0 12px !important; }
+  html.v9 #root .mine-view .cal .cal-date-pick input[type="date"] { height: 32px !important; }
+  html.v9 #root .mine-view .cal .cal-groups { grid-template-columns: minmax(0, 1fr) !important; gap: 26px !important; }
+  html.v9 .mine-view .kcol-section { margin-top: 22px !important; padding: 20px 16px !important; }
+  html.v9 .mine-view .kcol-head { flex-direction: column !important; align-items: stretch !important; gap: 14px !important; }
+  html.v9 #root .mine-view .kcol-section .kcol-head > div { flex: 0 0 auto !important; width: 100% !important; min-width: 0 !important; max-width: none !important; height: auto !important; }
+  html.v9 .mine-view .kcol-new,
+  html.v9 #root .mine-view .kcol-section .kcol-head .kcol-new { flex: 1 1 auto !important; width: 100% !important; max-width: none !important; }
+  html.v9 .mine-view .kcol-title { font-size: 23px !important; }
+  html.v9 .mine-view .kcol-empty { padding: 16px !important; }
+  html.v9 .mine-view .home-foot { flex-direction: column !important; align-items: flex-start !important; gap: 14px !important; margin-top: 26px !important; }
+  html.v9 .mine-view .home-foot .tmdb-credit { justify-content: flex-start !important; flex-wrap: wrap !important; text-align: left !important; }
+
+  /* Plugins */
+  html.v9 #root .plugins-view .pl-head { flex-direction: column !important; flex-wrap: nowrap !important; align-items: flex-start !important; justify-content: flex-start !important; gap: 16px !important; margin-bottom: 20px !important; padding-bottom: 18px !important; }
+  html.v9 #root .plugins-view .pl-head-main { flex: 0 0 auto !important; width: 100% !important; max-width: none !important; margin: 0 !important; align-self: stretch !important; text-align: left !important; }
+  html.v9 #root .plugins-view .pl-title { font-size: 30px !important; }
+  html.v9 #root .plugins-view .pl-head-side { flex: 0 0 auto !important; width: 100% !important; align-items: flex-start !important; }
+  html.v9 #root .plugins-view .pl-counter { flex-direction: row !important; flex-wrap: wrap !important; align-items: center !important; justify-content: flex-start !important; gap: 8px 12px !important; width: 100% !important; }
+  html.v9 #root .plugins-view .pl-rescan { margin-top: 2px !important; }
+  html.v9 .plugins-view .pl-filters { flex-wrap: nowrap !important; overflow-x: auto !important; padding-bottom: 4px !important; margin-bottom: 12px !important; scrollbar-width: none !important; }
+  html.v9 .plugins-view .pl-filters::-webkit-scrollbar { display: none !important; }
+  html.v9 .plugins-view .pl-filter { flex: none !important; }
+  html.v9 .plugins-view .pl-scan-at { display: none !important; }
+  html.v9 #root .plugins-view.plugins-view .pl-list .pl-item.pl-item { gap: 10px 12px !important; padding: 16px 14px !important; }
+  html.v9 #root .plugins-view.plugins-view .pl-list .pl-item.pl-item > .pl-item-side {
+    flex: 0 0 calc(100% - 23px) !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    width: calc(100% - 23px) !important;
+    max-width: none !important;
+    margin: 2px 0 0 23px !important;
+    box-sizing: border-box !important;
+  }
+  html.v9 #root .plugins-view.plugins-view .pl-sections { grid-template-columns: minmax(0, 1fr) !important; }
+  html.v9 .plugins-view .pl-install-row { flex-direction: column !important; align-items: stretch !important; }
+  html.v9 .plugins-view .pl-item-top { gap: 6px 8px !important; }
+
+  /* Settings */
+  html.v9 .v9-settings { padding: 20px 18px 34px !important; }
+  html.v9 .v9-settings__layout { grid-template-columns: minmax(0, 1fr) !important; gap: 18px !important; }
+  html.v9 .v9-settings .v9-settings__nav {
+    position: static !important;
+    display: flex !important;
+    flex-direction: row !important;
+    gap: 4px !important;
+    margin: 0 !important;
+    padding: 0 0 6px !important;
+    overflow-x: auto !important;
+    scrollbar-width: none !important;
+  }
+  html.v9 .v9-settings .v9-settings__nav::-webkit-scrollbar { display: none !important; }
+  html.v9 .v9-settings .v9-settings__navgroup { display: contents !important; }
+  html.v9 .v9-settings .v9-settings__navlabel { display: none !important; }
+  html.v9 .v9-settings .v9-settings__item {
+    flex: none !important;
+    width: auto !important;
+    height: 36px !important;
+    margin: 0 !important;
+    padding: 0 12px !important;
+    border: 1px solid var(--c-line) !important;
+    border-radius: 99px !important;
+    background: rgba(255, 255, 255, 0.03) !important;
+    white-space: nowrap !important;
+    font-size: 13px !important;
+  }
+  html.v9 .v9-settings .v9-settings__item.is-active,
+  html.v9 .v9-settings .v9-settings__item[aria-current="page"] { border-color: rgba(244, 164, 92, 0.32) !important; background: rgba(244, 164, 92, 0.11) !important; }
+  html.v9 .v9-settings .v9-row { flex-wrap: wrap !important; gap: 10px 16px !important; padding: 15px 16px !important; }
+  html.v9 .v9-settings .v9-intro { padding: 18px 16px !important; }
+  html.v9 .v9-settings .v9-btn { height: 40px !important; }
+
+  /* Detail */
+  html.v9 .detail-layer.nx-dv-layer .nx-dv-hero { min-height: 74svh !important; }
+  html.v9 .detail-layer.nx-dv-layer .nx-dv-top { padding: 14px 16px !important; }
+  html.v9 .detail-layer.nx-dv-layer .nx-dv-match { width: 38px !important; padding: 0 !important; gap: 0 !important; font-size: 0 !important; }
+  html.v9 .detail-layer.nx-dv-layer .nx-dv-match svg { display: block !important; }
+  html.v9 .detail-layer.nx-dv-layer .nx-dv-hero-inner { flex-direction: column !important; align-items: stretch !important; gap: 16px !important; padding: 88px 18px 24px !important; }
+  html.v9 .detail-layer.nx-dv-layer .nx-dv-hero-copy { max-width: 100% !important; }
+  html.v9 .detail-layer.nx-dv-layer .nx-dv-hero-copy h1 { font-size: clamp(30px, 8.6vw, 40px) !important; }
+  html.v9 .detail-layer.nx-dv-layer .nx-dv-synopsis {
+    display: -webkit-box !important;
+    margin-top: 10px !important;
+    font-size: 13.5px !important;
+    line-height: 1.55 !important;
+    -webkit-line-clamp: 3 !important;
+    -webkit-box-orient: vertical !important;
+    overflow: hidden !important;
+  }
+  html.v9 #root .detail-layer.nx-dv-layer .nx-dv-hero-inner > .nx-dv-aside {
+    position: static !important;
+    display: block !important;
+    flex: 0 0 auto !important;
+    flex-basis: auto !important;
+    align-self: stretch !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 2px 0 0 !important;
+    padding: 12px 14px !important;
+    border-radius: 14px !important;
+    box-sizing: border-box !important;
+  }
+  html.v9 #root .detail-layer.nx-dv-layer .nx-dv-hero-inner > .nx-dv-aside .wl-block-head { margin-bottom: 4px !important; }
+  html.v9 #root .detail-layer.nx-dv-layer .nx-dv-hero-inner > .nx-dv-aside .wl-block-row { padding-top: 6px !important; }
+  html.v9 .detail-layer.nx-dv-layer .nx-dv-actions { gap: 8px !important; margin-top: 18px !important; }
+  html.v9 .detail-layer.nx-dv-layer .nx-dv-actions .nx-dv-btn,
+  html.v9 .detail-layer.nx-dv-layer .nx-dv-actions .dv-collection-btn { height: 42px !important; min-height: 42px !important; padding: 0 13px !important; font-size: 13px !important; }
+  html.v9 .detail-layer.nx-dv-layer .nx-dv-actions .nx-dv-primary { padding: 0 20px !important; }
+  html.v9 .detail-layer.nx-dv-layer .nx-dv-tabs { height: 48px !important; gap: 20px !important; padding: 0 18px !important; }
+  html.v9 .detail-layer.nx-dv-layer .nx-dv-tab { height: 48px !important; font-size: 13px !important; }
+  html.v9 .detail-layer.nx-dv-layer .nx-dv-tags { padding: 14px 18px 0 !important; }
+  html.v9 .detail-layer.nx-dv-layer .nx-dv-tags .kcol-new { flex: 1 1 auto !important; min-width: 0 !important; }
+  html.v9 .detail-layer.nx-dv-layer .nx-dv-tags .kcol-input { flex: 1 1 auto !important; width: auto !important; min-width: 0 !important; }
+  html.v9 .detail-layer.nx-dv-layer .nx-dv-body { padding: 18px 18px 54px !important; }
+  html.v9 #root .detail-layer.nx-dv-layer .nx-dv-about { display: block !important; }
+  html.v9 #root .detail-layer.nx-dv-layer .nx-dv-about .nx-dv-poster-col { display: none !important; }
+  html.v9 #root .detail-layer.nx-dv-layer .nx-dv-about-text { width: 100% !important; max-width: none !important; font-size: 14px !important; line-height: 1.62 !important; }
+  html.v9 #root .detail-layer.nx-dv-layer .nx-dv-facts { grid-template-columns: minmax(0, 1fr) !important; gap: 0 !important; margin-top: 18px !important; padding-top: 4px !important; }
+  html.v9 #root .detail-layer.nx-dv-layer .nx-dv-fact { flex-direction: row !important; align-items: baseline !important; gap: 14px !important; padding: 11px 0 !important; border-top: 1px solid var(--c-line) !important; }
+  html.v9 #root .detail-layer.nx-dv-layer .nx-dv-fact:first-child { border-top: 0 !important; }
+  html.v9 #root .detail-layer.nx-dv-layer .nx-dv-fact dt { flex: 0 0 104px !important; width: 104px !important; height: auto !important; margin: 0 !important; font-size: 10px !important; line-height: 1.5 !important; }
+  html.v9 #root .detail-layer.nx-dv-layer .nx-dv-fact dd { flex: 1 1 auto !important; min-width: 0 !important; font-size: 13.5px !important; line-height: 1.5 !important; }
+  html.v9 .detail-layer.nx-dv-layer .watch-offer { width: 100% !important; justify-content: flex-start !important; }
+
+  /* Search */
+  html.v9 .v9-search { padding: 68px 14px 20px !important; }
+  html.v9 .v9-search__panel { width: 100% !important; max-width: none !important; border-radius: 16px !important; }
+  html.v9 .v9-search__input { font-size: 15px !important; }
+  html.v9 .v9-search__bar { padding-left: 14px !important; }
+}
+
+@media (max-width: 520px) {
+  html.v9 .home-view .nx-hero__actions button:not(:first-child) { padding: 0 12px !important; font-size: 12.5px !important; }
+  html.v9 .mine-view .cal .cal-head-side { gap: 6px !important; }
+  html.v9 .mine-view .cal .cal-remind-toggle { height: 36px !important; padding: 0 11px !important; font-size: 12px !important; }
+  html.v9 .mine-view .cal .cal-date-pick { height: 36px !important; }
+  html.v9 .mine-view .cal .cal-date-pick input[type="date"] { width: 118px !important; height: 32px !important; }
+  html.v9 .browse-grid { gap: 18px 10px !important; }
+  html.v9 .v9-settings .v9-stats { gap: 10px 24px !important; }
+  html.v9 .detail-layer.nx-dv-layer .nx-dv-actions .nx-dv-btn { padding: 0 11px !important; font-size: 12.5px !important; }
+  html.v9 .detail-layer.nx-dv-layer .nx-dv-actions .nx-dv-primary { padding: 0 18px !important; }
+}
+
+/* ══ Small screens: settings Data buttons and Library folder stack cleanly ══ */
+@media (max-width: 600px) {
+  html.v9 .v9-settings .v9-datarow {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 8px !important;
+    padding: 6px 20px 20px !important;
+  }
+  html.v9 .v9-settings .v9-datarow .v9-btn { width: 100% !important; margin-left: 0 !important; }
+  html.v9 .v9-settings .v9-folder { flex-wrap: wrap !important; gap: 8px !important; padding: 10px !important; }
+  html.v9 .v9-settings .v9-folder > svg { margin-left: 2px !important; }
+  html.v9 .v9-settings .v9-folder input { flex: 1 1 120px !important; height: 40px !important; padding: 0 12px !important; }
+  html.v9 .v9-settings .v9-folder .v9-btn,
+  html.v9 .v9-settings .v9-folder .v9-btn.v9-btn--silver { flex: 1 1 100% !important; height: 40px !important; }
+  /* Detail hero on phones: hug the content instead of leaving a 68vh empty hall. */
+  html.v9 .detail-layer.nx-dv-layer .nx-dv-hero { height: auto !important; min-height: 0 !important; }
+  html.v9 .detail-layer.nx-dv-layer .nx-dv-hero-inner { padding: 56px 18px 20px !important; }
+  html.v9 .detail-layer.nx-dv-layer .nx-dv-hero-copy { flex: 0 0 auto !important; }
+  /* Meta on phones: items wrap with a gap, no dangling "·" at the start of a line. */
+  html.v9 .detail-layer.nx-dv-layer .nx-dv-meta { gap: 4px 12px !important; }
+  html.v9 .detail-layer.nx-dv-layer .nx-dv-meta > li + li::before { content: none !important; display: none !important; }
+  /* Home hero on phones: hug the content too (empty library = no half-screen of air). */
+  html.v9 #root .home-view .nx-hero { height: auto !important; min-height: 0 !important; }
+  html.v9 #root .home-view .nx-hero .nx-hero__inner { padding: 56px 18px 24px !important; }
+  /* "Моё" on phones: all tabs fit on one row without clipping. */
+  html.v9 .mine-tabs { gap: 2px !important; padding: 3px !important; }
+  html.v9 .mine-tab { flex: 1 1 auto !important; justify-content: center !important; gap: 0 !important; height: 34px !important; padding: 0 6px !important; font-size: 12.5px !important; }
+  html.v9 .mine-count { display: none !important; }
+  html.v9 #root .mine-view .cal { padding-top: 8px !important; margin-top: 0 !important; }
+}
+
+/* ══ Reduced motion ══ */
+@media (prefers-reduced-motion: reduce) {
+  html.v9 *,
+  html.v9 *::before,
+  html.v9 *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+  html.v9 .nx-home-paper .nx-pcard:hover,
+  html.v9 .nx-home-paper .nx-scard:hover,
+  html.v9 .nx-home-paper .nx-tcard:hover,
+  html.v9 .nx-home-paper .nx-srail-card:hover,
+  html.v9 .browse-grid .nx-pcard:hover,
+  html.v9 .mine-continue-grid .nx-scard:hover,
+  html.v9 .detail-layer.nx-dv-layer .nx-dv-btn:hover,
+  html.v9 .detail-layer.nx-dv-layer .nx-dv-aside .wl-star:hover,
+  html.v9 .home-view .nx-mood .mood-launch .mood-btn:hover,
+  html.v9 .mine-view .kcol-btn.is-primary:hover { transform: none !important; }
+  html.v9 .nx-home-paper .nx-pcard:hover .scene-img,
+  html.v9 .nx-home-paper .nx-scard:hover .scene-img,
+  html.v9 .nx-home-paper .nx-tcard:hover .scene-img,
+  html.v9 .browse-grid .nx-pcard:hover .art-img,
+  html.v9 .mine-continue-grid .nx-scard:hover .scene-img { transform: none !important; }
+}
+
+/* ══ Reduced transparency ══ */
+@media (prefers-reduced-transparency: reduce) {
+  html.v9 .v9-side,
+  html.v9 .home-view .nx-hero__picks,
+  html.v9 .detail-layer.nx-dv-layer .nx-dv-aside,
+  html.v9 .detail-layer.nx-dv-layer .nx-dv-back,
+  html.v9 .detail-layer.nx-dv-layer .nx-dv-match,
+  html.v9 .detail-layer.nx-dv-layer .nx-dv-actions .nx-dv-btn,
+  html.v9 .detail-layer.nx-dv-layer .nx-dv-tabs,
+  html.v9 .v9-search,
+  html.v9 .v9-search__bar,
+  html.v9 .continue-remove {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  html.v9 .v9-side { background: #0b0e13 !important; }
+  html.v9 .detail-layer.nx-dv-layer .nx-dv-aside { background: #141821 !important; }
+  html.v9 .detail-layer.nx-dv-layer .nx-dv-tabs { background: #0c0f14 !important; }
+  html.v9 .v9-search { background: rgba(5, 7, 10, 0.92) !important; }
+}

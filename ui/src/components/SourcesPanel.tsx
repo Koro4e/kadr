@@ -7,24 +7,30 @@ import {
   CloudOff,
   ExternalLink,
   Film,
+  Gauge,
   Globe,
   Info,
+  Monitor,
+  Play,
   RefreshCw,
   Search,
   Signal,
+  Volume2,
   WifiOff,
   X,
 } from "lucide-react";
 import {
   isPluginsApiError,
-  resolveSource,
-  searchSources,
   sourceReasonText,
   type SourceCandidate,
   type SourceQuality,
+  type SourceSearchMeta,
   type SourcesResolveResponse,
 } from "../plugins-api";
+import { resolveStreamTarget, streamTargetFromCandidate } from "../online-stream";
+import { readSearchCache, searchSourcesCached, writeSearchCache } from "../sources-search-cache";
 import { useOnlineDiagnostics, type OnlinePlayback, type PlaybackSnapshot } from "../OnlinePlayback";
+import "../v9/kadr-v9-sources-detail.css";
 export type { OnlinePlayback, OnlineFailoverCandidate } from "../OnlinePlayback";
 
 /* ─────────────────────────── Подписи ─────────────────────────── */
@@ -79,6 +85,27 @@ function audioLabel(q: SourceQuality, ru: boolean): string {
   const langs = q.audio_langs ?? [];
   if (!langs.length) return ru ? "язык не указан" : "language not listed";
   return langs.map(langLabel).join(" · ");
+}
+
+/** Человеческое имя языка озвучки из метаданных кандидата (код или название). */
+function audioLangName(raw: string, ru: boolean): string {
+  const k = raw.trim().toLowerCase();
+  const names: Record<string, [string, string]> = {
+    ru: ["Russian", "Русский"], rus: ["Russian", "Русский"], russian: ["Russian", "Русский"], "русский": ["Russian", "Русский"],
+    en: ["English", "Английский"], eng: ["English", "Английский"], english: ["English", "Английский"],
+    uk: ["Ukrainian", "Украинский"], ukr: ["Ukrainian", "Украинский"], ukrainian: ["Ukrainian", "Украинский"],
+    de: ["German", "Немецкий"], ger: ["German", "Немецкий"], deu: ["German", "Немецкий"], german: ["German", "Немецкий"],
+    fr: ["French", "Французский"], fra: ["French", "Французский"], fre: ["French", "Французский"], french: ["French", "Французский"],
+    es: ["Spanish", "Испанский"], spa: ["Spanish", "Испанский"], spanish: ["Spanish", "Испанский"],
+    it: ["Italian", "Итальянский"], ita: ["Italian", "Итальянский"], italian: ["Italian", "Итальянский"],
+    ja: ["Japanese", "Японский"], jpn: ["Japanese", "Японский"], japanese: ["Japanese", "Японский"],
+    pl: ["Polish", "Польский"], pol: ["Polish", "Польский"],
+    zh: ["Chinese", "Китайский"], chi: ["Chinese", "Китайский"], zho: ["Chinese", "Китайский"],
+    ko: ["Korean", "Корейский"], kor: ["Korean", "Корейский"],
+    tr: ["Turkish", "Турецкий"], tur: ["Turkish", "Турецкий"],
+  };
+  const hit = names[k];
+  return hit ? (ru ? hit[1] : hit[0]) : raw;
 }
 
 function bitrateLabel(q: SourceQuality): string {
@@ -145,6 +172,8 @@ export type SourcesPanelProps = {
   autoPlay?: boolean;
   /** task-53: сообщение из плеера (failover/ошибка адаптивного потока) → подсказка в панели (необязательно). */
   onPlaybackMessage?: (message: string) => void;
+  /** "detail" — просторная страница «Онлайн-источники» в деталке: интро+поиск слева, панель найденных источников справа. */
+  variant?: "default" | "detail";
 };
 
 type Phase = "idle" | "loading" | "ready" | "unavailable" | "empty" | "error" | "offline";
@@ -162,13 +191,33 @@ const SEARCH_DEBOUNCE_MS = 350;
 
 /* ─────────────────────────── Компонент ─────────────────────────── */
 
-export function SourcesPanel({ ru, title, originalTitle, year, titleId, kind, onWatch, autoSearch = true, autoPlay = false }: SourcesPanelProps) {
+export function SourcesPanel({ ru, title, originalTitle, year, titleId, kind, onWatch, autoSearch = true, autoPlay = false, variant = "default" }: SourcesPanelProps) {
   const t = (en: string, ruText: string) => (ru ? ruText : en);
   const uid = useId();
   const cleanTitle = sourceQueryFor(title);
   const cleanOriginal = sourceQueryFor(originalTitle || "");
   const useOriginal = cleanOriginal.length > 0 && cleanOriginal.toLowerCase() !== cleanTitle.toLowerCase();
   const pickKey = useMemo(() => sourcePickKey(titleId || "", cleanTitle, year), [titleId, cleanTitle, year]);
+  // Квалификация для онлайн-поиска: тип, год и оригинальное название тайтла.
+  const titleMeta = useMemo<SourceSearchMeta>(
+    () => ({
+      year: year && /^(18|19|20)\d{2}$/.test(year.trim()) ? year.trim() : undefined,
+      kind: kind === "series" ? "series" : kind === "movie" ? "movie" : undefined,
+      originalTitle: useOriginal ? cleanOriginal : undefined,
+      titleId: titleId || undefined,
+    }),
+    [year, kind, useOriginal, cleanOriginal, titleId],
+  );
+  const metaForQuery = useCallback(
+    (q: string): SourceSearchMeta | undefined => {
+      const lower = q.trim().toLowerCase();
+      if (lower === cleanTitle.toLowerCase()) return titleMeta;
+      if (useOriginal && lower === cleanOriginal.toLowerCase()) return titleMeta;
+      // Ручной ввод другого названия — свободный поиск без фильтра по году/типу.
+      return undefined;
+    },
+    [cleanTitle, cleanOriginal, useOriginal, titleMeta],
+  );
 
   const [input, setInput] = useState(cleanTitle);
   const [submitted, setSubmitted] = useState<{ q: string; page: number; nonce: number } | null>(null);
@@ -183,6 +232,7 @@ export function SourcesPanel({ ru, title, originalTitle, year, titleId, kind, on
   const [resolving, setResolving] = useState<string | null>(null);
   const [resolveState, setResolveState] = useState<Record<string, ResolveState>>({});
   const [notice, setNotice] = useState<string>("");
+  const [rejectedCount, setRejectedCount] = useState(0);
   const [page, setPage] = useState(1);
   const [loadingMore, setLoadingMore] = useState(false);
   const [shown, setShown] = useState(8);
@@ -206,6 +256,7 @@ export function SourcesPanel({ ru, title, originalTitle, year, titleId, kind, on
     setResolveState({});
     setResolving(null);
     setNotice("");
+    setRejectedCount(0);
     setPage(1);
     setShown(8);
     setManualOpen(false);
@@ -248,20 +299,34 @@ export function SourcesPanel({ ru, title, originalTitle, year, titleId, kind, on
     async (qRaw: string, pageNo: number, mode: "replace" | "append" = "replace") => {
       const q = qRaw.trim();
       if (!q) return; // пустой q не отправляем
+      const meta = metaForQuery(q);
       const req = ++reqRef.current;
+      const stale = mode === "replace" && pageNo === 1 ? readSearchCache(q, meta) : null;
       if (mode === "append") setLoadingMore(true);
-      else setPhase("loading");
+      else if (stale) {
+        // Мгновенная выдача из прошлого поиска; свежий запрос уходит фоном.
+        const pinned = readPick(pickKey);
+        setCandidates(stale);
+        setTookMs(0);
+        setPage(1);
+        setShown(8);
+        setPinnedId(pinned);
+        setResolveState({});
+        if (variant !== "detail") setManualOpen(!stale.some((c) => c.id === pinned));
+        setPhase("ready");
+      } else setPhase("loading");
       setError(null);
       setNotice("");
-      if (mode === "replace") {
+      if (mode === "replace" && !stale) {
         setCandidates([]);
         setPinnedId(readPick(pickKey));
         setResolveState({});
         setManualOpen(false);
       }
       try {
-        const data = await searchSources(q, pageNo);
+        const data = await searchSourcesCached(q, pageNo, meta);
         if (!mountedRef.current || req !== reqRef.current) return;
+        setRejectedCount(data.rejected_count ?? 0);
         if (data.available === false) {
           setCandidates([]);
           setUnavailableReason(data.reason || "unavailable");
@@ -272,6 +337,7 @@ export function SourcesPanel({ ru, title, originalTitle, year, titleId, kind, on
         setTookMs(data.took_ms || 0);
         setUnavailableReason(null);
         const next = data.candidates;
+        if (mode === "replace" && pageNo === 1) writeSearchCache(q, meta, next);
         const merged = mode === "append" ? [...candidates, ...next.filter((c) => !candidates.some((o) => o.id === c.id))] : next;
         setCandidates(merged);
         setPage(pageNo);
@@ -282,11 +348,20 @@ export function SourcesPanel({ ru, title, originalTitle, year, titleId, kind, on
         else {
           setPhase("ready");
           const hasPinned = merged.some((c) => c.id === readPick(pickKey));
-          if (mode === "replace") setManualOpen(!hasPinned);
+          if (mode === "replace" && variant !== "detail") setManualOpen(!hasPinned);
         }
       } catch (e) {
         if (!mountedRef.current || req !== reqRef.current) return;
         if (isPluginsApiError(e) && e.code === "aborted") return;
+        if (stale) {
+          // Сохранённая выдача уже на экране — не гасим её из-за сбоя обновления.
+          setNotice(
+            t("Showing saved results — refresh failed: ", "Показаны сохранённые результаты — обновить не удалось: ") +
+              (e instanceof Error ? e.message : String(e)),
+          );
+          setLoadingMore(false);
+          return;
+        }
         if (mode === "append" && phase === "ready") {
           setNotice(t("Could not load more: ", "Не удалось догрузить: ") + (e instanceof Error ? e.message : String(e)));
           return;
@@ -324,7 +399,7 @@ export function SourcesPanel({ ru, title, originalTitle, year, titleId, kind, on
       }
       setLoadingMore(false);
     },
-    [pickKey, ru, t, candidates],
+    [pickKey, ru, t, candidates, variant, metaForQuery],
   );
 
   const startSearch = useCallback(
@@ -397,81 +472,28 @@ export function SourcesPanel({ ru, title, originalTitle, year, titleId, kind, on
     setNotice("");
     setResolveState((old) => ({ ...old, [candidate.id]: { candidateId: candidate.id, phase: "loading" } }));
     try {
-      const res = await resolveSource({ pluginId: candidate.provider, itemId: candidate.item_id, candidate_id: candidate.id });
+      const target = streamTargetFromCandidate(candidate, { title, titleId: titleId || undefined });
+      const result = await resolveStreamTarget(target, ru, t);
       if (!mountedRef.current) return;
-      if (res.available === false) {
-        const reason = res.reason || "unavailable";
-        setResolveState((old) => ({ ...old, [candidate.id]: { candidateId: candidate.id, phase: "error", reason, message: sourceReasonText(reason, ru) } }));
-        return;
-      }
-      const protocol = (res.protocol || candidate.protocol || "").toLowerCase();
-      const playUrl = res.playUrl || "";
-      if (!playUrl) {
+      if (result.kind === "error") {
         setResolveState((old) => ({
           ...old,
-          [candidate.id]: { candidateId: candidate.id, phase: "error", message: t("The engine returned no playback URL.", "Движок не вернул ссылку на поток.") },
+          [candidate.id]: { candidateId: candidate.id, phase: "error", reason: result.reason ?? null, message: result.message },
         }));
         return;
       }
-      if (protocol === "dash") {
+      const res = result.response;
+      if (result.kind === "dash") {
         // DASH встроенный hls.js-плеер не воспроизводит (только HLS): честно сообщаем и даём ссылку.
         setResolveState((old) => ({
           ...old,
-          [candidate.id]: { candidateId: candidate.id, phase: "not-playable", response: res, reason: protocol, message: "" },
+          [candidate.id]: { candidateId: candidate.id, phase: "not-playable", response: res, reason: (res.protocol || "dash").toLowerCase(), message: "" },
         }));
-        return;
-      }
-      if (protocol === "hls") {
-        // task-53: адаптивный HLS → hls.js в текущем плеере. URL берём из resolve КАК ЕСТЬ:
-        // для HLS/DASH бэкенд отдаёт playUrl = proxyUrl (hls.js сам URI не переписывает).
-        const hlsUrl = res.proxyUrl || playUrl;
-        const chosenId = res.candidate_id || candidate.id;
-        // Резервные HLS-кандидаты для failover: тот же item_id и провайдер, протокол hls, есть URL (для не-выбранных — proxyUrl).
-        const failover = (res.candidates || [])
-          .filter((c) => c && c.id && c.protocol === "hls" && c.item_id === candidate.item_id && c.provider === candidate.provider)
-          .map((c) => ({
-            candidateId: c.id,
-            provider: c.provider || candidate.provider,
-            protocol: "hls",
-            playUrl: c.id === chosenId ? hlsUrl : c.proxyUrl || c.playUrl || "",
-            title: c.title || candidate.title || title,
-            qualityText: [shortHeight(c.quality) === "?" ? "" : shortHeight(c.quality), protocolLabel("hls")].filter(Boolean).join(" · "),
-          }))
-          .filter((c) => Boolean(c.playUrl));
-        failover.sort((a, b) => (a.candidateId === chosenId ? -1 : b.candidateId === chosenId ? 1 : 0));
-        const q = res.candidates?.find((c) => c.id === chosenId)?.quality || candidate.quality;
-        setResolveState((old) => ({ ...old, [candidate.id]: { candidateId: candidate.id, phase: "ready", response: res } }));
-        if (onWatch) {
-          onWatch({
-            playUrl: hlsUrl,
-            protocol: "hls",
-            provider: res.provider || candidate.provider,
-            itemTitle: candidate.title || title,
-            qualityText: [shortHeight(q) === "?" ? "" : shortHeight(q), protocolLabel("hls")].filter(Boolean).join(" · ") || "HLS",
-            titleId: titleId || "",
-            candidateId: chosenId,
-            sid: res.sid || chosenId,
-            startLevel: typeof res.startLevel === "number" ? res.startLevel : null,
-            failover,
-          });
-        } else {
-          setNotice(t("Stream is ready — the player is not connected in this view.", "Поток готов — плеер в этом представлении не подключён."));
-        }
         return;
       }
       setResolveState((old) => ({ ...old, [candidate.id]: { candidateId: candidate.id, phase: "ready", response: res } }));
       if (onWatch) {
-        const q = res.candidates?.find((c) => c.id === (res.candidate_id || candidate.id))?.quality || candidate.quality;
-        onWatch({
-          playUrl,
-          protocol,
-          provider: res.provider || candidate.provider,
-          itemTitle: candidate.title || title,
-          qualityText: [shortHeight(q) === "?" ? "" : shortHeight(q), protocolLabel(protocol)].filter(Boolean).join(" · ") || t("Online", "Онлайн"),
-          titleId: titleId || "",
-          candidateId: res.candidate_id || candidate.id,
-          sid: res.sid || undefined,
-        });
+        onWatch(result.stream);
       } else {
         setNotice(t("Stream is ready — the player is not connected in this view.", "Поток готов — плеер в этом представлении не подключён."));
       }
@@ -546,8 +568,315 @@ export function SourcesPanel({ ru, title, originalTitle, year, titleId, kind, on
 
   const isSeries = kind === "series";
 
+  /* ── Тестовый вариант для вкладки «Онлайн-источники» в деталке ──────────
+     Слева — титул, поиск и настройки; справа — просторная панель найденных
+     источников: источник · язык озвучки · качество · оценка движка · формат. */
+  if (variant === "detail") {
+    const providerVoice = (id: string): string => {
+      const note = (providerNames[id] || "").toLowerCase();
+      if (/русск|russian/.test(note)) return t("Russian", "Русский");
+      if (/україн|украин|ukrain/.test(note)) return t("Ukrainian", "Украинский");
+      return "";
+    };
+    const queryForEmpty = submitted?.q || input.trim();
+    return (
+      <section className={`src-dv src-dv--${phase}`} aria-labelledby="dv-sources-drawer-title" aria-busy={phase === "loading"}>
+        <header className="src-dv-head">
+          <h2 className="src-dv-title" id="dv-sources-drawer-title">{t("Online sources", "Онлайн-источники")}</h2>
+          <span className="src-dv-head-meta" aria-live="polite">
+            {phase === "loading" ? (
+              t("Searching…", "Ищем…")
+            ) : phase === "ready" ? (
+              <>
+                {t(`Found ${candidates.length}`, `Найдено: ${candidates.length}`)}
+                <i aria-hidden="true" />
+                {tookMs > 0 ? t(`in ${formatMs(tookMs, ru)}`, `за ${formatMs(tookMs, ru)}`) : t("fast", "быстро")}
+              </>
+            ) : phase === "empty" ? (
+              t("Nothing found", "Ничего не найдено")
+            ) : !online ? (
+              t("Offline", "Без сети")
+            ) : phase === "error" ? (
+              t("Error", "Ошибка")
+            ) : phase === "unavailable" ? (
+              t("Unavailable", "Недоступно")
+            ) : (
+              ""
+            )}
+          </span>
+        </header>
+
+        {!online ? (
+          <div className="src-dv-state" role="alert">
+            <span className="src-dv-state-icon" aria-hidden="true"><WifiOff size={22} /></span>
+            <b>{t("No network connection", "Нет подключения к сети")}</b>
+            <p>{t("Online sources need the internet.", "Онлайн-источники требуют интернета.")}</p>
+          </div>
+        ) : phase === "loading" ? (
+          <div className="src-dv-skel" aria-hidden="true">
+            {[0, 1, 2, 3].map((i) => (
+              <div className="src-dv-skel-row" key={i}>
+                <span className="src-dv-skel-badge" />
+                <div className="src-dv-skel-lines">
+                  <span className="src-dv-skel-line src-dv-skel-line--title" />
+                  <span className="src-dv-skel-line" />
+                </div>
+                <span className="src-dv-skel-btn" />
+              </div>
+            ))}
+          </div>
+        ) : phase === "idle" ? (
+          <div className="src-dv-state src-dv-state--idle">
+            <span className="src-dv-state-icon" aria-hidden="true"><Globe size={22} /></span>
+            <b>{t("Check online providers", "Проверить онлайн-источники")}</b>
+            {cleanTitle && (
+              <div className="src-dv-state-actions">
+                <button type="button" className="src-dv-cta" data-row={4} onClick={() => startSearch(cleanTitle, 1)}>
+                  <Search size={15} aria-hidden="true" />
+                  {t(`Search “${cleanTitle}”`, `Найти «${cleanTitle}»`)}
+                </button>
+              </div>
+            )}
+          </div>
+        ) : phase === "offline" && error ? (
+          <div className="src-dv-state" role="alert">
+            <span className="src-dv-state-icon" aria-hidden="true"><CloudOff size={22} /></span>
+            <b>{t("Online search is unavailable right now", "Онлайн-поиск сейчас недоступен")}</b>
+            <p>{error.message}</p>
+            <div className="src-dv-state-actions">
+              <button type="button" className="src-dv-cta src-dv-cta--ghost" data-row={4} onClick={() => startSearch(submitted?.q || input, 1)} disabled={!input.trim()}>
+                <RefreshCw size={15} aria-hidden="true" />
+                {t("Try again", "Повторить")}
+              </button>
+            </div>
+          </div>
+        ) : phase === "error" && error ? (
+          <div className="src-dv-state" role="alert">
+            <span className="src-dv-state-icon" aria-hidden="true"><CircleAlert size={22} /></span>
+            <b>
+              {error.status === 496
+                ? t("Provider returned code 496", "Провайдер вернул код 496")
+                : error.kind === "bad"
+                  ? t("Online search is not available in this build", "Онлайн-поиск недоступен в этой сборке")
+                  : t("Online search failed", "Онлайн-поиск не удался")}
+            </b>
+            <p>{error.message}</p>
+            {error.status === 496 && (
+              <p>{t("This usually means the provider restricts automated requests. Your local library is not affected.", "Обычно это значит, что провайдер ограничивает автоматические запросы. На вашу локальную библиотеку это не влияет.")}</p>
+            )}
+            {error.kind !== "bad" && (
+              <div className="src-dv-state-actions">
+                <button type="button" className="src-dv-cta src-dv-cta--ghost" data-row={4} onClick={() => startSearch(submitted?.q || input, 1)} disabled={!input.trim()}>
+                  <RefreshCw size={15} aria-hidden="true" />
+                  {t("Try again", "Повторить")}
+                </button>
+              </div>
+            )}
+          </div>
+        ) : phase === "unavailable" ? (
+          <div className="src-dv-state" role="status">
+            <span className="src-dv-state-icon" aria-hidden="true"><Signal size={22} /></span>
+            <b>
+              {unavailableReason === "missing_credential"
+                ? t("This provider needs an API key", "Этому провайдеру нужен ключ API")
+                : unavailableReason === "demo_mode"
+                  ? t("Online sources are off in demo mode", "В демо-режиме онлайн-источники отключены")
+                  : t("Online sources are not available", "Онлайн-источники недоступны")}
+            </b>
+            <p>{sourceReasonText(unavailableReason, ru)}</p>
+            {unavailableReason !== "demo_mode" && (
+              <div className="src-dv-state-actions">
+                <button type="button" className="src-dv-cta src-dv-cta--ghost" data-row={4} onClick={() => startSearch(submitted?.q || input, 1)} disabled={!input.trim()}>
+                  <RefreshCw size={15} aria-hidden="true" />
+                  {t("Check again", "Проверить снова")}
+                </button>
+              </div>
+            )}
+          </div>
+        ) : phase === "empty" ? (
+          <div className="src-dv-state src-dv-state--empty">
+            <span className="src-dv-state-icon" aria-hidden="true"><Film size={22} /></span>
+            <b>{t("No online copies found", "Онлайн-копии не найдены")}</b>
+            <p>
+              {t(`Providers returned no candidates for “${queryForEmpty}”.`, `Провайдеры не вернули кандидатов по запросу «${queryForEmpty}».`)}
+            </p>
+            {rejectedCount > 0 && (
+              <p className="src-qualify-note">
+                {t(
+                  `Filtered out ${rejectedCount} mismatched source(s): different title, year or type.`,
+                  `Отсеяно ${rejectedCount} неподходящих источник(ов): другое название, год или тип.`,
+                )}
+              </p>
+            )}
+            <div className="src-dv-state-actions">
+              {useOriginal && (
+                <button type="button" className="src-dv-cta" data-row={4} onClick={() => testAnotherTitle(cleanOriginal)}>
+                  <Search size={15} aria-hidden="true" />
+                  {t(`Try “${cleanOriginal}”`, `Попробовать «${cleanOriginal}»`)}
+                </button>
+              )}
+              <button type="button" className="src-dv-cta src-dv-cta--ghost" data-row={4} onClick={() => startSearch(submitted?.q || input, 1)} disabled={!input.trim()}>
+                <RefreshCw size={15} aria-hidden="true" />
+                {t("Try again", "Повторить")}
+              </button>
+            </div>
+          </div>
+        ) : phase === "ready" ? (
+          <>
+            <ol className="src-dv-list">
+              {visible.map((c, index) => {
+                const r = resolveState[c.id];
+                const pinned = pinnedId === c.id;
+                const q = c.quality;
+                const fullProvider = providerNames[c.provider] || "";
+                const providerParts = fullProvider.includes(" — ") ? fullProvider.split(" — ") : [];
+                const sourceName = providerParts.length ? providerParts[0] : fullProvider || c.provider;
+                const rawLangs = (q.audio_langs ?? []).filter(Boolean);
+                const voiceList = rawLangs.length
+                  ? rawLangs.map((raw) => audioLangName(raw, ru))
+                  : [providerVoice(c.provider) || t("Not listed", "Не указан")];
+                const shortQ = shortHeight(q);
+                const proto = (c.protocol || "").toLowerCase();
+                const isAdaptive = proto === "hls" || proto === "dash";
+                const qualityText = shortQ && shortQ !== "?" ? shortQ : isAdaptive ? t("Adaptive", "Адаптивно") : t("Not listed", "Не указан");
+                const sc = scorePercent(c.score);
+                const watchPhase = r?.phase;
+                return (
+                  <li
+                    key={c.id}
+                    className={`src-dv-item${pinned ? " is-pinned" : ""}${!c.playable ? " is-off" : ""}${watchPhase === "ready" ? " is-ready" : ""}`}
+                    data-candidate={c.id}
+                    data-provider={c.provider}
+                  >
+                    <article className="src-dv-row">
+                      <div className="src-dv-row-main">
+                        <div className="src-dv-row-titleline">
+                          <h3 className="src-dv-source" title={fullProvider || c.provider}>{sourceName}</h3>
+                          <span
+                            className="src-dv-format"
+                            title={t(`Stream format: ${protocolLabel(c.protocol)}`, `Формат потока: ${protocolLabel(c.protocol)}`)}
+                          >
+                            {protocolLabel(c.protocol)}
+                          </span>
+                          {pinned && <span className="src-dv-pin">{t("Your pick", "Ваш выбор")}</span>}
+                          {!c.playable && <span className="src-dv-pin src-dv-pin--off">{t("Not playable", "Недоступен")}</span>}
+                        </div>
+                        <div className="src-dv-meta">
+                          <span className="src-dv-meta-item" title={t("Voiceover language", "Язык озвучки")}>
+                            <Volume2 size={14} aria-hidden="true" />
+                            <span className="src-dv-sr">{t("Voiceover: ", "Озвучка: ")}</span>
+                            {voiceList.join(" · ")}
+                          </span>
+                          <span className="src-dv-meta-item" title={`${t("Quality", "Качество")}: ${qualityLabel(q, ru)}`}>
+                            <Monitor size={14} aria-hidden="true" />
+                            <span className="src-dv-sr">{t("Quality: ", "Качество: ")}</span>
+                            {qualityText}
+                          </span>
+                          <span
+                            className="src-dv-meta-item src-dv-meta-item--score"
+                            title={t(`Engine score: ${c.score.toFixed(2)} (${sc} of 100)`, `Оценка движка: ${c.score.toFixed(2)} (${sc} из 100)`)}
+                          >
+                            <Gauge size={14} aria-hidden="true" />
+                            <span className="src-dv-sr">{t("Score: ", "Оценка: ")}</span>
+                            {sc}%
+                          </span>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        className={`src-dv-watch${watchPhase === "ready" ? " is-again" : ""}`}
+                        data-row={4 + index}
+                        data-watch={c.id}
+                        disabled={!c.playable || resolving !== null || watchPhase === "loading"}
+                        aria-busy={watchPhase === "loading"}
+                        onClick={() => void resolveAndWatch(c)}
+                      >
+                        {watchPhase === "loading" ? (
+                          <>
+                            <RefreshCw size={15} aria-hidden="true" className="src-dv-spin" />
+                            <span>{t("Preparing…", "Готовим…")}</span>
+                          </>
+                        ) : (
+                          <>
+                            <Play size={14} fill="currentColor" strokeWidth={0} aria-hidden="true" />
+                            <span>{watchPhase === "ready" ? t("Watch again", "Смотреть снова") : t("Watch", "Смотреть")}</span>
+                          </>
+                        )}
+                      </button>
+                    </article>
+                    {watchPhase === "error" && (
+                      <div className="src-dv-resolve is-error" role="alert">
+                        <CircleAlert size={15} aria-hidden="true" />
+                        <div>
+                          <b>{t("Could not prepare the stream", "Не удалось подготовить поток")}</b>
+                          <p>{r?.message}</p>
+                        </div>
+                      </div>
+                    )}
+                    {watchPhase === "not-playable" && (
+                      <div className="src-dv-resolve is-info">
+                        <Clock3 size={15} aria-hidden="true" />
+                        <div>
+                          <b>{t("Stream is ready · DASH", "Поток готов · DASH")}</b>
+                          <p>
+                            {t(
+                              "DASH streams are not supported by the built-in player yet. Pick another source or open the link in an external player.",
+                              "DASH-потоки встроенный плеер пока не воспроизводит. Выберите другой источник или откройте ссылку во внешнем плеере.",
+                            )}
+                          </p>
+                          {r?.response?.playUrl && (
+                            <a className="src-dv-resolve-link" href={r.response.playUrl} target="_blank" rel="noopener noreferrer">
+                              <ExternalLink size={12} aria-hidden="true" />
+                              {t("Open in browser", "Открыть в браузере")}
+                            </a>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
+            </ol>
+            {shown < sorted.length && (
+              <div className="src-dv-more">
+                <button type="button" className="src-dv-more-btn" data-row={90} onClick={() => setShown((n) => n + 8)}>
+                  {t(`Show more (${sorted.length - shown})`, `Показать ещё (${sorted.length - shown})`)}
+                </button>
+              </div>
+            )}
+            {canAppend && shown >= candidates.length && (
+              <div className="src-dv-more">
+                <button
+                  type="button"
+                  className="src-dv-more-btn"
+                  data-row={90}
+                  disabled={loadingMore}
+                  aria-busy={loadingMore}
+                  onClick={() => {
+                    const q = submitted?.q || input.trim();
+                    if (!q) return;
+                    setSubmitted({ q, page: page + 1, nonce: Date.now() });
+                    void runSearch(q, page + 1, "append");
+                  }}
+                >
+                  {loadingMore ? t("Loading…", "Загружаем…") : t("Load more from providers", "Загрузить ещё у провайдеров")}
+                </button>
+              </div>
+            )}
+          </>
+        ) : null}
+      </section>
+    );
+  }
+
   return (
     <section className="src-panel" aria-labelledby={`${uid}-title`} aria-busy={phase === "loading"}>
+      {/* Узкий заголовок для шита «Выбор источника»: в деталке скрыт, там работает .src-head. */}
+      <div className="src-sheet-head">
+        <Globe size={14} aria-hidden="true" />
+        <span>{t("Online sources", "Онлайн-источники")}</span>
+        <i aria-hidden="true" />
+      </div>
       <div className="src-head">
         <div className="src-head-text">
           <span className="src-eyebrow">
@@ -637,6 +966,7 @@ export function SourcesPanel({ ru, title, originalTitle, year, titleId, kind, on
                 void runSearch(cleanOriginal, 1, "replace");
               }}
             >
+              <Search size={13} aria-hidden="true" />
               {t(`Try the original title “${cleanOriginal}”`, `Попробовать оригинальное название «${cleanOriginal}»`)}
             </button>
           )}
@@ -777,6 +1107,14 @@ export function SourcesPanel({ ru, title, originalTitle, year, titleId, kind, on
               <p>
                 {t(`Providers returned no candidates for “${submitted?.q || input.trim()}”.`, `Провайдеры не вернули кандидатов по запросу «${submitted?.q || input.trim()}».`)} {tookMs > 0 ? t(`(${formatMs(tookMs, ru)})`, `(${formatMs(tookMs, ru)})`) : ""}
               </p>
+              {rejectedCount > 0 && (
+                <p className="src-qualify-note">
+                  {t(
+                    `Filtered out ${rejectedCount} mismatched source(s): different title, year or type.`,
+                    `Отсеяно ${rejectedCount} неподходящих источник(ов): другое название, год или тип.`,
+                  )}
+                </p>
+              )}
               <ul className="src-tips">
                 <li>{t("Try a shorter title or the original-language name.", "Попробуйте более короткое название или оригинальное имя.")}</li>
                 <li>{t("Public-domain archives often list films under a different translation.", "В архивах общественного достояния фильмы часто записаны под другим переводом.")}</li>
@@ -905,7 +1243,7 @@ export function SourcesPanel({ ru, title, originalTitle, year, titleId, kind, on
                       : t("unsupported protocol", "протокол не поддерживается");
                 const hintId = `${uid}-hint-${index}`;
                 return (
-                  <article key={c.id} className={`src-card${pinned ? " is-pinned" : ""}${!c.playable ? " is-disabled" : ""}${r?.phase === "ready" ? " is-ready" : ""}`} data-candidate={c.id} data-provider={c.provider}>
+                  <article key={c.id} className={`src-card${index === 0 ? " is-top" : ""}${pinned ? " is-pinned" : ""}${!c.playable ? " is-disabled" : ""}${r?.phase === "ready" ? " is-ready" : ""}`} data-candidate={c.id} data-provider={c.provider}>
                     <div className="src-card-main">
                       <div className="src-card-top">
                         <div className="src-card-badges">

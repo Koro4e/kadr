@@ -529,3 +529,335 @@ html.v9 .mood-launch .mood-btn.is-primary {
 html.v9 .mood-launch .mood-btn.is-primary svg { color: #0c0e11 !important; }
 html.v9 .mood-launch .mood-btn:hover { background: rgba(255, 255, 255, 0.12) !important; border-color: rgba(255, 255, 255, 0.3) !important; transform: translateY(-1px); }
 html.v9 .mood-launch .mood-btn.is-primary:hover { background: linear-gradient(180deg, #ffffff 0%, #eef2f6 48%, #cfd7de 100%) !important; border-color: transparent !important; }
+/* ==========================================================================
+   8. FIX PASS 2026-12-24 — доводка визуала: сетки, переключатели, мобильный док
+   ========================================================================== */
+
+/* — Настройки: карточки-подсказки больше не расползаются в одну строку — */
+html.v9 .v9-quickcard {
+  white-space: normal !important;
+  overflow: hidden;
+}
+html.v9 .v9-quickcard b,
+html.v9 .v9-quickcard span {
+  white-space: normal !important;
+  overflow-wrap: break-word;
+  max-width: 100%;
+}
+html.v9 .v9-quickcard span { display: block; }
+
+/* — Карточки каталога/полок: мета-строка переносится, ничего не обрезается в «Филь…» — */
+html.v9 .pcard-meta {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center;
+  gap: 2px 8px !important;
+  white-space: normal !important;
+  overflow: visible !important;
+}
+html.v9 .pcard-meta-text,
+html.v9 .nx-card .nx-meta .pcard-meta-text {
+  flex: 1 0 100% !important;
+  min-width: 0;
+  font-family: var(--v9-mono) !important;
+  font-size: 11px !important;
+  font-weight: 500 !important;
+  line-height: 1.4 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+  overflow-wrap: normal !important;
+  word-break: normal !important;
+  color: inherit !important;
+  opacity: 0.55;
+}
+html.v9 .nx-card .pcard-meta { font-size: 11px !important; }
+html.v9 .pcard-src { margin-left: auto; }
+
+/* — «Следующая серия»: нормальная серебряная кнопка Play вместо тёмного квадрата — */
+html.v9 .home-view .nx-srail-card .srail-art .srail-playbutton {
+  width: 44px !important;
+  height: 44px !important;
+  border-radius: 50% !important;
+  background: linear-gradient(180deg, #ffffff 0%, #e9eef2 50%, #c3ccd5 100%) !important;
+  color: #0c0e11 !important;
+  box-shadow: 0 12px 26px -10px rgba(0, 0, 0, 0.8), 0 0 30px -8px rgba(205, 226, 242, 0.45) !important;
+}
+html.v9 .home-view .nx-srail-card .srail-art .srail-playbutton svg {
+  fill: none !important;
+  stroke: #0c0e11 !important;
+  color: #0c0e11 !important;
+}
+
+/* — «Следующая серия»: нижняя строка не режется в «осталось ~28 м…» — */
+html.v9 .home-view .nx-srail-card .srail-body .srail-foot {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center;
+  gap: 2px 10px !important;
+  white-space: normal !important;
+  overflow: visible !important;
+}
+html.v9 .home-view .nx-srail-card .srail-body .srail-remaining {
+  flex: none;
+  max-width: none !important;
+  white-space: nowrap !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+}
+
+/* — «Моё → Продолжить»: убираем дублирующую подпись под карточкой и чиним крестик — */
+html.v9 .nx-mine .continue-left,
+html.v9 .mine-view .continue-left { display: none !important; }
+html.v9 .nx-mine .continue-remove,
+html.v9 .mine-view .continue-remove {
+  color: #eef2f6 !important;
+  font-size: 18px !important;
+}
+html.v9 .nx-mine .continue-remove::before,
+html.v9 .mine-view .continue-remove::before {
+  inset: 6px !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+  border-radius: 50% !important;
+  background: rgba(10, 12, 16, 0.72) !important;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+html.v9 .nx-mine .continue-remove:hover::before,
+html.v9 .mine-view .continue-remove:hover::before {
+  background: rgba(238, 242, 246, 0.92) !important;
+  border-color: transparent !important;
+}
+html.v9 .nx-mine .continue-remove:hover,
+html.v9 .mine-view .continue-remove:hover { color: #0c0e11 !important; }
+
+/* — Плагины: убираем красный буквичный «У», чиним переключатель — */
+html.v9 .plugins-view .pl-lead { max-width: 72ch; }
+html.v9 .plugins-view .pl-lead::first-letter {
+  float: none !important;
+  display: inline !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  font-family: inherit !important;
+  font-size: inherit !important;
+  font-weight: inherit !important;
+  line-height: inherit !important;
+  color: inherit !important;
+  background: none !important;
+}
+html.v9 .plugins-view .pl-toggle,
+html.v9 .plugins-view .pl-toggle.is-on,
+html.v9 .plugins-view .pl-toggle[aria-checked="true"] {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 8px !important;
+  height: 44px !important;
+  min-height: 44px !important;
+  padding: 0 13px !important;
+  border-radius: 99px !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  background: rgba(255, 255, 255, 0.07) !important;
+  color: #eef2f6 !important;
+  box-shadow: none !important;
+}
+html.v9 .plugins-view .pl-toggle.is-on,
+html.v9 .plugins-view .pl-toggle[aria-checked="true"] {
+  background: linear-gradient(180deg, #ffffff 0%, #e2e8ee 52%, #c3ccd5 100%) !important;
+  color: #0c0e11 !important;
+  border-color: transparent !important;
+  font-weight: 700 !important;
+}
+html.v9 .plugins-view .pl-toggle:hover:not(:disabled) { border-color: rgba(255, 255, 255, 0.34) !important; color: #fff !important; }
+html.v9 .plugins-view .pl-toggle.is-on:hover:not(:disabled),
+html.v9 .plugins-view .pl-toggle[aria-checked="true"]:hover:not(:disabled) { border-color: transparent !important; color: #0c0e11 !important; }
+html.v9 .plugins-view .pl-toggle-track {
+  width: 36px !important;
+  height: 20px !important;
+  border-radius: 99px !important;
+  border: 1px solid rgba(255, 255, 255, 0.18) !important;
+  background: rgba(255, 255, 255, 0.16) !important;
+}
+html.v9 .plugins-view .pl-toggle.is-on .pl-toggle-track,
+html.v9 .plugins-view .pl-toggle[aria-checked="true"] .pl-toggle-track {
+  border-color: transparent !important;
+  background: rgba(12, 14, 17, 0.34) !important;
+}
+html.v9 .plugins-view .pl-toggle-thumb {
+  top: 2px !important;
+  left: 2px !important;
+  width: 14px !important;
+  height: 14px !important;
+  border-radius: 50% !important;
+  background: #c6cdd5 !important;
+}
+html.v9 .plugins-view .pl-toggle.is-on .pl-toggle-thumb,
+html.v9 .plugins-view .pl-toggle[aria-checked="true"] .pl-toggle-thumb {
+  transform: translateX(16px) !important;
+  background: #ffffff !important;
+}
+
+/* — Футер: марка TMDB видна на тёмном — */
+html.v9 .tmdb-credit-mark {
+  color: #eef2f6 !important;
+  border-color: rgba(255, 255, 255, 0.24) !important;
+  background: rgba(255, 255, 255, 0.05) !important;
+}
+
+/* — Шапка настроек и заголовки на мобильном не давят друг друга — */
+html.v9 .v9-settings { padding-left: 16px; padding-right: 16px; }
+
+/* ==========================================================================
+   9. МОБИЛЬНЫЙ РЕЖИМ (≤ 760px): нижний док вместо боковой колонки
+   ========================================================================== */
+@media (max-width: 760px) {
+  html.v9 { --v9-side: 0px; --v9-pad: 18px; }
+
+  html.v9 .v9-side {
+    position: fixed !important;
+    left: 0 !important;
+    right: 0 !important;
+    top: auto !important;
+    bottom: 0 !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 60px;
+    z-index: 70;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 2px;
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px)) !important;
+    border-right: 0 !important;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(12, 14, 18, 0.94) !important;
+    -webkit-backdrop-filter: blur(22px) saturate(1.3);
+    backdrop-filter: blur(22px) saturate(1.3);
+    box-shadow: 0 -18px 50px -30px rgba(0, 0, 0, 0.95);
+  }
+  html.v9 .v9-side__brand,
+  html.v9 .v9-side__cap,
+  html.v9 .v9-side__sp,
+  html.v9 .v9-side__foot,
+  html.v9 .v9-side__label { display: none !important; }
+  html.v9 .v9-side__group,
+  html.v9 .v9-side__group--sys {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 2px !important;
+    width: auto !important;
+    flex: 1 1 0;
+    justify-content: space-between;
+    padding: 0 !important;
+  }
+  html.v9 .v9-side__group--sys { flex: 0 0 auto; }
+  html.v9 .v9-side__item {
+    flex: 1 1 0;
+    width: auto !important;
+    min-width: 0;
+    height: 46px !important;
+    padding: 0 !important;
+    gap: 0 !important;
+    justify-content: center !important;
+    border-radius: 14px !important;
+  }
+  html.v9 .v9-side__icon svg { width: 19px; height: 19px; }
+
+  html.v9 .main-pane {
+    margin-left: 0 !important;
+    padding-bottom: 64px !important;
+    box-sizing: border-box;
+  }
+  html.v9 .main-pane::before { inset: 0 !important; }
+
+  /* Герой на телефоне: полноценная колонка, без обрезанных краёв и наезжающих кнопок */
+  html.v9 .home-view > .nx-hero,
+  html.v9 .home-view > .nx-hero.nx-hero--plain {
+    height: auto !important;
+    min-height: 0 !important;
+    border-radius: 0 0 24px 24px !important;
+  }
+  html.v9 .nx-hero__stage,
+  html.v9 .nx-hero__frame,
+  html.v9 .nx-hero__ghost { border-radius: 0 0 24px 24px !important; }
+  html.v9 .nx-hero__frame .scene-img,
+  html.v9 .nx-hero__ghost .scene-img { object-position: 55% 22% !important; }
+  html.v9 .nx-hero__scrim {
+    background:
+      linear-gradient(180deg, rgba(11, 12, 15, 0.78) 0%, rgba(11, 12, 15, 0.42) 34%, rgba(11, 12, 15, 0.9) 78%, #0b0c0f 100%) !important;
+  }
+  html.v9 .nx-hero__inner {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    justify-content: flex-start !important;
+    gap: 0 !important;
+    height: auto !important;
+    padding: 26px 16px 22px !important;
+  }
+  html.v9 .nx-hero__copy {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    flex: 1 1 auto !important;
+    padding: 0 !important;
+  }
+  html.v9 .nx-hero__kicker { margin-bottom: 12px !important; font-size: 10px !important; letter-spacing: 0.18em !important; }
+  html.v9 .home-view .nx-hero h1.nx-hero__title,
+  html.v9 .nx-hero h1.nx-hero__title {
+    margin: 0 0 12px 0 !important;
+    max-width: 100% !important;
+    font-size: clamp(32px, 10.2vw, 46px) !important;
+    line-height: 1 !important;
+    letter-spacing: -0.035em !important;
+    overflow-wrap: break-word;
+  }
+  html.v9 .nx-hero__original { font-size: 13px !important; margin-top: 6px !important; }
+  html.v9 .nx-hero__meta {
+    gap: 6px 9px !important;
+    margin-top: 12px !important;
+    font-size: 10.5px !important;
+    letter-spacing: 0.06em !important;
+  }
+  html.v9 .nx-hero__meta li + li::before { margin-right: 9px; }
+  html.v9 .nx-hero__synopsis {
+    margin-top: 12px !important;
+    font-size: 15px !important;
+    line-height: 1.5 !important;
+    -webkit-line-clamp: 3 !important;
+  }
+  html.v9 .nx-hero__actions { margin-top: 18px !important; gap: 8px !important; }
+  html.v9 .home-view .nx-hero__actions .nx-btn {
+    height: 46px !important;
+    padding: 0 18px !important;
+    font-size: 14px !important;
+    gap: 8px !important;
+  }
+  html.v9 .home-view .nx-hero__actions .nx-btn--quiet { padding-inline: 10px !important; }
+  html.v9 .nx-hero__progress { margin-top: 14px !important; flex-wrap: wrap; gap: 8px; }
+  html.v9 .nx-hero__picks { display: none !important; }
+
+  /* Моё → расписание: одна колонка, ничего не вылезает за карточку */
+  html.v9 .cal-groups { grid-template-columns: minmax(0, 1fr) !important; gap: 16px !important; }
+  html.v9 .cal-group { min-width: 0 !important; width: 100% !important; }
+  html.v9 .cal-card { min-width: 0 !important; max-width: 100% !important; }
+  html.v9 .cal-card .cal-body { min-width: 0 !important; }
+  html.v9 .cal-card .cal-name,
+  html.v9 .cal-card .cal-ep,
+  html.v9 .cal-card .cal-ep-name,
+  html.v9 .cal-card .cal-foot,
+  html.v9 .cal-card .cal-note-when {
+    white-space: normal !important;
+    overflow-wrap: anywhere;
+  }
+  html.v9 .cal-card .cal-ep { flex-wrap: wrap; row-gap: 2px; }
+
+  /* Настройки */
+  html.v9 .v9-settings { padding-left: 16px; padding-right: 16px; }
+  html.v9 .v9-settings__pane-head h2,
+  html.v9 .v9-settings__pane-head .v9-settings__pane-title { font-size: 30px !important; }
+  html.v9 .v9-quickcard { padding: 18px !important; }
+}

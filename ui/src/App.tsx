@@ -1,10 +1,11 @@
 ﻿/// <reference types="vite/client" />
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { flushSync } from "react-dom";
+import "./v9/kadr-v9-player-redesign.css";
+import "./v9/kadr-v9-player-v10.css";
 import { runSharedViewTransition, runViewTransition } from "./motion";
 import SubtitleMenu from "./components/SubtitleMenu";
 import TranscriptPanel from "./components/TranscriptPanel";
-import { SourcesPanel } from "./components/SourcesPanel";
 import {
   formatOffsetMs,
   parseVtt,
@@ -27,18 +28,16 @@ import {
   Baby,
   Play,
   Pause,
-  Info,
   ArrowLeft,
-  Check,
   RotateCcw,
   RotateCw,
   Subtitles,
   Volume2,
   VolumeX,
   Layers,
+  ListVideo,
   HardDrive,
   Globe,
-  Clock3,
   X,
   Settings,
   Smartphone,
@@ -61,11 +60,11 @@ import {
   Search,
   LibraryBig,
   LoaderCircle,
+  CornerDownLeft,
 } from "lucide-react";
-import { HeroBackdrop } from "./Artwork";
 import { displayableImageUrl, resolveArtwork } from "./artworkUrls";
 import { displayTitle, firstSentence } from "./data";
-import { useDiscovery, useRecommendations } from "./discovery";
+import { useDiscovery, useForYou, useRecommendations } from "./discovery";
 import type { RailCard, SortMode } from "./model";
 import { genreNamesOf, kindWord, ratingOf } from "./model";
 import { parseTitleHints } from "./titleHints";
@@ -77,6 +76,17 @@ import { DetailView, type DetailEpisode, type DetailFact } from "./views/DetailV
 import { Onboarding, isOnboarded, markOnboarded } from "./components/Onboarding";
 import { MatchDialog, type MatchTitle } from "./components/MatchDialog";
 import { RemotePairing } from "./components/RemotePairing";
+import { useTvCast } from "./cast/useTvCast";
+import { TvCastLayer } from "./cast/TvCastLayer";
+import {
+  buildLocalCastDiv,
+  buildLocalCastLoad,
+  buildOnlineCastLoad,
+  castLoadTooLarge,
+  castStatusLabel,
+  fetchOnlineCastEpisodes,
+  type CastEpisode,
+} from "./cast/cast";
 import { V9Settings } from "./components/V9Settings";
 import { useV9RemoteNav } from "./v9/v9-remote-nav";
 import { useV9Search, type V9SearchHit, type V9LocalHit } from "./v9/v9-search";
@@ -103,9 +113,12 @@ import { hashPin, kidsAllowed, newSalt, readKidsState, writeKidsState, type Kids
 import { QuickLook } from "./components/QuickLook";
 import { PluginsView } from "./components/PluginsView";
 import type { OnlinePlayback } from "./components/SourcesPanel";
-import { isAdaptiveProtocol, mountOnlinePlayback, type OnlinePlaybackHandle } from "./OnlinePlayback";
+import { resolveOnlineStreams } from "./online-autoplay";
+import { isAdaptiveProtocol, mountOnlinePlayback, useOnlineDiagnostics, type OnlinePlaybackHandle } from "./OnlinePlayback";
 import { ShortcutsHelp } from "./components/ShortcutsHelp";
 import { PlayerParams } from "./components/PlayerParams";
+import { PlayerSources } from "./components/PlayerSources";
+import { PlayerEpisodes } from "./components/PlayerEpisodes";
 import {
   EMPTY_TIMELINE,
   chapterAt,
@@ -201,6 +214,8 @@ type ApiEpisode = {
 };
 type Bootstrap = {
   demo: boolean;
+  /** "android" when the host runs inside the KADR phone app (auto video search). */
+  host_platform?: string | null;
   catalog: ApiTitle[];
   recent_searches?: string[];
   continue: { progress: ApiProgress; title: ApiTitle }[];
@@ -219,6 +234,17 @@ type Bootstrap = {
   personal_ratings?: PersonalRating[];
   api_ms: number;
 };
+
+/** JS bridge injected by MainActivity into the Android WebView before the UI loads. */
+function androidAppBridge(): { rescan?: () => void } | null {
+  const bridge = (window as unknown as { KadrAndroid?: { rescan?: () => void } }).KadrAndroid;
+  return bridge && typeof bridge === "object" ? bridge : null;
+}
+
+/** True inside the KADR Android app: host marker or, as a fallback, the native bridge. */
+function isAndroidAppHost(data?: Bootstrap | null): boolean {
+  return data?.host_platform === "android" || Boolean(androidAppBridge());
+}
 
 /** KADR · «Мои» tabs: continue / favorites / history + F1 «Смотреть позже». */
 type MyTab = "continue" | "favorites" | "history" | "watchlist";
@@ -432,28 +458,6 @@ function localizeError(error: unknown, ru: boolean, context: ErrorContext): stri
     return msg(`Search failed: ${raw}`, "Не удалось выполнить поиск. Попробуйте ещё раз.");
   }
   return msg(`Request failed: ${raw}`, "Не удалось выполнить запрос. Попробуйте ещё раз.");
-}
-
-function localizeSourceHint(raw: string, ru: boolean): string {
-  const value = raw.trim();
-  if (!value) return "";
-  const lower = value.toLowerCase();
-  if (lower.startsWith("demo entries are fictional")) {
-    return ru
-      ? "Демо-записи вымышлены и не содержат видеофайлов."
-      : "Demo entries are fictional and contain no video files.";
-  }
-  if (lower.startsWith("no local candidates are linked")) {
-    return ru
-      ? "К этому тайтлу пока не привязаны локальные файлы. Просканируйте папку в настройках, чтобы добавить их."
-      : "No local files are linked to this title yet. Scan a folder in Settings to add them.";
-  }
-  if (lower.startsWith("browser playback is stubbed")) {
-    return ru
-      ? "Воспроизведение в браузере пока не реализовано: источники доступны только для выбора."
-      : value;
-  }
-  return value;
 }
 
 const filmOf = (title: ApiTitle, progress?: ApiProgress): FilmItem => {
@@ -690,12 +694,13 @@ export default function App() {
     [shelfRemovingId, setShelfRemovingId] = useState<string | null>(null),
     [shelfError, setShelfError] = useState(""),
     [demo, setDemo] = useState(false),
+    [androidHost, setAndroidHost] = useState(false),
     [libraryFiles, setLibraryFiles] = useState(0),
     [loading, setLoading] = useState(true),
     [bootError, setBootError] = useState(""),
     [sourceRows, setSourceRows] = useState<SourceRow[]>([]),
-    [sourceHint, setSourceHint] = useState(""),
-    [sourcesLoading, setSourcesLoading] = useState(false),
+    [, setSourceHint] = useState(""),
+    [, setSourcesLoading] = useState(false),
     [subtitleTracks, setSubtitleTracks] = useState<SubtitleTrack[]>([]),
     [videoTime, setVideoTime] = useState(0),
     [videoDuration, setVideoDuration] = useState(0),
@@ -717,6 +722,9 @@ export default function App() {
     [dataTone, setDataTone] = useState<"ok" | "error">("ok"),
     [confirmReset, setConfirmReset] = useState<null | "progress" | "all">(null),
     [searchIds, setSearchIds] = useState<number[]>([]),
+    // Запрос, для которого получены searchIds: чужие (от прошлого запроса) результаты
+    // не показываем даже один кадр, пока новый запрос ещё в пути.
+    [searchIdsFor, setSearchIdsFor] = useState(""),
     // P7: «loading» для скелетона = debounce 250 мс истёк И запрос в полёте. Состояние поднимается
     // только в момент реального старта fetch (см. эффект поиска ниже), поэтому быстрый локальный ответ
     // вообще не показывает скелетон: 150 мс ожидания отсчитываются от старта запроса, а не от ввода.
@@ -724,7 +732,8 @@ export default function App() {
     // P7: всё ожидание с ввода = debounce + сеть; используется только для гейта скелетона/пустого
     // состояния, чтобы при быстром локальном ответе не мигала надпись «Ничего не найдено».
     [searchPending, setSearchPending] = useState(false),
-    [searchActive, setSearchActive] = useState(0),
+    [searchCommitted, setSearchCommitted] = useState(false),
+    [searchRetry, setSearchRetry] = useState(0),
     [skipShown, setSkipShown] = useState(false),
     [onboardOpen, setOnboardOpen] = useState(false),
     [matchOpen, setMatchOpen] = useState(false),
@@ -755,6 +764,8 @@ export default function App() {
     [kidsSettingsUnlocked, setKidsSettingsUnlocked] = useState(false),
     // P3-фикс: раздел «Плагины» (онлайн-источники) в kids-режиме тоже за PIN родителя; доступ — на один заход.
     [kidsPluginsUnlocked, setKidsPluginsUnlocked] = useState(false);
+  // Живой снимок hls.js-сессии: качество и озвучки для шита «Параметры».
+  const onlineDiag = useOnlineDiagnostics();
 
   // F1 (task-60): зеркало personal в ref для обработчиков (быстрые клики видят актуальный список).
   const personalRef = useRef<PersonalState>({ watchlist: [], ratings: [] });
@@ -1106,13 +1117,17 @@ export default function App() {
     setV9Settings(true);
     setMenuOpen(false);
     requestAnimationFrame(() => {
-      const el = document.getElementById(tab === "remote" ? "v9nav-remote" : "v9nav-general");
+      const el = document.getElementById(tab === "remote" ? "v9cat-remote" : "v9cat-general");
       el?.focus?.({ preventScroll: true });
     });
   };
   const closeV9Settings = () => {
     setV9Settings(false);
-    requestAnimationFrame(() => document.getElementById("v9nav-settings")?.focus?.({ preventScroll: true }));
+    requestAnimationFrame(() => {
+      const side = document.getElementById("v9nav-settings");
+      const target = side && side.getClientRects().length ? side : document.getElementById("topSettings");
+      target?.focus?.({ preventScroll: true });
+    });
   };
   const helpOriginRef = useRef<HTMLElement | null>(null);
   const openHelp = () => {
@@ -1184,6 +1199,8 @@ export default function App() {
   const sliderKeyActedRef = useRef(false);
   const osdTick = () => {
     window.clearTimeout(osdTimer.current);
+    // Пока видео не готово, OSD не прячем: иначе кнопка «Назад» перестаёт принимать клики.
+    if (!videoReady) return;
     osdTimer.current = window.setTimeout(() => {
       osdTimer.current = 0;
       osdAwake.current = false;
@@ -1240,6 +1257,9 @@ export default function App() {
     searchRequest = useRef(0),
     startRequest = useRef(0),
     settingsRequest = useRef(0),
+    playRequestRef = useRef(0),
+    navIdxRef = useRef(0),
+    replaceHashRef = useRef(false),
     filmsRef = useRef<FilmItem[]>([]),
     positionsRef = useRef<Map<string, ApiProgress>>(new Map()),
     favoriteIdsRef = useRef<Set<string>>(new Set()),
@@ -1287,6 +1307,7 @@ export default function App() {
   const playingStreamRef = useRef<{ id: string; url: string; hls?: boolean } | null>(null);
   /** task-53: полный resolve-объект адаптивного потока (failover-кандидаты, startLevel, sid) для hls.js-сессии. */
   const onlineSpecRef = useRef<OnlinePlayback | null>(null);
+  const [onlineSpecState, setOnlineSpecState] = useState<OnlinePlayback | null>(null);
   const onlineHandleRef = useRef<OnlinePlaybackHandle | null>(null);
   const onlineRuRef = useRef(ru);
   onlineRuRef.current = ru;
@@ -1329,6 +1350,18 @@ export default function App() {
   const setParamsOpen = (open: boolean) => {
     paramsOpenRef.current = open;
     setParamsOpenState(open);
+  };
+  const sourcesOpenRef = useRef(false);
+  const [sourcesOpen, setSourcesOpenState] = useState(false);
+  const setSourcesOpen = (open: boolean) => {
+    sourcesOpenRef.current = open;
+    setSourcesOpenState(open);
+  };
+  const episodesOpenRef = useRef(false);
+  const [episodesOpen, setEpisodesOpenState] = useState(false);
+  const setEpisodesOpen = (open: boolean) => {
+    episodesOpenRef.current = open;
+    setEpisodesOpenState(open);
   };
   const [speedHud, setSpeedHud] = useState<{ id: number; text: string; sub: string } | null>(null);
   const speedHudTimer = useRef(0);
@@ -1391,6 +1424,86 @@ export default function App() {
   useEffect(() => {
     if (!settingsOpen) setKidsSettingsUnlocked(false);
   }, [settingsOpen]);
+  // v9 overlays: closed search returns focus to its sidebar opener; settings starts on its category.
+  const v9SearchWasOpen = useRef(false);
+  useEffect(() => {
+    if (v9SearchOpen) {
+      v9SearchWasOpen.current = true;
+      return;
+    }
+    if (!v9SearchWasOpen.current) return;
+    v9SearchWasOpen.current = false;
+    const raf = requestAnimationFrame(() => {
+      const active = document.activeElement;
+      if (!active || active === document.body) document.getElementById("v9nav--1")?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [v9SearchOpen]);
+  // v9 search overlay owns the keyboard while open: ↑/↓ cycle the field and the hits,
+  // Enter opens the focused hit, Esc closes from anywhere, Tab stays inside the dialog.
+  useEffect(() => {
+    if (!v9SearchOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      const dialog = document.querySelector<HTMLElement>(".v9-search");
+      if (!dialog) return;
+      const k = event.key;
+      const active = document.activeElement as HTMLElement | null;
+      if (k === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        setV9SearchOpen(false);
+        setV9Query("");
+        return;
+      }
+      if (k === "Tab") {
+        const items = Array.from(dialog.querySelectorAll<HTMLElement>(`button:not([disabled]), input:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])`)).filter(
+          (n) => n.getClientRects().length > 0,
+        );
+        if (!items.length) return;
+        event.preventDefault();
+        event.stopPropagation();
+        const at = active ? items.indexOf(active) : -1;
+        const next = at + (event.shiftKey ? -1 : 1);
+        items[(next + items.length) % items.length]?.focus();
+        return;
+      }
+      if (k === "ArrowDown" || k === "ArrowUp") {
+        event.preventDefault();
+        event.stopPropagation();
+        const field = document.getElementById("v9SearchInput") as HTMLInputElement | null;
+        const hits = Array.from(dialog.querySelectorAll<HTMLElement>(".v9-search__hit"));
+        if (!hits.length) return;
+        const ring: HTMLElement[] = field ? [field, ...hits] : hits;
+        const at = active ? ring.indexOf(active) : -1;
+        if (at < 0) {
+          ring[0]?.focus();
+          return;
+        }
+        const next = ring[(at + (k === "ArrowDown" ? 1 : -1) + ring.length) % ring.length];
+        next?.focus({ preventScroll: true });
+        next?.scrollIntoView({ block: "nearest" });
+        return;
+      }
+      if (k === "Enter" && active && active.classList.contains("v9-search__hit")) {
+        event.preventDefault();
+        event.stopPropagation();
+        active.click();
+      }
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [v9SearchOpen]);
+  useEffect(() => {
+    if (!v9Settings) return;
+    const targetId = v9RemoteTab === "remote" ? "v9cat-remote" : "v9cat-general";
+    const raf = requestAnimationFrame(() => {
+      const active = document.activeElement;
+      if (!active || active === document.body || !active.closest(".v9-settings")) {
+        document.getElementById(targetId)?.focus({ preventScroll: true });
+      }
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [v9Settings, v9RemoteTab]);
   // P3-фикс: «Плагины» (подключение онлайн-источников) в kids-режиме напрямую не открываются — как настройки,
   // они доступны только после родительского PIN; после ввода возвращаем на «Плагины».
   const kidsPluginsBlocked = (stack[stack.length - 1] || "main") === "main" && page === 5;
@@ -1446,14 +1559,14 @@ export default function App() {
       : null;
   const discovery = useDiscovery();
   const recs = useRecommendations(recTitleId, dataVersion);
+  const forYou = useForYou(`${dataVersion}:${page}`);
   /* KADR · детский режим (task-45): всё, что нельзя показывать/играть в Kids-режиме, блокируется здесь:
      заблокированная деталка (включая прямой deep-link) → заглушка, плеер → не монтируется. */
   // Заглушка показывается только когда открыта карточка/источники/плеер заблокированного тайтла,
   // а не на главной/списках (там films[active] может быть любым индексом — hero уже фильтруется отдельно).
-  const kidsBlockedTitle = kidsActive && Boolean(f) && !kidsFilmAllowed(f) && (detail || stack.includes("source") || stack.includes("player"));
+  const kidsBlockedTitle = kidsActive && Boolean(f) && !kidsFilmAllowed(f) && (detail || stack.includes("player"));
   const kidsBlockedRoute = kidsActive && (
     kidsBlockedTitle ||
-    stack.includes("source") ||
     stack.includes("player") ||
     Boolean(quickLook)
   );
@@ -1517,10 +1630,6 @@ export default function App() {
   const hooksTargetNow = playbackTarget();
   const hooksSourceKey = playingStreamRef.current?.id ? `online:${playingStreamRef.current.id}` : sourceRows[source]?.id || hooksTargetNow?.itemId || "";
   const hooksTitleKey = hooksTargetNow?.titleId || "";
-  const sourceHintText =
-    sourceHint && !(demo && sourceHint.toLowerCase().startsWith("demo entries are fictional"))
-      ? localizeSourceHint(sourceHint, ru)
-      : "";
   const lang: "ru" | "en" = ru ? "ru" : "en";
   const genresOf = (index: number): string[] => {
     const list = films[index]?.[23] ?? [];
@@ -1591,6 +1700,7 @@ export default function App() {
     ["watchlist", t("Watch later", "Смотреть позже")],
     ["history", t("History", "История")],
   ];
+  const serverSearchMatches = page === 4 && searchIdsFor === query.trim();
   const results =
     page === 3
       ? myTab === "continue"
@@ -1601,15 +1711,18 @@ export default function App() {
             ? []
             : historyIds
       : page === 4
-        ? (kidsActive ? searchIds.filter((i) => ids.includes(i)) : searchIds)
+        ? serverSearchMatches
+          ? (kidsActive ? searchIds.filter((i) => ids.includes(i)) : searchIds)
+          : []
         : ids.filter((i) =>
             page === 1 ? films[i][16] === "movie" : films[i][16] === "series",
           );
   /** Избранное, видимое в текущем режиме: в детском — только разрешённые тайтлы. */
   const favoriteIndexes = kidsActive ? list.filter((i) => ids.includes(i)) : list;
 
+  const [lanRemote, setLanRemote] = useRemoteEnabled();
   /** v9: навигация с телефонного пульта (nav_up/down/left/right/ok/back/home). */
-  useV9RemoteNav();
+  useV9RemoteNav(lanRemote);
   /** v9: глобальный поиск из левой панели — локальный каталог + TMDB. */
   const v9LocalHits = (() => {
     const out: V9LocalHit[] = [];
@@ -1632,7 +1745,11 @@ export default function App() {
     }
     return out;
   })();
-  const v9Search = useV9Search(v9SearchOpen ? v9Query : "", v9LocalHits);
+  const v9Search = useV9Search(
+    v9SearchOpen ? v9Query : page === 4 ? query : "",
+    v9LocalHits,
+    ru ? "ru" : "en",
+  );
   const v9OpenHit = (hit: V9SearchHit) => {
     if (hit.source === "local") {
       setV9SearchOpen(false);
@@ -1651,7 +1768,7 @@ export default function App() {
       synopsis: hit.overview ? { ru: hit.overview, en: hit.overview } : null,
     };
     setV9SearchOpen(false);
-    setQuickLook(remote);
+    openRemoteTitle(remote);
   };
   function focus(k: string) {
     // The target may mount a few frames later (sheet just opened, hash applied):
@@ -1673,6 +1790,30 @@ export default function App() {
       target?.focus();
     });
   }
+  // Pointer/keyboard modality sync: when a stale keyboard focus ring is still sitting on
+  // one card (or hero button) and the mouse hovers a different card, move focus to the
+  // hovered card. Otherwise two films look "selected" at once — one with the ring, one
+  // lifted by hover. Never touches inputs, the search overlay or detail controls.
+  useEffect(() => {
+    const onPointerOver = (event: PointerEvent) => {
+      if (event.pointerType && event.pointerType !== "mouse") return;
+      const target = event.target as Element | null;
+      const card = target?.closest?.(".nx-card");
+      if (!(card instanceof HTMLElement)) return;
+      const active = document.activeElement;
+      if (!(active instanceof HTMLElement) || active === card) return;
+      if (!active.matches(":focus-visible")) return;
+      if (active.closest("input, textarea, select, [contenteditable], .v9-search, .detail-layer, .sheet, dialog")) return;
+      if (!active.closest(".main-pane")) return;
+      // A scripted focus move inherits :focus-visible while the last input was a keyboard,
+      // so a mouse hover would keep the keyboard ring. Blur first and ask for a pointer focus.
+      active.blur();
+      card.focus({ preventScroll: true, focusVisible: false } as FocusOptions);
+    };
+    document.addEventListener("pointerover", onPointerOver, true);
+    return () => document.removeEventListener("pointerover", onPointerOver, true);
+  }, []);
+
   /* ---- Navigation panel ------------------------------------------------
      Two states share one surface:
        • preview (pointer only) — page keeps focus, stays interactive, is not
@@ -1756,7 +1897,7 @@ export default function App() {
   /** Open as a preview because the pointer touched the edge zone. */
   function openMenuByHover() {
     if (hoverSuppress.current || menuOpenRef.current) return;
-    if (playing || view !== "main" || detail || sourceSheet || settingsSheet || quickLook) return;
+    if (playing || view !== "main" || detail || settingsSheet || quickLook) return;
     const active = document.activeElement as HTMLElement | null;
     if (!menuOpenRef.current) menuOrigin.current = active && active !== document.body ? active : null;
     setPinned(false);
@@ -1831,6 +1972,7 @@ export default function App() {
         setBrowseGenre(null);
         setBrowseSort("rating");
       }
+      if (p !== 4) setSearchCommitted(false);
       savedScroll.current = 0;
       setTopScrolled(false);
       setPage(p);
@@ -1901,9 +2043,9 @@ export default function App() {
   }
   function open(v: string, i = id) {
     // Детский режим (task-45): источники/плеер заблокированного тайтла не открываем — показываем заглушку.
-    if (kidsRef.current && (v === "source" || v === "player") && !kidsFilmAllowed(filmsRef.current[i])) {
+    if (kidsRef.current && v === "player" && !kidsFilmAllowed(filmsRef.current[i])) {
       choose(i);
-      route([...stack.filter((s) => s !== "source" && s !== "player"), "detail"]);
+      route([...stack.filter((s) => s !== "player"), "detail"]);
       return;
     }
     rememberFocus();
@@ -1916,10 +2058,17 @@ export default function App() {
       // Повторный онлайн-поток не должен переиспользовать прошлый URL или начать локальный файл.
       if (pluginsStream) playingStreamRef.current = null;
       onlineSpecRef.current = null;
+      setOnlineSpecState(null);
       setPluginsStream(null);
     }
-    if (v === "detail" || v === "source" || v === "player") choose(i);
-    returnTo.current.push(document.activeElement as HTMLElement);
+    setSourcesOpen(false);
+    setEpisodesOpen(false);
+    if (v === "detail" || v === "player") choose(i);
+    // A hit clicked inside the v9 search overlay unmounts with it: Back belongs on the sidebar search button.
+    const openerEl = document.activeElement as HTMLElement | null;
+    returnTo.current.push(
+      openerEl && openerEl.closest(".v9-search") ? (document.getElementById("v9nav--1") || openerEl) : (openerEl as HTMLElement),
+    );
     // P3-фикс: при входе в настройки в kids-режиме доступ закрыт до верного PIN (если уже разблокировали в этой сессии — оставляем).
     if (v === "settingsSheet" && kidsRef.current) setKidsSettingsUnlocked(false);
     // task-75: shared element только для входа «полка → деталка» (не для вложенных переходов и не при уже открытой деталке).
@@ -1935,7 +2084,6 @@ export default function App() {
         document.querySelector(".detail-layer")?.scrollTo(0, 0);
       });
     }
-    if (v === "source" && films[i]) void loadSources(films[i][12]);
     // The opened layer renders on the next commit: move focus once it exists.
     requestAnimationFrame(() => {
       requestAnimationFrame(() => {
@@ -1949,12 +2097,7 @@ export default function App() {
           return;
         }
         let target: HTMLElement | null = null;
-        if (v === "source") {
-          target =
-            document.getElementById("src" + source) ||
-            document.querySelector<HTMLElement>(".sheet .sheet-option:not([disabled])") ||
-            document.getElementById("sourceclose");
-        } else if (v === "settingsSheet") {
+        if (v === "settingsSheet") {
           // P3-фикс: в kids-режиме настройки за PIN-гейтом — фокус на кнопке гейта, а не на скрытой строке «Язык».
           target =
             document.getElementById("kidsSettingsUnlock") ||
@@ -1977,6 +2120,151 @@ export default function App() {
     }
     commit();
   }
+  /** Прямой запуск по «Смотреть»/«Продолжить»: плеер открывается сразу в состоянии загрузки; локальный файл —
+   *  если он есть у тайтла, иначе автоматически подбирается и запускается онлайн-источник. Панель/лист выбора
+   *  источников при обычном запуске не открываются — только по явному «Источники» / вкладке. */
+  async function playTitle(index: number, opts: { episode?: { season: number; episode: number } } = {}) {
+    const film = filmsRef.current[index];
+    const titleId = film?.[12];
+    if (!film || !titleId) return;
+    if (kidsRef.current && !kidsFilmAllowed(film)) {
+      open("detail", index);
+      return;
+    }
+    show(index);
+    const request = ++playRequestRef.current;
+    try { videoRef.current?.pause(); } catch {}
+    startRequest.current += 1;
+    playingStreamRef.current = null;
+    onlineSpecRef.current = null;
+    setOnlineSpecState(null);
+    setPluginsStream(null);
+    setVideoTime(0);
+    setVideoDuration(0);
+    setVideoReady(false);
+    setPlaybackError("");
+    subtitleRequest.current += 1;
+    setSubtitleTracks([]);
+    caption(0);
+    setNextCountdown(null);
+    nextIndexRef.current = -1;
+    setSourcesOpen(false);
+    setEpisodesOpen(false);
+    pause(false);
+    osd(true);
+    wake((p) => p + 1);
+    open("player", index);
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        if (request === playRequestRef.current) document.getElementById("playerBack")?.focus({ preventScroll: true });
+      });
+    });
+    try {
+      const data = await api<{ items: SourceRow[]; hint: string }>(
+        `/api/titles/${encodeURIComponent(titleId)}/sources`,
+      );
+      if (request !== playRequestRef.current) return;
+      const rows = Array.isArray(data.items) ? data.items : [];
+      setSourceRows(rows);
+      setSourceHint(data.hint ?? "");
+      if (!demoRef.current) {
+        const playable = rows.map((row, i) => ({ row, i })).filter((x) => x.row && x.row.playable);
+        if (playable.length > 0) {
+          const want = opts.episode;
+          let chosen = want
+            ? playable.find((x) => x.row.season === want.season && x.row.episode === want.episode)
+            : playable.find((x) => x.row.season === film[18] && x.row.episode === film[19]);
+          if (!chosen) chosen = playable[0];
+          activeRowOverrideRef.current = null;
+          setSrc(chosen.i);
+          void startNext(chosen.i, rows);
+          return;
+        }
+      }
+    } catch {
+      if (request !== playRequestRef.current) return;
+    }
+    startOnlineForFilm(film, request, titleId, opts.episode);
+  }
+  /** Автоподбор онлайн-источника для request-токена playTitle: плеер уже открыт в состоянии загрузки. */
+  function startOnlineForFilm(
+    film: FilmItem | undefined,
+    request: number,
+    titleId: string,
+    episode?: { season: number; episode: number },
+  ) {
+    const title = film ? (ru ? film[1] : film[0]) || film[0] || film[1] || "" : "";
+    const originalTitle = film ? (ru ? film[0] : film[1]) || "" : "";
+    const targetEpisode =
+      episode ??
+      (film?.[16] === "series" && film[18] != null && film[19] != null
+        ? { season: film[18], episode: film[19] }
+        : undefined);
+    void (async () => {
+      try {
+        for await (const result of resolveOnlineStreams({
+          title,
+          originalTitle,
+          year: film && film[2] && film[2] !== "—" ? film[2] : undefined,
+          titleId,
+          ru,
+          t,
+          episode: targetEpisode,
+          series: film?.[16] === "series",
+          kind: film?.[16] === "series" ? "series" : film?.[16] === "movie" ? "movie" : undefined,
+        })) {
+          if (request !== playRequestRef.current) return;
+          if (!stackRef.current.includes("player")) return;
+          if (result.kind === "error") {
+            setPlaybackError(result.message);
+            return;
+          }
+          // ТВ-режим: телефон — только пульт, поток уходит на телевизор и локально не запускается.
+          const tvMode = tvCastRef.current.armed && tvCastRef.current.linked;
+          // Запускаем поток и ждём реального старта: если источник не грузится, пробуем следующий.
+          const beforeSrc = videoRef.current?.currentSrc || "";
+          watchOnline(result.stream);
+          if (tvMode) return;
+          const started = await waitForOnlineStart(request, beforeSrc);
+          if (request !== playRequestRef.current) return;
+          if (started) return;
+          try {
+            videoRef.current?.pause();
+          } catch {}
+        }
+      } catch (error) {
+        if (request !== playRequestRef.current) return;
+        if (!stackRef.current.includes("player")) return;
+        setPlaybackError(localizeError(error, ru, "playback"));
+      }
+    })();
+  }
+  /** Ждём, пока у <video> появится новый src и пойдёт время; иначе через timeoutMs пробуем другой источник. */
+  function waitForOnlineStart(request: number, beforeSrc: string, timeoutMs = 5500): Promise<boolean> {
+    return new Promise((resolve) => {
+      const started = performance.now();
+      let done = false;
+      const finish = (ok: boolean) => {
+        if (done) return;
+        done = true;
+        window.clearInterval(timer);
+        resolve(ok);
+      };
+      const timer = window.setInterval(() => {
+        if (request !== playRequestRef.current || !stackRef.current.includes("player")) {
+          finish(false);
+          return;
+        }
+        const v = videoRef.current;
+        const srcChanged = !!v && !!v.currentSrc && v.currentSrc !== beforeSrc;
+        if (v && srcChanged && v.readyState >= 2 && v.currentTime > 0.15) {
+          finish(true);
+          return;
+        }
+        if (performance.now() - started > timeoutMs) finish(false);
+      }, 250);
+    });
+  }
   async function loadSources(titleId: string) {
     const request = ++sourceRequest.current;
     setSourcesLoading(true);
@@ -1993,10 +2281,11 @@ export default function App() {
       setSourceHint(data.hint);
       // Cold deep-link into the player: start the first playable row as soon as sources arrive.
       const pending = pendingPlayRef.current;
+      const wantPendingEpisode = pending && "episode" in pending ? pending.episode : undefined;
       if (pending && pending.titleId === titleId && data.items.some((item) => item.playable) && !demo) {
         pendingPlayRef.current = null;
         // Smart rail «Следующая серия»: start the concrete SxxEyy the card promised.
-        const want = "episode" in pending ? pending.episode : undefined;
+        const want = wantPendingEpisode;
         let chosen = want ? data.items.findIndex((item) => item.season === want.season && item.episode === want.episode && item.playable) : -1;
         if (chosen < 0 && want) chosen = data.items.findIndex((item) => item.playable);
         if (chosen < 0) {
@@ -2011,25 +2300,25 @@ export default function App() {
         }
         if (chosen >= 0) void startNext(chosen, data.items);
       } else if (pending && pending.titleId === titleId) {
-        // Deep-link into the player, but the title has no playable source (e.g. a catalog-only entry):
-        // don't leave the user on an endless «Открываем видео…» — tell them and open the source list instead.
+        // Deep-link в плеер без локального файла: подбираем и запускаем онлайн-источник сами,
+        // не открывая панель выбора источников.
         pendingPlayRef.current = null;
-        const hint = !demo && data.items.length === 0
-          ? t("No source selected: this title has no video file on this computer yet. Add a folder with the movie in Settings.", "Источник не выбран: у этого тайтла ещё нет видеофайла на этом компьютере. Добавьте папку с фильмом в настройках.")
-          : data.hint || (demo
-            ? t("The demo catalog has no video files.", "В демо-каталоге нет видеофайлов.")
-            : t("This source has no readable video file.", "У этого источника нет доступного видеофайла."));
-        setSourceHint(hint);
-        // Swap the empty player for the source sheet over the detail page so the user can pick or add a file.
-        route((old) => (old.includes("source") ? old : [...old.filter((layer) => layer !== "player" && layer !== "source"), "source"]));
-        requestAnimationFrame(() => {
-          requestAnimationFrame(() => document.getElementById("sourceclose")?.focus({ preventScroll: true }));
-        });
+        const film = filmsRef.current.find((m) => m[12] === titleId);
+        const token = ++playRequestRef.current;
+        startOnlineForFilm(film, token, titleId, wantPendingEpisode);
       }
     } catch (error) {
       if (request !== sourceRequest.current) return;
       setSourceRows([]);
       setSourceHint(localizeError(error, ru, "sources"));
+      const pendingFail = pendingPlayRef.current;
+      if (pendingFail && pendingFail.titleId === titleId) {
+        const wantFail = "episode" in pendingFail ? pendingFail.episode : undefined;
+        pendingPlayRef.current = null;
+        const film = filmsRef.current.find((m) => m[12] === titleId);
+        const token = ++playRequestRef.current;
+        startOnlineForFilm(film, token, titleId, wantFail);
+      }
     } finally {
       if (request === sourceRequest.current) setSourcesLoading(false);
     }
@@ -2158,6 +2447,8 @@ export default function App() {
   }
   /** Toggle the statistics overlay (never moves focus; refresh is driven by an effect below). */
   function toggleStats() {
+    // v10: статистика — отдельная поверхность; шит «Параметры» уступает ей кадр.
+    if (!statsOpen) setParamsOpen(false);
     setStatsOpen((v) => !v);
   }
   /** Snapshot of everything the «Статистика» panel shows; null when the <video> is not mounted. */
@@ -2376,11 +2667,13 @@ export default function App() {
     }
   }
   function toggleBookmarks() {
+    // v10: список закладок — отдельная поверхность; шит «Параметры» уступает ему кадр.
+    if (!bmOpen) setParamsOpen(false);
     setBmOpen((v) => !v);
   }
   function closeBookmarks(restoreFocus = true) {
     setBmOpen(false);
-    if (restoreFocus) window.requestAnimationFrame(() => bmToggleRef.current?.focus({ preventScroll: true }));
+    if (restoreFocus) window.requestAnimationFrame(() => (bmToggleRef.current ?? gearRef.current)?.focus({ preventScroll: true }));
   }
   /** Change the subtitle offset in ms (clamped ±5000). Persists locally and to progress.subtitle_offset_ms. */
   function applySubtitleOffset(ms: number) {
@@ -3282,11 +3575,27 @@ export default function App() {
       else favoriteIdsRef.current.delete(m[12]);
     }
   }
+  /** The shelf can refresh while a detail layer is open, detaching the card that opened it.
+   *  Fall back to the same film's new node (stable card key) instead of focusing a random control. */
+  function reviveOpener(node: HTMLElement | null | undefined): HTMLElement | null {
+    if (!node) return null;
+    if (node.isConnected) return node;
+    const key = node.dataset?.cardKey;
+    if (!key) return null;
+    try {
+      return mainRef.current?.querySelector<HTMLElement>(`[data-card-key="${CSS.escape(key)}"]`) ?? null;
+    } catch {
+      return null;
+    }
+  }
   function back() {
     if (view === "player" && playingStreamRef.current) {
       // Онлайн-поток: останавливаем <video>, но позицию и titleId локального файла не трогаем.
       try { videoRef.current?.pause(); } catch {}
       onlineSpecRef.current = null;
+      setOnlineSpecState(null);
+      setSourcesOpen(false);
+      setEpisodesOpen(false);
       setPluginsStream((old) => (old ? { ...old, url: "" } : old));
     }
     if (quickLook) {
@@ -3305,28 +3614,63 @@ export default function App() {
     rememberFocus();
     const nextStack = stack.slice(0, -1);
     const targetView = nextStack[nextStack.length - 1] || "main";
-    if (from === "player" || from === "source") {
+    if (from === "player") {
       // Closing the player (Esc / «Назад» / hardware Back): save the live position FIRST,
       // while the video still points at the current item and currentTime > 0.
-      if (from === "player") {
-        persistCurrent({ keepalive: true });
-        nextIndexRef.current = -1;
-        setNextCountdown(null);
-      }
+      persistCurrent({ keepalive: true });
+      nextIndexRef.current = -1;
+      setNextCountdown(null);
+      playRequestRef.current += 1;
+      pendingPlayRef.current = null;
       try {
         videoRef.current?.pause();
       } catch {}
     }
-    const sheetClosed = from === "source" || from === "settingsSheet";
+    const sheetClosed = from === "settingsSheet";
     // task-75: обратный shared-переход «деталка → полка» — только для in-app «Назад», когда под деталкой
     // оказывается main-pane с той самой карточкой-открывателем (returnTo.pop()). Иначе (вложенная
     // деталка, источник и т.п.) стек снимается как раньше, без имён и без VT.
     const sharedBackArt = from === "detail" && targetView === "main" ? sharedDetailArt() : null;
     if (from === "player") {
+      // In-app «Назад» из плеера — это шаг назад по истории браузера: возвращаемся на предыдущую
+      // запись (главная/деталка/источники), не оставляя в истории дубль, из-за которого системный
+      // «Назад» снова открывал плеер. Открыватель снимается в onPop; на холодном deep-link (idx=0)
+      // — обычный route, но с replaceState, чтобы запись плеера не осталась в истории.
+      const histState = window.history.state as { kadr?: string; idx?: number } | null;
+      if (navIdxRef.current > 0 && histState && histState.kadr && typeof histState.idx === "number") {
+        try {
+          window.history.back();
+          return;
+        } catch {
+          /* fall back to route(nextStack) */
+        }
+      }
+      const playerOpener = reviveOpener(returnTo.current.pop());
+      replaceHashRef.current = true;
       route(nextStack);
+      // Player hides/replaces the page; once it unmounts, return focus to the card
+      // or detail button that started playback (Chrome may drop it to <body>).
+      const deadline = performance.now() + 600;
+      const settle = () => {
+        const active = document.activeElement as HTMLElement | null;
+        if (active && active !== document.body && active !== document.documentElement && !active.closest(".player")) return true;
+        const target = playerOpener?.isConnected
+          ? playerOpener
+          : targetView === "detail"
+            ? document.getElementById("primary")
+            : document.getElementById("homePrimary");
+        target?.focus({ preventScroll: true });
+        const now = document.activeElement as HTMLElement | null;
+        return Boolean(now && now !== document.body && !now.closest(".player"));
+      };
+      const tick = () => {
+        if (settle() || performance.now() > deadline) return;
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
       return;
     }
-    const el = from === "source" ? document.getElementById("detailSource") : returnTo.current.pop();
+    const el = reviveOpener(returnTo.current.pop());
     let sharedBackRun: ReturnType<typeof runSharedViewTransition> | null = null;
     if (sharedBackArt) {
       const backTo = sharedShelfArt(el ?? null);
@@ -3451,6 +3795,51 @@ export default function App() {
             )
           : t("This source has no readable video file.", "У этого источника нет доступного видеофайла."),
       );
+      return;
+    }
+    if (tvCastRef.current.armed && tvCastRef.current.linked) {
+      // ТВ-режим: видео идёт на телевизор, телефон остаётся пультом.
+      try { videoRef.current?.pause(); } catch {}
+      setCastExternalError("");
+      setOnlineSpecState(null);
+      castLocalRef.current = row;
+      setSourcesOpen(false);
+      setEpisodesOpen(false);
+      setPlaybackError("");
+      setVideoReady(false);
+      setVideoTime(0);
+      setVideoDuration(0);
+      setNextCountdown(null);
+      nextIndexRef.current = -1;
+      const liveIndex = idRef.current;
+      const m = filmsRef.current[liveIndex] ?? films[liveIndex];
+      const itemId =
+        m && row.season != null && row.episode != null
+          ? `${m[12]}:s${String(row.season).padStart(2, "0")}e${String(row.episode).padStart(2, "0")}`
+          : m?.[12] || "";
+      activeRowOverrideRef.current = row;
+      setPlaybackItem(itemId);
+      setSrc(i);
+      let resume = 0;
+      if (auto && itemId && !fresh) {
+        try {
+          const data = await api<{ progress: ApiProgress | null }>(`/api/progress/${encodeURIComponent(itemId)}`);
+          resume = data.progress?.position_secs ?? 0;
+          if (data.progress?.watched) resume = 0;
+        } catch {
+          resume = 0;
+        }
+      }
+      if (!stackRef.current.includes("player")) {
+        returnTo.current.push(document.activeElement as HTMLElement);
+      }
+      route((old) => (old.includes("player") ? old : [...old, "player"]));
+      const receiverId = tvCastRef.current.activeId;
+      tvCastRef.current.openLayer();
+      const ok = await castLocalToTv(receiverId, row, resume, rows);
+      if (!ok) {
+        setCastExternalError((prev) => prev || t("Could not send this source to the TV.", "Не удалось отправить этот источник на ТВ."));
+      }
       return;
     }
     const request = ++startRequest.current;
@@ -3611,6 +4000,7 @@ export default function App() {
     settingsRequest.current += 1;
     setSettingsError("");
     setDemo(data.demo);
+    setAndroidHost(isAndroidAppHost(data));
     setLibraryFiles(data.library_count ?? 0);
     setBootError("");
   }
@@ -3656,6 +4046,25 @@ export default function App() {
       setScanError(localizeError(error, ru, "scan"));
     } finally {
       setScanBusy(false);
+    }
+  }
+
+  function androidRescan() {
+    const bridge = androidAppBridge();
+    if (!bridge || typeof bridge.rescan !== "function") {
+      setScanError(t("Open the KADR app on this phone to search for videos.", "Откройте приложение KADR на этом телефоне, чтобы искать видео."));
+      setScanMessage("");
+      return;
+    }
+    if (scanBusy) return;
+    setScanBusy(true);
+    setScanError("");
+    setScanMessage(t("Looking for videos on the phone…", "Ищем видео на телефоне…"));
+    try {
+      bridge.rescan();
+    } catch {
+      setScanBusy(false);
+      setScanError(t("Could not start the video search.", "Не удалось запустить поиск видео."));
     }
   }
 
@@ -3713,6 +4122,20 @@ export default function App() {
       }
     }
     return indexes;
+  }
+
+  // TMDB-only title → the full detail page instead of the quick-look teaser.
+  // The title joins the in-memory catalogue as a regular remote entry; the
+  // backend serves `/api/titles/{id}` for `tmdb:movie:*` / `tmdb:tv:*` ids live
+  // from TMDB (same payload shape as local library titles).
+  function openRemoteTitle(remote: ApiTitle) {
+    if (!/^tmdb:(movie|tv):\d+$/.test(remote.id)) {
+      setQuickLook(remote);
+      return;
+    }
+    const index = mergeSearchResults([remote])[0];
+    if (index != null && index >= 0) open("detail", index);
+    else setQuickLook(remote);
   }
 
   async function refreshAllTitles() {
@@ -4237,6 +4660,40 @@ export default function App() {
   }, [detailKeyForAiring, dataVersion, calendarTick]);
 
   useEffect(() => {
+    const win = window as unknown as {
+      __kadrOnMediaScan?: (added: number, scanned: number, error: string) => void;
+    };
+    win.__kadrOnMediaScan = (added, scanned, error) => {
+      setScanBusy(false);
+      if (error) {
+        setScanMessage("");
+        setScanError(
+          error === "no_permission"
+            ? t("Allow KADR to access videos in the phone settings and try again.", "Разрешите KADR доступ к видео в настройках телефона и попробуйте снова.")
+            : error,
+        );
+        return;
+      }
+      if (added > 0) {
+        setScanError("");
+        setScanMessage(t(`Found new videos: ${added}. Refreshing…`, `Найдено новых видео: ${added}. Обновляем…`));
+        window.setTimeout(() => window.location.reload(), 400);
+        return;
+      }
+      setScanError("");
+      setScanMessage(
+        scanned > 0
+          ? t("All videos found on the phone are already in the catalog.", "Все найденные на телефоне видео уже в каталоге.")
+          : t(
+              "No supported videos were found on the phone. Put a movie into Movies or Download and tap “Find videos”.",
+              "Поддерживаемых видео на телефоне не найдено. Положите фильм в «Фильмы» или «Загрузки» и нажмите «Найти видео».",
+            ),
+      );
+    };
+    return () => { delete win.__kadrOnMediaScan; };
+  }, [ru]);
+
+  useEffect(() => {
     let alive = true;
     const started = performance.now();
     void api<Bootstrap>("/api/bootstrap")
@@ -4250,7 +4707,12 @@ export default function App() {
         // A brand-new library has an empty catalog too (boot card) — the dialog sits on top of it.
         const hash = window.location.hash || "";
         const plainHome = !hash || hash === "#/" || hash === "#" || hash === "#/home";
-        if (plainHome && !data.demo && (data.library_count ?? 0) === 0 && !isOnboarded()) {
+        // In the Android app the native bridge is always present; never let a
+        // desktop-style "Add a folder" welcome block the phone UI, even when an
+        // older host build did not send host_platform.
+        const inAndroidApp = isAndroidAppHost(data);
+        if (inAndroidApp && !isOnboarded()) markOnboarded();
+        if (plainHome && !data.demo && !inAndroidApp && (data.library_count ?? 0) === 0 && !isOnboarded()) {
           setOnboardOpen(true);
         }
         requestAnimationFrame(() => {
@@ -4269,10 +4731,25 @@ export default function App() {
   /* ---- hash routes: #/, #/films, #/series, #/mine, #/search, #/plugins, #/settings,
           #/t/<titleId>/<about|episodes|cast|similar|source|play> ---- */
   const buildHash = (): string => {
+    if (v9Settings) {
+      // «Настройки» — полноценный раздел: адрес и история браузера должны его отражать,
+      // чтобы «Назад» закрывал настройки, а F5 оставлял пользователя в них.
+      const from = page === 1 ? "films" : page === 2 ? "series" : page === 3 ? "mine" : page === 4 ? "search" : "";
+      const params = new URLSearchParams();
+      if (from) params.set("from", from);
+      if (v9RemoteTab === "remote") params.set("tab", "remote");
+      const qs = params.toString();
+      return "#/settings" + (qs ? "?" + qs : "");
+    }
     const top = stack[stack.length - 1];
     const current = filmsRef.current[id]?.[12];
+    if (top === "player" && current) {
+      const from = page === 1 ? "films" : page === 2 ? "series" : page === 3 ? "mine" : page === 4 ? "search" : "";
+      const query = from ? `?from=${from}${from === "mine" ? "&tab=" + myTab : ""}` : "";
+      return `#/t/${encodeURIComponent(current)}/player${query}`;
+    }
     if (current && stack.includes("detail")) {
-      const layer = top === "source" || top === "player" || top === "settingsSheet" ? top : detailTab;
+      const layer = top === "player" || top === "settingsSheet" ? top : detailTab;
       const from = page === 1 ? "films" : page === 2 ? "series" : page === 3 ? "mine" : page === 4 ? "search" : "";
       const query = from ? `?from=${from}${from === "mine" ? "&tab=" + myTab : ""}` : "";
       return `#/t/${encodeURIComponent(current)}/${layer}${query}`;
@@ -4307,6 +4784,7 @@ export default function App() {
         else setPage(0);
         // P3-фикс: прямой вход/возврат по #/settings в kids-режиме — снова через PIN-гейт.
         if (kidsRef.current) setKidsSettingsUnlocked(false);
+        setV9RemoteTab(params.get("tab") === "remote" ? "remote" : undefined);
         setV9Settings(true);
         route([]);
         if (mainRef.current) mainRef.current.scrollTop = 0;
@@ -4316,6 +4794,9 @@ export default function App() {
         const titleId = decodeURIComponent(parts[1]);
         const index = filmsRef.current.findIndex((film) => film[12] === titleId);
         const layer = parts[2] || "about";
+        // Любой не-настроечный адрес закрывает открытый раздел «Настройки»
+        // (Back из настроек, ручная смена hash, возврат по истории).
+        if (layer !== "settingsSheet") setV9Settings(false);
         if (index < 0) {
           // Cold deep-link / reload into a title that is not in the bootstrap slice
           // (bootstrap carries 40 of 54 titles): fetch that one title, merge it into
@@ -4338,6 +4819,9 @@ export default function App() {
         choose((old) => (old === index ? old : index));
         if (["about", "cast", "episodes", "similar", "sources"].includes(layer)) {
           setDetailTab(layer as "about" | "cast" | "episodes" | "similar" | "sources");
+        } else if (layer === "source") {
+          // Старые ссылки #/t/id/source ведут на деталку с открытой шторкой онлайн-источников.
+          setDetailTab("sources");
         }
         const from = params.get("from");
         if (from === "series") setPage(2);
@@ -4348,10 +4832,7 @@ export default function App() {
           if (isMyTab(tab)) setMyTab(tab);
         } else if (from === "search") setPage(4);
         else setPage((p) => (p > 2 ? 0 : p));
-        const base: string[] =
-          layer === "source" || layer === "play" || layer === "player"
-            ? ["detail", layer === "source" ? "source" : "player"]
-            : ["detail"];
+        const base: string[] = layer === "play" || layer === "player" ? ["detail", "player"] : ["detail"];
         // KADR · детский режим (task-45): прямой deep-link (source/play/player) на заблокированный тайтл
         // не грузит источники и не запускает плеер — открываем только заглушку «Недоступно в детском режиме».
         const kidsLocked = kidsRef.current && !kidsFilmAllowed(filmsRef.current[index]);
@@ -4362,7 +4843,6 @@ export default function App() {
           return;
         }
         route(base);
-        if (layer === "source" && filmsRef.current[index]) void loadSources(titleId);
         // Cold deep-link / reload into the player (#/t/{id}/player or legacy #/t/{id}/play):
         // sources are not loaded yet, so fetch them and start the first playable row once they arrive.
         if (layer === "player" || layer === "play") {
@@ -4373,13 +4853,15 @@ export default function App() {
             void loadSources(titleId);
           }
         }
-        if (layer === "about" || layer === "source") focus("primary");
+        if (layer === "about") focus("primary");
         // Cold deep-link straight into another tab: land keyboard focus on that tab
         // instead of leaving it on <body>.
         else if (["cast", "episodes", "similar", "sources"].includes(layer)) focus("tab-" + layer);
         return;
       }
       // list pages
+      setV9Settings(false);
+      setV9RemoteTab(undefined);
       setBrowseGenre(params.get("genre") ? decodeURIComponent(params.get("genre") as string) : null);
       const sort = params.get("sort");
     // task-81: «fresh» убран как дубль; старые ссылки ?sort=fresh приходят к работающему «Сначала новые» (added).
@@ -4395,13 +4877,14 @@ export default function App() {
           setMyTab("continue");
           const fixed = "#/mine/continue";
           lastHash.current = fixed;
-          try { window.history.replaceState({ kadr: fixed }, "", fixed); } catch {}
+          try { window.history.replaceState({ kadr: fixed, idx: navIdxRef.current }, "", fixed); } catch {}
         }
       } else if (parts[0] === "search") setPage(4);
       else if (parts[0] === "plugins") setPage(5);
       else if (parts[0] === "settings") { setV9RemoteTab(undefined); setV9Settings(true); }
       else setPage(0);
-      route((s) => (s.includes("detail") ? s.filter((v) => v !== "detail" && v !== "source" && v !== "player") : s.includes("settingsSheet") ? [] : s));
+      pendingPlayRef.current = null;
+      route((s) => s.filter((v) => v !== "detail" && v !== "source" && v !== "player" && v !== "settingsSheet"));
       if (mainRef.current) mainRef.current.scrollTop = 0;
       // Direct loads / hardware Back into a list page: put focus on the page's
       // entry control instead of leaving it on <body>.
@@ -4436,6 +4919,15 @@ export default function App() {
     if (loading || bootError || !films.length) return;
     if (!hashReady.current) {
       hashReady.current = true;
+      const bootState = window.history.state as { idx?: number } | null;
+      if (bootState && typeof bootState.idx === "number") {
+        navIdxRef.current = bootState.idx;
+      } else {
+        navIdxRef.current = 0;
+        try {
+          window.history.replaceState({ kadr: window.location.hash || "#/", idx: 0 }, "", window.location.href);
+        } catch {}
+      }
       let initialHash = window.location.hash;
       try {
         initialHash = window.location.hash ? decodeURIComponent(window.location.hash) : window.location.hash;
@@ -4453,17 +4945,42 @@ export default function App() {
     if (resolvingDeepLinkRef.current || pendingPlayRef.current) return;
     const h = buildHash();
     if (h !== lastHash.current) {
+      // Уход из «Настроек» (крестик, Esc, клик по разделу) заменяет запись истории,
+      // а не плодит новую: «Назад» после этого возвращает туда, откуда настройки открыли.
+      const leavingSettings = lastHash.current.startsWith("#/settings") && !h.startsWith("#/settings");
       lastHash.current = h;
       try {
-        window.history.pushState({ kadr: h }, "", h);
+        if (replaceHashRef.current || leavingSettings) {
+          replaceHashRef.current = false;
+          const cur = window.history.state as { idx?: number } | null;
+          const idx = cur && typeof cur.idx === "number" ? cur.idx : navIdxRef.current;
+          window.history.replaceState({ kadr: h, idx }, "", h);
+          navIdxRef.current = idx;
+        } else {
+          const idx = navIdxRef.current + 1;
+          window.history.pushState({ kadr: h, idx }, "", h);
+          navIdxRef.current = idx;
+        }
       } catch {}
     }
-  }, [loading, bootError, films.length, page, stack, id, detailTab, browseGenre, browseSort, myTab]);
+  }, [loading, bootError, films.length, page, stack, id, detailTab, browseGenre, browseSort, myTab, v9Settings, v9RemoteTab]);
 
   useEffect(() => {
     const onPop = () => {
       if (!hashReady.current) return;
+      const popState = window.history.state as { idx?: number } | null;
+      navIdxRef.current = popState && typeof popState.idx === "number" ? popState.idx : 0;
       const target = window.location.hash || "#/";
+      const leavingPlayer =
+        stackRef.current.includes("player") && !/^#\/t\/[^/]+\/(player|play)(\/|\?|$)/.test(target);
+      if (leavingPlayer) {
+        returnTo.current.pop();
+        playRequestRef.current += 1;
+        pendingPlayRef.current = null;
+        try {
+          videoRef.current?.pause();
+        } catch {}
+      }
       lastHash.current = target;
       applyHashRef.current();
       // Browser/hardware Back does not run our own focus code: restore focus to
@@ -4490,7 +5007,12 @@ export default function App() {
 
   /** Запомнить выполненные запросы: локально (сразу) и на сервере (/api/search/history). */
   const commitSearchHistory = (values: string[]) => {
-    const next = values.reduce<string[]>((acc, value) => rememberSearch(value, acc), []);
+    // Сохраняем уже накопленную историю: одиночный запрос (Enter в поиске)
+    // добавляется к «Недавним», а не затирает их.
+    const next = values.reduce<string[]>(
+      (acc, value) => rememberSearch(value, acc),
+      searchHistoryRef.current.slice(),
+    );
     searchHistoryRef.current = next;
     setSearchHistory(next);
     writeLocalSearchHistory(next);
@@ -4502,6 +5024,30 @@ export default function App() {
       lastSavedSearch.current = fresh;
       void fetch(`/api/catalog?q=${encodeURIComponent(fresh)}&limit=1`).catch(() => {});
     }
+  };
+
+  /** Enter в поиске (оверлей или страница): показать результаты, оставив запрос редактируемым. */
+  const showSearchResults = (raw: string) => {
+    const value = raw.trim();
+    if (!value) return;
+    search(value);
+    setSearchCommitted(true);
+    setSearchError("");
+    setSearchPending(true);
+    setSearchLoading(false);
+    setSearchIds([]);
+    setSearchTotal(0);
+    setV9SearchOpen(false);
+    setV9Query("");
+    commitSearchHistory([value]);
+    if (page === 4 && query.trim() === value) setSearchRetry((n) => n + 1);
+    go(4);
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        const field = input.current || document.getElementById("query");
+        field?.focus({ preventScroll: true });
+      });
+    });
   };
 
   useEffect(() => {
@@ -4527,11 +5073,20 @@ export default function App() {
         }
       }, 900);
     }
+    if (!trimmed) {
+      setSearchError("");
+      setSearchIds([]);
+      setSearchTotal(0);
+      setSearchLoading(false);
+      setSearchPending(false);
+      return () => {
+        if (historyTimer !== undefined) window.clearTimeout(historyTimer);
+      };
+    }
     const controller = new AbortController();
     setSearchError("");
-    // Motion 2026 (P7): пока идёт debounce 250 мс — это ещё не загрузка (пользователь печатает),
-    // скелетон не нужен. loading=true выставляем только когда запрос реально ушёл в сеть; затем
-    // useDelayedFlag(…, 150) показывает скелетон, только если ответа нет дольше 150 мс.
+    // P7: пока идёт короткий debounce — это ещё не загрузка; скелетон не нужен,
+    // мгновенные локальные совпадения уже на экране. loading=true — когда запрос реально в сети.
     setSearchLoading(false);
     setSearchPending(true);
     setSearchIds([]);
@@ -4548,6 +5103,7 @@ export default function App() {
           const items = Array.isArray(data.items) ? data.items : [];
           const indexes = mergeSearchResults(items);
           setSearchIds(indexes);
+          setSearchIdsFor(trimmed);
           setSearchTotal(typeof data.total === "number" ? data.total : indexes.length);
           setSearchLoading(false);
           setSearchPending(false);
@@ -4560,13 +5116,13 @@ export default function App() {
           setSearchLoading(false);
           setSearchPending(false);
         });
-    }, trimmed ? 250 : 0);
+    }, 90);
     return () => {
       clearTimeout(timer);
       if (historyTimer !== undefined) window.clearTimeout(historyTimer);
       controller.abort();
     };
-  }, [page, query, dataVersion, ru]);
+  }, [page, query, dataVersion, ru, searchRetry]);
 
   useEffect(() => {
     if (!playing) return;
@@ -4638,7 +5194,14 @@ export default function App() {
       const tr = track.getBoundingClientRect();
       const pr = player.getBoundingClientRect();
       if (tr.height <= 0 || pr.height <= 0) return;
-      const bottom = Math.max(0, Math.round(pr.bottom - tr.top)) + 10;
+      let bottom = Math.max(0, Math.round(pr.bottom - tr.top)) + 10;
+      // v9 OSD: the hooks tray and the «Пропустить интро» row float above the deck, so the next-episode
+      // banner must clear them as well (otherwise the glass cards overlap when both are on screen).
+      const floating = player.querySelectorAll<HTMLElement>(".player-bottom .kadr-hooks, .player-chrome .kadr-hooks, .pe-skip-row");
+      floating.forEach((el) => {
+        const r = el.getBoundingClientRect();
+        if (r.height > 0 && r.width > 0) bottom = Math.max(bottom, Math.round(pr.bottom - r.top) + 12);
+      });
       banner.style.setProperty("--pe-next-bottom", `${bottom}px`);
     };
     place();
@@ -4655,11 +5218,19 @@ export default function App() {
       if (actions) ro.observe(actions);
       if (seekTrackRef.current) ro.observe(seekTrackRef.current);
     }
+    // The floating skip row mounts/unmounts as segments change; re-place the banner when it does.
+    let mo: MutationObserver | null = null;
+    const playerEl = playerRef.current;
+    if (typeof MutationObserver !== "undefined" && playerEl) {
+      mo = new MutationObserver(place);
+      mo.observe(playerEl, { childList: true, subtree: true });
+    }
     window.addEventListener("resize", place);
     return () => {
       window.cancelAnimationFrame(raf);
       window.removeEventListener("resize", place);
       ro?.disconnect();
+      mo?.disconnect();
     };
   }, [nextBannerShown, nextCountdown?.index]);
 
@@ -4982,9 +5553,83 @@ export default function App() {
     const dir = k === "ArrowLeft" || k === "ArrowUp" ? -1 : 1;
     const root = (el && el.closest(".detail-layer, .sheet, .main-pane, .quicklook-layer, .ql-panel")) as HTMLElement | null;
     const scope: ParentNode = root || document;
+    // v9 has a fixed sidebar instead of the legacy drawer: ← at the left edge lands on its page item.
+    const openNavOrTopbar = () => {
+      if (document.documentElement.classList.contains("v9")) {
+        const navId = page === 4 ? "v9nav--1" : "v9nav-" + page;
+        (document.getElementById(navId) || document.getElementById("v9nav-0"))?.focus();
+        return;
+      }
+      openMenu();
+    };
     const visible = (a: HTMLElement) => {
       const r = a.getBoundingClientRect();
       return r.width > 0 && r.height > 0;
+    };
+    const pane = root === mainRef.current ? mainRef.current : null;
+    const reduceMotion = () =>
+      document.documentElement.classList.contains("kadr-reduced-motion") ||
+      (typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    // Fixed masthead: top bar on desktop, bottom bar on mobile — focused rows stay clear of it.
+    const scrollMargins = () => {
+      const bar = document.querySelector<HTMLElement>(".v9-side");
+      const br = bar?.getBoundingClientRect();
+      let top = 10;
+      let bottom = 14;
+      if (br && br.width > 0 && br.height > 0) {
+        if (br.top <= 8 && br.bottom <= 160) top = Math.round(br.bottom) + 12;
+        else if (br.bottom >= window.innerHeight - 8 && br.top >= window.innerHeight - 160) bottom = Math.round(window.innerHeight - br.top) + 12;
+      }
+      return { top, bottom };
+    };
+    const sectionOf = (node: HTMLElement | null) => {
+      if (!node) return null;
+      return (
+        node.closest<HTMLElement>(".nx-chapter, .nx-hero, .nx-mood, .nx-foot, .nx-dv-tabs, .browse-toolbar, .mine-tabs, .kcol-section") ||
+        node
+      );
+    };
+    // Vertical move: scroll just enough to keep the focused card visible. When the move
+    // enters another section (a different shelf / category), bring that section's heading
+    // and row to the top so the new context is readable.
+    const moveFocusVertical = (target: HTMLElement, from: HTMLElement) => {
+      if (!(pane && pane.contains(target))) {
+        target.focus();
+        return;
+      }
+      target.focus({ preventScroll: true });
+      const behavior: ScrollBehavior = reduceMotion() ? "auto" : "smooth";
+      const pr = pane.getBoundingClientRect();
+      const { top: insetTop, bottom: insetBottom } = scrollMargins();
+      const viewTop = pr.top + insetTop;
+      const viewBottom = pr.bottom - insetBottom;
+      const tr = target.getBoundingClientRect();
+      const fromSection = sectionOf(from);
+      const toSection = sectionOf(target);
+      const sectionChanged =
+        !!toSection && toSection !== fromSection && toSection.matches(".nx-chapter, .nx-hero, .nx-mood, .nx-foot, .kcol-section");
+      const sr = sectionChanged && toSection ? toSection.getBoundingClientRect() : null;
+      let delta = 0;
+      if (sr && sr.height > 0 && sr.height <= viewBottom - viewTop) {
+        delta = sr.top - viewTop;
+      } else if (tr.bottom > viewBottom) {
+        delta = tr.top >= viewTop ? tr.bottom - viewBottom : tr.top - viewTop;
+      } else if (tr.top < viewTop) {
+        delta = tr.top - viewTop;
+      }
+      if (Math.abs(delta) > 2) {
+        const max = Math.max(0, pane.scrollHeight - pane.clientHeight);
+        pane.scrollTo({ top: Math.max(0, Math.min(max, pane.scrollTop + delta)), behavior });
+      }
+    };
+    // Horizontal move inside a visual row: the rail scrolls sideways natively.
+    const moveFocusHorizontal = (target: HTMLElement) => {
+      if (!(pane && pane.contains(target))) {
+        target.focus();
+        return;
+      }
+      target.focus({ preventScroll: true });
+      target.scrollIntoView({ block: "nearest", inline: "nearest", behavior: reduceMotion() ? "auto" : "smooth" });
     };
     const items = Array.from(
       scope.querySelectorAll<HTMLElement>("[data-row]"),
@@ -5017,9 +5662,9 @@ export default function App() {
         if (next) {
           next.focus();
           next.click();
-        } else if (dir < 0 && at === 0 && view === "main" && !detail && !sourceSheet && !settingsSheet && !menuOpen && !tablist.closest(".dv-tabs")) {
+        } else if (dir < 0 && at === 0 && view === "main" && !detail && !settingsSheet && !menuOpen && !tablist.closest(".dv-tabs")) {
           // ← from the first tab of a page (e.g. "Моё") opens the navigation sheet.
-          openMenu();
+          openNavOrTopbar();
         }
         return;
       }
@@ -5030,12 +5675,7 @@ export default function App() {
         // so ← from that card comes straight back to the sheet.
         const target = tablist.closest(".mine-view") ? sameRow[0] : sameRow.sort((a, b) => Math.abs(cx(el) - cx(a)) - Math.abs(cx(el) - cx(b)))[0];
         if (target) {
-          target.focus();
-          if (root && root.classList.contains("main-pane")) {
-            const pane = root.getBoundingClientRect();
-            const tr = target.getBoundingClientRect();
-            if (tr.top < pane.top + 120 || tr.bottom > pane.bottom - 12) target.scrollIntoView({ block: "center", behavior: "smooth" });
-          }
+          moveFocusVertical(target, el);
         } else if (root) {
           root.scrollBy({ top: 240, behavior: "smooth" });
         }
@@ -5055,9 +5695,9 @@ export default function App() {
       if (k === "ArrowLeft" || k === "ArrowRight") {
         const at = cells.indexOf(el);
         const next = cells[at + dir];
-        if (next) next.focus();
+        if (next) moveFocusHorizontal(next);
         // Left from the very first tile of the page reaches for the navigation sheet.
-        else if (at === 0 && dir < 0 && view === "main" && !detail && !sourceSheet && !settingsSheet && !menuOpen) openMenu();
+        else if (at === 0 && dir < 0 && view === "main" && !detail && !settingsSheet && !menuOpen) openNavOrTopbar();
         return;
       }
       const rows = new Map<number, HTMLElement[]>();
@@ -5073,7 +5713,7 @@ export default function App() {
       const nextRow = neighbours[0] != null ? rows.get(neighbours[0]) : undefined;
       if (nextRow && nextRow.length) {
         const ex = er.left + er.width / 2;
-        nextRow
+        const pick = nextRow
           .slice()
           .sort((a, b) => {
             const ax = Math.abs(cx(a) - ex);
@@ -5083,9 +5723,11 @@ export default function App() {
               return cells.indexOf(a) - cells.indexOf(b);
             }
             return ax - bx;
-          })[0]
-          ?.focus();
-        return;
+          })[0];
+        if (pick) {
+          moveFocusVertical(pick, el);
+          return;
+        }
       }
       // No cell that way — keep scrolling so nothing below is unreachable from the remote.
       if (dir > 0) {
@@ -5117,36 +5759,62 @@ export default function App() {
       }
       return;
     }
+    // Top-level controls (page actions, shelves, rails, tiles): move by what is actually
+    // on screen, not by the numbered data-row slots. Container wrappers that merely hold
+    // other focusable cards are not destinations.
+    const navItems = items.filter((a) => !items.some((b) => b !== a && a.contains(b)));
     if (k === "ArrowLeft" || k === "ArrowRight") {
-      const group = items.filter((a) => Number(a.dataset.row) === row);
-      const at = group.indexOf(el);
-      const next = at >= 0 ? group[at + dir] : undefined;
-      if (next) next.focus();
-      else if (at === 0 && dir < 0 && view === "main" && !detail && !sourceSheet && !settingsSheet && !menuOpen) openMenu();
+      const er = el.getBoundingClientRect();
+      // The visual row the focused card sits in (rails, shelves, hero actions).
+      const band = navItems
+        .filter((a) => {
+          if (a === el) return true;
+          const r = a.getBoundingClientRect();
+          const overlap = Math.min(r.bottom, er.bottom) - Math.max(r.top, er.top);
+          return overlap > Math.min(r.height, er.height) * 0.5;
+        })
+        .sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left);
+      const at = band.indexOf(el);
+      const next = at >= 0 ? band[at + dir] : undefined;
+      if (next) moveFocusHorizontal(next);
+      else if (at === 0 && dir < 0 && view === "main" && !detail && !settingsSheet && !menuOpen) openNavOrTopbar();
       return;
     }
-    const vertical = k === "ArrowUp" ? -1 : 1;
-    const rows = Array.from(new Set(items.map((a) => Number(a.dataset.row)).filter((n) => (n - row) * vertical > 0))).sort(
-      (a, b) => (a - b) * vertical,
-    );
     const ex = cx(el);
-    const next = items
-      .filter((a) => Number(a.dataset.row) === rows[0])
-      .sort((a, b) => Math.abs(ex - cx(a)) - Math.abs(ex - cx(b)))[0];
-    if (next) {
-      next.focus();
+    const er = el.getBoundingClientRect();
+    // Vertical move: only to cards in a later/earlier visual row, preferring the ones
+    // that overlap the focused card horizontally (same column). Side panels never pull
+    // focus just because they happen to sit lower; numbered data-row slots are ignored.
+    const candidates = navItems
+      .filter((a) => a !== el)
+      .map((a) => ({ a, r: a.getBoundingClientRect() }))
+      .filter((c) => (dir > 0 ? c.r.top > er.top + 16 : c.r.top < er.top - 16));
+    if (candidates.length) {
+      const aligned = candidates.filter((c) => Math.min(c.r.right, er.right) - Math.max(c.r.left, er.left) > 0);
+      const pool = (aligned.length ? aligned : candidates).slice();
+      const rowDist = (c: { r: DOMRect }) => (dir > 0 ? c.r.top : -c.r.top);
+      pool.sort((p, q) => rowDist(p) - rowDist(q));
+      const nearestTop = pool[0].r.top;
+      const row = pool.filter((c) => Math.abs(c.r.top - nearestTop) <= 24);
+      const target = row.sort((p, q) => {
+        const dx = Math.abs(cx(p.a) - ex);
+        const dy = Math.abs(cx(q.a) - ex);
+        if (Math.abs(dx - dy) < 2) return navItems.indexOf(p.a) - navItems.indexOf(q.a);
+        return dx - dy;
+      })[0];
+      moveFocusVertical(target.a, el);
       return;
     }
     // Nothing (or nothing more) in that direction: move the view instead of trapping focus.
     if (root) {
-      const moving = vertical > 0 ? root.scrollTop < root.scrollHeight - root.clientHeight - 4 : root.scrollTop > 4;
-      if (moving) root.scrollBy({ top: vertical * 220, behavior: "smooth" });
+      const moving = dir > 0 ? root.scrollTop < root.scrollHeight - root.clientHeight - 4 : root.scrollTop > 4;
+      if (moving) root.scrollBy({ top: dir * 220, behavior: "smooth" });
     }
   }
 
   useEffect(() => {
     osd(true);
-    if (playing && !paused && !end) {
+    if (playing && videoReady && !paused && !end) {
       window.clearTimeout(osdTimer.current);
       osdAwake.current = true;
       osdTimer.current = window.setTimeout(() => {
@@ -5162,15 +5830,15 @@ export default function App() {
       };
     }
     osdAwake.current = false;
-  }, [pulse, playing, paused, end]);
+  }, [pulse, playing, paused, end, videoReady]);
 
   // Document title and language follow the current screen (tab list, screen readers).
   useEffect(() => {
     if (typeof document === "undefined") return;
     document.documentElement.lang = ru ? "ru" : "en";
-    const screen = playing ? "" : detail ? name(id) : page === 1 ? t("Films", "Фильмы") : page === 2 ? t("Series", "Сериалы") : page === 3 ? t("My library", "Моё") : page === 4 ? t("Search", "Поиск") : page === 5 ? t("Plugins", "Плагины") : "";
+    const screen = playing ? "" : v9Settings ? t("Settings", "Настройки") : detail ? name(id) : page === 1 ? t("Films", "Фильмы") : page === 2 ? t("Series", "Сериалы") : page === 3 ? t("My library", "Моё") : page === 4 ? t("Search", "Поиск") : page === 5 ? t("Plugins", "Плагины") : "";
     document.title = screen ? `${screen} — KADR` : "KADR — частный кинотеатр";
-  }, [ru, page, detail, playing, id, films.length, lang]);
+  }, [ru, page, detail, playing, id, films.length, lang, v9Settings]);
 
   useEffect(() => {
     function key(e: KeyboardEvent) {
@@ -5179,12 +5847,17 @@ export default function App() {
       // The first-run dialog is modal on its own: keyboard (Enter/Space on buttons,
       // arrows, Tab) belongs to the dialog; it handles Esc itself.
   if (onboardOpen) return;
+  // ТВ-слой (привязка/пульт) сам владеет клавиатурой: хоткеи плеера молчат, пока он открыт.
+  if (document.querySelector(".tvc-root")) return;
   // «Клавиши и пульт» — модальный оверлей: Esc / «?» / Tab обрабатывает сам ShortcutsHelp.
   if (helpOpen || matchOpen || remoteOpen) return;
   // task-64 (F5): «Что посмотреть вечером» — модалка сама обрабатывает Esc/Tab/стрелки.
   if (document.querySelector(".mood-layer")) return;
     // Детский режим (task-45): пока открыт диалог PIN, клавиатура принадлежит только ему.
     if (document.querySelector(".kids-pin-layer")) return;
+    // Оверлей поиска v9 сам владеет клавиатурой (capture-слушатель выше: Tab/↑/↓/Esc/Enter),
+    // а стрелки в поле должны свободно двигать каретку/выделение.
+    if (el?.closest(".v9-search")) return;
       kb(true);
       wake((p) => p + 1);
       const typing = Boolean(
@@ -5225,7 +5898,7 @@ export default function App() {
         });
         return;
       }
-      if (k === "Tab" && !menuOpen && view === "main" && !detail && !sourceSheet && !settingsSheet) {
+      if (k === "Tab" && !menuOpen && view === "main" && !detail && !settingsSheet) {
         // First Tab on a page reveals the "skip to content" entry; the next Tab walks on.
         if (!skipShown) {
           setSkipShown(true);
@@ -5275,6 +5948,21 @@ export default function App() {
       // An open sheet handles its own Tab loop (onKeyDown on the dialog); skip
       // events it already consumed so focus doesn't advance twice.
       if (e.defaultPrevented) return;
+      // TV/hardware Back key: behaves like the in-app Back button (closes overlays first).
+      if (k === "GoBack" || k === "BrowserBack" || k === "XF86Back") {
+        e.preventDefault();
+        if (v9SearchOpen) {
+          setV9SearchOpen(false);
+          setV9Query("");
+          return;
+        }
+        if (v9Settings) {
+          closeV9Settings();
+          return;
+        }
+        back();
+        return;
+      }
       if (menuOpen && k === "ArrowRight") {
         e.preventDefault();
         const inDrawer = Boolean(el && el.closest("#sideDrawer"));
@@ -5307,12 +5995,14 @@ export default function App() {
         window.setTimeout(() => document.getElementById("settingReset")?.focus({ preventScroll: true }), 0);
         return;
       }
-      if (playing && paramsOpenRef.current) {
-        // «Параметры» open: the sheet owns Esc/Tab/Backspace and its own controls.
+      if (playing && (paramsOpenRef.current || sourcesOpenRef.current || episodesOpenRef.current)) {
+        // «Параметры» / «Источник» / «Серии» open: the sheet owns Esc/Tab/Backspace and its own controls.
         if (el && el.closest(".pp-panel")) return;
         if (k === "Escape") {
           e.preventDefault();
-          setParamsOpen(false);
+          if (paramsOpenRef.current) setParamsOpen(false);
+          if (sourcesOpenRef.current) setSourcesOpen(false);
+          if (episodesOpenRef.current) setEpisodesOpen(false);
         }
         return;
       }
@@ -5330,6 +6020,12 @@ export default function App() {
       if (el && el.closest(".kadr-next") && (k === " " || k === "Enter")) return;
       if (playing && !typing) {
         // ---- Player keyboard (task-66, R07): YouTube-like table, works with hidden OR visible OSD.
+        // TV/media keys: play-pause and stop toggle playback like Space/K.
+        if (k === "MediaPlayPause" || k === "MediaStop") {
+          e.preventDefault();
+          toggle();
+          return;
+        }
         if (k === "Escape") {
           // Esc: leave fullscreen first (captureFullscreenExit), only then close the player.
           const fsEl = document.fullscreenElement || (document as Document & { webkitFullscreenElement?: Element }).webkitFullscreenElement;
@@ -5485,7 +6181,7 @@ export default function App() {
           return;
         }
       }
-      if (playing && !typing && k === "Backspace" && !paramsOpenRef.current) {
+      if (playing && !typing && k === "Backspace" && !paramsOpenRef.current && !sourcesOpenRef.current && !episodesOpenRef.current) {
         // Backspace in the player = reset speed to 1× (closing the player stays on Esc / the back button).
         e.preventDefault();
         stepBackspaceSpeedReset();
@@ -5603,65 +6299,39 @@ export default function App() {
         }
         return;
       }
-      if (el && el.closest(".search-suggest")) {
-        const suggestions = Array.from(document.querySelectorAll<HTMLElement>("#search-suggest .search-suggest-row"));
-        const at = suggestions.indexOf(el);
-        if (k === "ArrowDown" || k === "ArrowUp") {
-          e.preventDefault();
-          const nextAt = at + (k === "ArrowDown" ? 1 : -1);
-          const next = suggestions[nextAt];
-          if (next) {
-            setSearchActive(nextAt);
-            next.focus();
-          } else if (k === "ArrowUp") {
-            setSearchActive(0);
-            input.current?.focus();
-          }
-          return;
-        }
-        if (k === "Enter") {
-          e.preventDefault();
-          const pick = searchMatches[at];
-          if (pick) {
-            setSearchLoading(false);
-            setSearchPending(false);
-            setSearchError("");
-            open("detail", pick.index);
-          }
-          return;
-        }
-        if (k === "Escape") {
-          e.preventDefault();
-          input.current?.focus();
-          return;
-        }
-        return;
-      }
       // The search field owns its arrow keys while the caret is in it.
       if (el === input.current) {
         // From the search field: ↑ or ← at the very start of the query reaches the navigation sheet.
         if (k === "ArrowUp" || (k === "ArrowLeft" && (el as HTMLInputElement).selectionStart === 0 && (el as HTMLInputElement).selectionEnd === 0)) {
           e.preventDefault();
-          openMenu();
+          if (document.documentElement.classList.contains("v9")) {
+            const navId = page === 4 ? "v9nav--1" : "v9nav-" + page;
+            (document.getElementById(navId) || document.getElementById("v9nav-0"))?.focus();
+          } else openMenu();
           return;
         }
         if (k === "ArrowLeft" || k === "ArrowRight" || k === " ") return;
-        if (k === "Enter" && !e.defaultPrevented) {
-          // One obvious match goes straight to its page; several matches move
-          // focus into the result cards (the inline list already handled them).
-          if (searchMatches.length === 1) {
-            e.preventDefault();
-            open("detail", searchMatches[0].index);
-          } else if (searchMatches.length === 0) {
-            const first = document.getElementById("card0");
-            if (first) {
-              e.preventDefault();
-              first.focus();
-            }
-          }
-          return;
-        }
+        // Enter в поле поиска обрабатывает сама SearchView (страница результатов),
+        // не перехватываем его здесь и не открываем первый тайтл.
         if (k === "ArrowUp" || k === "ArrowDown" || k === "Enter") return;
+      }
+      // v9 topbar (.v9-side) is fixed beside the content: ↑/↓ walk its items, → enters the page.
+      if (el && el.closest(".v9-side") && (k === "ArrowUp" || k === "ArrowDown" || k === "ArrowLeft" || k === "ArrowRight")) {
+        e.preventDefault();
+        const navAll = Array.from(document.querySelectorAll<HTMLElement>(".v9-side .v9-side__item"));
+        if (k === "ArrowUp" || k === "ArrowDown") {
+          if (!navAll.length) return;
+          const at = navAll.indexOf(el);
+          const nextAt = at < 0 ? 0 : (at + (k === "ArrowDown" ? 1 : -1) + navAll.length) % navAll.length;
+          navAll[nextAt]?.focus();
+        } else if (k === "ArrowRight") {
+          if (v9Settings) {
+            (document.querySelector<HTMLElement>(".v9-settings__item.is-active") || document.querySelector<HTMLElement>(".v9-settings__item"))?.focus();
+          } else {
+            focusContent();
+          }
+        }
+        return;
       }
       if (k !== "ArrowUp" && k !== "ArrowDown" && k !== "ArrowLeft" && k !== "ArrowRight") return;
       e.preventDefault();
@@ -5688,7 +6358,8 @@ export default function App() {
   // Player extras: `<` / `>` held down → temporary 1.25→1.5→2× (task-67); released → back to the resting speed.
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
-      if (view !== "player" || paramsOpenRef.current || helpOpen || matchOpen || remoteOpen || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (view !== "player" || paramsOpenRef.current || sourcesOpenRef.current || episodesOpenRef.current || helpOpen || matchOpen || remoteOpen || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (document.querySelector(".tvc-root")) return;
       // Modal overlays (help, PIN, sheets) own the keyboard: no hold-speed while they are open.
       if (document.querySelector(".shortcuts-layer, .kids-pin-layer, .ob-layer, .sheet-layer, .kadr-drawer-layer.is-open")) return;
       const el = document.activeElement as HTMLElement | null;
@@ -5821,7 +6492,6 @@ export default function App() {
   /* ---- LAN remote (task-37): the player side of the phone remote --------------------------
      Unconditional hook: the status probe only talks to loopback, and while the remote is off
      (the default) nothing is polled or published. Actions reuse the player's own handlers. */
-  const [lanRemote, setLanRemote] = useRemoteEnabled();
   const remotePlay = () => {
     const v = videoRef.current;
     if (!v || !videoReady) return;
@@ -5886,6 +6556,16 @@ export default function App() {
       };
     },
   );
+  /* ---- Android/TV cast (LAN-шлюз): привязка ТВ по коду, пульт и отправка load ---- */
+  const [castExternalError, setCastExternalError] = useState("");
+  const tvCast = useTvCast();
+  const tvCastRef = useRef(tvCast);
+  tvCastRef.current = tvCast;
+  // Источник, отправленный на ТВ последним (хук — безусловно, до ранних return'ов).
+  const castLocalRef = useRef<SourceRow | null>(null);
+  useEffect(() => {
+    if (!tvCast.layerOpen) setCastExternalError("");
+  }, [tvCast.layerOpen]);
   /* ---- F1 (task-60): «Смотреть позже» и личные оценки — производные для рендера ---- */
   /** В детском режиме личные пометки и полку показываем только для разрешённых тайтлов. */
   const allowedPersonal = (titleId: string) => {
@@ -5948,10 +6628,12 @@ export default function App() {
       if (field && (!document.activeElement || document.activeElement === document.body)) field.focus();
     });
   };
-  if (!films.length) {
+  if (!films.length && !androidHost) {
     // A brand-new library has an empty catalog: the empty-state card is the page
     // underneath, and the first-run dialog (if due — plain home, no "onboarded"
     // flag) sits on top of it. Without the overlay the card itself is the welcome.
+    // In the Android app an empty catalog is NOT a blocking screen: the user can
+    // always open films/search/plugins/settings and search for videos from there.
     return (
       <>
         {onboardOpen && (
@@ -5980,22 +6662,44 @@ export default function App() {
         <main className="boot-screen" inert={onboardOpen}>
           <div className="boot-card">
             <div className="boot-mark">KA<span>D</span>R</div>
-            <h1>{t("Catalog is empty", "Каталог пока пуст")}</h1>
-            <p>{t("Point KADR at a folder with movies or series. Files stay on this computer.", "Укажите папку с фильмами или сериалами. Файлы остаются на этом компьютере.")}</p>
-            <div className="scan-form boot-scan">
-              <input
-                value={folder}
-                onChange={(e) => { setFolder(e.target.value); setScanError(""); }}
-                placeholder={t("D:\\Movies", "D:\\Фильмы")}
-                aria-label={t("Folder path", "Путь к папке")}
-              />
-              <button onClick={() => void scanFolder()} disabled={scanBusy}>
-                {scanBusy ? t("Scanning…", "Сканируем…") : t("Scan folder", "Сканировать папку")}
-              </button>
-            </div>
-            {scanError && <p className="scan-error">{scanError}</p>}
-            {scanMessage && <p className="scan-ok" role="status" aria-live="polite">{scanMessage}</p>}
-            <button className="boot-refresh" onClick={() => window.location.reload()}>{t("Refresh", "Обновить")}</button>
+            {androidHost ? (
+              <>
+                <h1>{t("No videos on this phone yet", "На телефоне пока нет видео")}</h1>
+                <p>
+                  {t(
+                    "KADR finds videos in Movies, Download, DCIM and other folders on this phone by itself. Put a movie into a folder or into the gallery and tap “Find videos”.",
+                    "KADR сам находит видео в папках «Фильмы», «Загрузки», DCIM и других на телефоне. Положите фильм в папку или в галерею и нажмите «Найти видео».",
+                  )}
+                </p>
+                <div className="scan-form boot-scan">
+                  <button type="button" id="androidRescan" onClick={() => void androidRescan()} disabled={scanBusy}>
+                    {scanBusy ? t("Searching…", "Ищем…") : t("Find videos", "Найти видео")}
+                  </button>
+                </div>
+                {scanError && <p className="scan-error">{scanError}</p>}
+                {scanMessage && <p className="scan-ok" role="status" aria-live="polite">{scanMessage}</p>}
+                <button className="boot-refresh" onClick={() => window.location.reload()}>{t("Refresh", "Обновить")}</button>
+              </>
+            ) : (
+              <>
+                <h1>{t("Catalog is empty", "Каталог пока пуст")}</h1>
+                <p>{t("Point KADR at a folder with movies or series. Files stay on this computer.", "Укажите папку с фильмами или сериалами. Файлы остаются на этом компьютере.")}</p>
+                <div className="scan-form boot-scan">
+                  <input
+                    value={folder}
+                    onChange={(e) => { setFolder(e.target.value); setScanError(""); }}
+                    placeholder={t("D:\\Movies", "D:\\Фильмы")}
+                    aria-label={t("Folder path", "Путь к папке")}
+                  />
+                  <button onClick={() => void scanFolder()} disabled={scanBusy}>
+                    {scanBusy ? t("Scanning…", "Сканируем…") : t("Scan folder", "Сканировать папку")}
+                  </button>
+                </div>
+                {scanError && <p className="scan-error">{scanError}</p>}
+                {scanMessage && <p className="scan-ok" role="status" aria-live="polite">{scanMessage}</p>}
+                <button className="boot-refresh" onClick={() => window.location.reload()}>{t("Refresh", "Обновить")}</button>
+              </>
+            )}
           </div>
         </main>
       </>
@@ -6038,6 +6742,7 @@ export default function App() {
      loading→true→false. Здесь остаются только производные данные. */
   const extraEpisodes = extraCurrent && !extraCurrent.loading ? extraCurrent.episodes : [];
   const extraFailed = Boolean(extraCurrent?.failed);
+  const detailCatalogOnly = detailKey.startsWith("tmdb:");
   const tabs: ["about" | "cast" | "episodes" | "similar" | "sources", string][] = [
     ["about", aboutLabel],
     ["cast", t("Cast", "Актёры")],
@@ -6045,7 +6750,11 @@ export default function App() {
   if (isSeries) tabs.push(["episodes", t("Episodes", "Серии")]);
   tabs.push(["sources", t("Online sources", "Онлайн-источники")]);
   tabs.push(["similar", t("More like this", "Похожее")]);
-  const activeTab = tabs.some(([key]) => key === detailTab) ? detailTab : "about";
+  // Онлайн-сериалы (TMDB) тоже получают вкладку «Серии»: API отдаёт список серий,
+  // а выбор серии сразу запускает её в плеере (без панели источников).
+  const detailHasEpisodes = !detailCatalogOnly || extraEpisodes.length > 0 || showEpisodesSkeleton;
+  const detailTabs = detailHasEpisodes ? tabs : tabs.filter(([key]) => key !== "episodes");
+  const activeTab = detailTabs.some(([key]) => key === detailTab) ? detailTab : "about";
   const tmdbCredit = (
     <p className="tmdb-credit">
       <a className="tmdb-credit-mark" href="https://www.themoviedb.org/" target="_blank" rel="noreferrer">
@@ -6060,6 +6769,12 @@ export default function App() {
     </p>
   );
   const openSettings = (opts?: { focusFolder?: boolean }) => {
+    // Phone layout and the Android app use the full settings screen: the old
+    // desktop sheet clipped its controls at phone widths and had fewer sections.
+    if (androidHost || window.matchMedia("(max-width: 880px)").matches) {
+      openV9Settings();
+      return;
+    }
     returnTo.current.push(document.activeElement as HTMLElement);
     // P3-фикс: каждый вход в настройки в kids-режиме начинается с PIN-гейта (даже если прошлый сеанс был разблокирован).
     if (kidsRef.current) setKidsSettingsUnlocked(false);
@@ -6273,30 +6988,10 @@ export default function App() {
     (activeProgress.total <= 0 || activeProgress.pos < activeProgress.total - 1) &&
     auto;
   const playText = resume ? t("Resume", "Продолжить") : t("Play", "Смотреть");
-  const playEpisode = async (ep: DetailEpisode) => {
+  const playEpisode = (ep: DetailEpisode) => {
     if (ep.season == null || ep.episode == null) return;
-    const titleId = f?.[12];
-    if (!titleId) return;
-    try {
-      const data = await api<{ items: SourceRow[]; hint: string }>(
-        `/api/titles/${encodeURIComponent(titleId)}/sources`,
-      );
-      const rows = Array.isArray(data.items) ? data.items : [];
-      const index = rows.findIndex((row) => row.season === ep.season && row.episode === ep.episode);
-      if (index >= 0) {
-        setSourceRows(rows);
-        setSourceHint(data.hint ?? "");
-        setSrc(index);
-        await start(index);
-      } else {
-        setSourceRows(rows);
-        setSourceHint(data.hint ?? "");
-        open("source", id);
-      }
-    } catch (error) {
-      setSourceHint(localizeError(error, ru, "sources"));
-      open("source", id);
-    }
+    // «Серии» на деталке: сразу запускаем выбранную серию (локальный файл, иначе онлайн с S/E).
+    void playTitle(id, { episode: { season: ep.season, episode: ep.episode } });
   };
   const activeSource = sourceRows[source];
   // task-71: bookmarks of the title that belong to the live source/episode (others shown dimmed in the list).
@@ -6304,8 +6999,158 @@ export default function App() {
   const visibleBookmarks = bmItems.filter((b) => !b.source_id || !hooksSourceId || b.source_id === hooksSourceId);
   /** task-52: активный прямой онлайн-поток (MP4/WebM). Пока он есть, <video> берёт его URL вместо /api/play. */
   const onlineStream = pluginsStream?.url ? pluginsStream : null;
+  // Шит «Параметры»: качество и озвучки берутся из живого hls.js-снимка, только пока играет HLS-поток.
+  const onlineHlsDiag = onlineStream?.hls && onlineDiag ? onlineDiag : null;
+  const onlineAudioTracks = onlineHlsDiag
+    ? onlineHlsDiag.audioTracks.map((track) => ({
+        index: track.index,
+        label: track.name.trim() || (track.lang ? track.lang.toUpperCase() : `${t("Track", "Дорожка")} ${track.index + 1}`),
+      }))
+    : [];
+  const onlineQualityLevels = (() => {
+    if (!onlineHlsDiag) return [] as { index: number; label: string; hint?: string }[];
+    const seen = new Set<string>();
+    const rows: { index: number; label: string; hint?: string; order: number }[] = [];
+    for (const lvl of onlineHlsDiag.levels) {
+      const height = Number(lvl.height) || 0;
+      const kbps = Number(lvl.bitrateKbps) || 0;
+      const key = height > 0 ? `h${height}` : lvl.name || `b${kbps}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const mbps = kbps > 0 ? `${(kbps / 1000).toFixed(1)} ${t("Mbps", "Мбит/с")}` : "";
+      const label = height > 0 ? `${height}p` : lvl.name || mbps || t("Source", "Источник");
+      rows.push({ index: lvl.index, label, hint: mbps || undefined, order: height > 0 ? height : kbps });
+    }
+    rows.sort((a, b) => b.order - a.order);
+    return rows.map(({ index, label, hint }) => ({ index, label, hint }));
+  })();
+  // ---- Android/TV cast: отправка текущего/нового выбора на привязанный ТВ ----
+  const castMeta = () => {
+    // Live refs: startNext/startOnlineForFilm can run from a closure created before the title switched.
+    const liveFilm = filmsRef.current[idRef.current] ?? f;
+    const titleText = (ru ? liveFilm?.[1] : liveFilm?.[0]) || liveFilm?.[0] || liveFilm?.[1] || "KADR";
+    const year = liveFilm?.[2];
+    return {
+      title: titleText,
+      year: year && year !== "—" && year !== "-" ? year : undefined,
+      titleId: liveFilm?.[12] || undefined,
+      kind: (liveFilm?.[16] === "series" ? "series" : liveFilm?.[16] === "movie" ? "movie" : "") as "series" | "movie" | "",
+    };
+  };
+  /** Облачный relay принимает только HTTPS-видео: показываем это понятным текстом. */
+  const castLoadFailText = (err?: string): string => {
+    if ((err || "").includes("cloud_https_only")) {
+      return t(
+        "KADR Cloud plays only HTTPS video (MP4/HLS). Local files and LAN streams are not reachable from the cloud — open an online source or switch «On TV» to LAN.",
+        "Облако KADR воспроизводит только HTTPS-видео (MP4/HLS). Локальные файлы и LAN-потоки из облака недоступны — откройте онлайн-источник или переключите «На ТВ» на LAN.",
+      );
+    }
+    return "";
+  };
+  const castOnlineToTv = async (receiverId: string, stream: OnlinePlayback, startPosition: number): Promise<boolean> => {
+    const cast = tvCastRef.current;
+    if (!receiverId || !stream || !stream.playUrl) return false;
+    let episodes: CastEpisode[] = [];
+    const pluginId = stream.pluginId || "";
+    const pageUrl = stream.itemId || "";
+    if ((pluginId === "org.kadr.lordfilm" || pluginId === "org.kadr.kinobase") && pageUrl) {
+      const ctrl = new AbortController();
+      const timer = window.setTimeout(() => ctrl.abort(), 3500);
+      try {
+        episodes = await fetchOnlineCastEpisodes(pluginId, pageUrl, ctrl.signal);
+      } catch {
+        episodes = [];
+      } finally {
+        window.clearTimeout(timer);
+      }
+    }
+    let subtitle: string | undefined;
+    if (stream.season != null && stream.episode != null && episodes.length) {
+      const hit = episodes.find((e) => e.season === stream.season && e.episode === stream.episode);
+      const title = (hit?.title || "").trim();
+      if (title && !/^Серия \d+$/.test(title)) subtitle = title;
+    }
+    let load = buildOnlineCastLoad(stream, { ...castMeta(), subtitle }, { startPosition, episodes });
+    if (!load) return false;
+    if (castLoadTooLarge(load)) load = { ...load, episodes: undefined };
+    if (castLoadTooLarge(load)) return false;
+    const res = await cast.loadFor(receiverId, load);
+    if (!res.ok) {
+      const msg = castLoadFailText(res.error);
+      if (msg) setCastExternalError(msg);
+    }
+    return res.ok;
+  };
+  const castLocalToTv = async (receiverId: string, row: SourceRow, startPosition: number, rowsOverride?: SourceRow[]): Promise<boolean> => {
+    const cast = tvCastRef.current;
+    if (!receiverId || !row || !row.playable) return false;
+    let load = buildLocalCastLoad(row, castMeta(), {
+      startPosition,
+      episodes: buildLocalCastDiv(rowsOverride ?? sourceRowsRef.current, -1),
+    });
+    if (!load) return false;
+    if (castLoadTooLarge(load)) load = { ...load, episodes: undefined };
+    if (castLoadTooLarge(load)) return false;
+    const res = await cast.loadFor(receiverId, load);
+    if (!res.ok) {
+      const msg = castLoadFailText(res.error);
+      if (msg) setCastExternalError(msg);
+    }
+    return res.ok;
+  };
+  /** «На ТВ»: отправить то, что открыто в плеере (онлайн-поток или локальный источник), и включить пульт. */
+  const castCurrentToTv = async (receiverId: string): Promise<boolean> => {
+    const cast = tvCastRef.current;
+    if (!cast || !receiverId) return false;
+    setCastExternalError("");
+    const v = videoRef.current;
+    const pos = v && Number.isFinite(v.currentTime) && v.currentTime > 1 ? v.currentTime : 0;
+    try {
+      let ok = false;
+      const stream = onlineSpecRef.current;
+      if (stream && stream.playUrl) {
+        ok = await castOnlineToTv(receiverId, stream, pos);
+      } else {
+        const row = cast.armed ? castLocalRef.current || activeSource : activeSource;
+        if (row && row.playable) ok = await castLocalToTv(receiverId, row, pos);
+      }
+      if (ok) {
+        try { videoRef.current?.pause(); } catch {}
+        cast.arm(receiverId);
+      }
+      return ok;
+    } catch {
+      return false;
+    }
+  };
   const watchOnline = (stream: OnlinePlayback) => {
     if (!stream.playUrl) return;
+    if (tvCastRef.current.armed && tvCastRef.current.linked) {
+      // ТВ-режим: телефон — пульт. Локальное видео не запускаем, отправляем load на ТВ.
+      try { videoRef.current?.pause(); } catch {}
+      setCastExternalError("");
+      onlineSpecRef.current = stream;
+      setOnlineSpecState(stream);
+      castLocalRef.current = null;
+      setSourcesOpen(false);
+      setEpisodesOpen(false);
+      setPlaybackError("");
+      setVideoReady(false);
+      setVideoTime(0);
+      setVideoDuration(0);
+      setNextCountdown(null);
+      nextIndexRef.current = -1;
+      if (!stackRef.current.includes("player")) {
+        returnTo.current.push(document.activeElement as HTMLElement);
+      }
+      route((old) => (old.includes("player") ? old : [...old, "player"]));
+      const receiverId = tvCastRef.current.activeId;
+      tvCastRef.current.openLayer();
+      void castOnlineToTv(receiverId, stream, 0).then((ok) => {
+        if (!ok) setCastExternalError((prev) => prev || t("Could not send this video to the TV.", "Не удалось отправить это видео на ТВ."));
+      });
+      return;
+    }
     if (view === "player") {
       try { videoRef.current?.pause(); } catch {}
     }
@@ -6320,19 +7165,74 @@ export default function App() {
     const adaptive = isAdaptiveProtocol(stream.protocol);
     const entry = { id: `online:${stream.candidateId}`, url: stream.playUrl, hls: adaptive };
     onlineSpecRef.current = stream;
+    setOnlineSpecState(stream);
+    setSourcesOpen(false);
+    setEpisodesOpen(false);
     playingStreamRef.current = entry;
     setPluginsStream(entry);
     setPlaybackItem(stream.titleId || entry.id);
     pause(false);
     osd(true);
+    if (!stackRef.current.includes("player")) {
+      returnTo.current.push(document.activeElement as HTMLElement);
+    }
     route((old) => (old.includes("player") ? old : [...old, "player"]));
     requestAnimationFrame(() => {
       requestAnimationFrame(() => document.getElementById("playerBack")?.focus({ preventScroll: true }));
     });
   };
+  const switchLocalInPlayer = (index: number) => {
+    const row = sourceRows[index];
+    if (!row || !row.playable) return;
+    if (tvCastRef.current.armed && tvCastRef.current.linked) {
+      // ТВ-режим: выбранный локальный источник уходит на ТВ, телефон остаётся пультом.
+      try { videoRef.current?.pause(); } catch {}
+      setCastExternalError("");
+      setOnlineSpecState(null);
+      castLocalRef.current = row;
+      setPlaybackError("");
+      setVideoReady(false);
+      setSourcesOpen(false);
+      setEpisodesOpen(false);
+      const receiverId = tvCastRef.current.activeId;
+      tvCastRef.current.openLayer();
+      void castLocalToTv(receiverId, row, 0).then((ok) => {
+        if (!ok) setCastExternalError((prev) => prev || t("Could not send this source to the TV.", "Не удалось отправить этот источник на ТВ."));
+      });
+      return;
+    }
+    if (playingStreamRef.current) {
+      try { videoRef.current?.pause(); } catch {}
+      playingStreamRef.current = null;
+    }
+    onlineSpecRef.current = null;
+    setOnlineSpecState(null);
+    setPluginsStream(null);
+    void start(index);
+  };
+  // Серии можно выбирать для онлайн-сериалов LordFilm/Kinobase и для локальных сериалов со строками серий.
+  const onlineEpisodeSource = (() => {
+    const spec = onlineSpecState;
+    const pluginId = spec?.pluginId || "";
+    const pageUrl = spec?.itemId || "";
+    if (!pageUrl || (pluginId !== "org.kadr.lordfilm" && pluginId !== "org.kadr.kinobase")) return null;
+    return { pluginId, pageUrl, season: spec?.season, episode: spec?.episode };
+  })();
+  const hasLocalEpisodeRows = sourceRows.some((row) => row.season != null && row.episode != null);
+  const isSeriesTitle = f?.[16] === "series";
+  // Фильм в онлайн-плеере (Kinobase/LordFilm) не получает кнопку «Серии»: только сериалы
+  // (или поток, уже разрешённый с номером сезона/серии).
+  const canPickEpisodes =
+    playing &&
+    ((onlineEpisodeSource != null && (isSeriesTitle || onlineEpisodeSource.season != null)) ||
+      (isSeriesTitle && hasLocalEpisodeRows));
   const sourceEpisodeLabel =
     activeSource?.season != null && activeSource?.episode != null
       ? `S${String(activeSource.season).padStart(2, "0")}E${String(activeSource.episode).padStart(2, "0")}`
+      : "";
+  const onlineEpisodeLabel =
+    onlineEpisodeSource?.season != null && onlineEpisodeSource?.episode != null
+      ? `S${onlineEpisodeSource.season} E${onlineEpisodeSource.episode}`
       : "";
   // Player extras: PiP button only when the standard API exists (or Safari's webkit presentation mode),
   // Cast only when the Remote Playback API is really exposed by this browser.
@@ -6450,7 +7350,7 @@ export default function App() {
     if (!card.remote) return;
     const match = localMatch(card.remote);
     if (match >= 0) open("detail", match);
-    else setQuickLook(card.remote);
+    else openRemoteTitle(card.remote);
   };
 
   const detailEpisodes: DetailEpisode[] = extraEpisodes.map((ep) => {
@@ -6661,20 +7561,16 @@ export default function App() {
     const target = item.episode;
     if (target && item.kind === "series") {
       if (item.action === "episode") {
-        // Start the concrete SxxEyy: sources are matched by season/episode once loaded.
-        pendingPlayRef.current = { titleId: item.title_id, episode: { season: target.season, episode: target.episode } };
-        show(index);
-        open("source", index);
+        // Start the concrete SxxEyy: local/online sources are matched by season/episode once loaded.
+        void playTitle(index, { episode: { season: target.season, episode: target.episode } });
         return;
       }
-      // Resume a saved episode position via the detail player.
-      show(index);
-      open("source", index);
+      // Resume a saved episode position in the player.
+      void playTitle(index);
       return;
     }
     if (item.action === "resume" && item.kind === "movie") {
-      show(index);
-      open("source", index);
+      void playTitle(index);
       return;
     }
     if (item.action === "episode") {
@@ -6778,13 +7674,38 @@ export default function App() {
 
   const heroGenreKeys = new Set(genreKeysOf(heroIndex));
   // KADR · детский режим (task-45): TMDB-рекомендации/тренды фильтруются по той же эвристике, что и локальный каталог.
+  // Personal shelf first: when the viewer has signals (ratings, favourites,
+  // watchlist, history) the backend blends TMDB picks around those titles.
+  // Not tied to `detail`: the shelf under an open detail layer must stay the same list,
+  // otherwise the opener card is detached and Back loses / misplaces focus.
+  const personalRecsActive = forYou.items.length > 0;
+  const recSourceItems = personalRecsActive ? forYou.items : recs.items;
   const recCards = (kidsActive
-    ? recs.items.filter((title) => kidsAllowed((title.genres ?? []).map((g) => g?.name?.en || g?.name?.ru || ""), ratingOf(title)))
-    : recs.items
+    ? recSourceItems.filter((title) => kidsAllowed((title.genres ?? []).map((g) => g?.name?.en || g?.name?.ru || ""), ratingOf(title)))
+    : recSourceItems
   ).map(remoteCard);
   // TMDB-рекомендации якорятся на hero-тайтле, но формулировка «вы смотрели /
   // вас заинтересовало» появляется, только если у него реально есть прогресс/избранное.
-  const heroRecReason = recReasonFrom(heroIndex, heroGenres);
+  const forYouNames = forYou.basedOn.slice(0, 2).map((row) => `«${row.title}»`).join(", ");
+  const forYouQueriesRu = forYou.queries.slice(0, 2).map((q) => `«${q}»`).join(", ");
+  const forYouQueriesEn = forYou.queries.slice(0, 2).map((q) => `“${q}”`).join(", ");
+  const forYouGenresRu = forYou.genres.slice(0, 2).map((g) => g.ru || g.en).join(", ");
+  const heroRecReason = personalRecsActive
+    ? forYou.queries.length
+      ? t(
+          `Personal picks: because you searched for ${forYouQueriesEn}${forYouNames ? `, plus more like ${forYou.basedOn.slice(0, 2).map((row) => `“${row.title}”`).join(", ")}` : ""}.`,
+          `Подобрано под вас: вы искали ${forYouQueriesRu}${forYouNames ? `, ещё похожее на ${forYouNames}` : ""}${forYouGenresRu ? ` · любимые жанры: ${forYouGenresRu}` : ""}.`,
+        )
+      : forYouNames
+      ? t(
+          `Personal picks: more like ${forYou.basedOn.slice(0, 2).map((row) => `“${row.title}”`).join(", ")} — based on your ratings, saved titles, search and watch history.`,
+          `Подобрано под вас: похожее на ${forYouNames} — по вашим оценкам, избранному, поиску и истории просмотров.`,
+        )
+      : t(
+          "Personal picks based on your ratings, saved titles, search and watch history.",
+          "Подобрано под вас — по вашим оценкам, избранному, поиску и истории просмотров.",
+        )
+    : recReasonFrom(heroIndex, heroGenres);
   // Своя подборка из библиотеки: сначала из того, что пользователь реально смотрел
   // (жанровый вкус), затем — похожее на текущий hero («выбор редакции»), затем топ.
   const tasteRanked = watchedGenreKeys.size
@@ -6859,6 +7780,15 @@ export default function App() {
         }
       : null;
 
+  // The picks shelf is chosen once its source has settled (personal picks, hero-based
+  // TMDB list, or library highlights). Until then a same-height ghost shelf holds the
+  // place, so cards never swap or jump under the pointer/focus after load.
+  const recsSettled: boolean =
+    forYou.settled &&
+    // "idle" means there is nothing to anchor recommendations to (empty library):
+    // that is a settled state too, otherwise the ghost shelf stays forever.
+    (personalRecsActive || recs.status !== "loading");
+
   const remoteSeen = new Set<string>();
   /** KADR · детский режим (task-45): удалённые подборки TMDB без жанров в ответе не пропускаем в детей. */
   const kidsRemoteOk = (title: ApiTitle): boolean =>
@@ -6882,41 +7812,36 @@ export default function App() {
   });
   const trendingCards = takeRemote(discovery.trending, 12);
 
-  const searchMatches: { index: number; card: RailCard; meta: string }[] = (() => {
-    const q = normText(query);
-    if (!q) return [];
-    const pool: { index: number; title: string; original: string; year: string; kind: string }[] = [];
-    for (const i of ids) {
-      const m = films[i];
-      if (!m) continue;
-      pool.push({
-        index: i,
-        title: normText(m[1] || m[0]),
-        original: normText(m[0]),
-        year: m[2] !== "—" ? m[2] : "",
-        kind: m[16] === "series" ? t("series", "сериал") : t("film", "фильм"),
-      });
-    }
-    return pool
-      .filter(
-        (e) =>
-          e.title.startsWith(q) ||
-          e.title.includes(" " + q) ||
-          e.original.startsWith(q) ||
-          e.original.includes(" " + q),
-      )
-      .sort(
-        (a, b) =>
-          Number(b.title.startsWith(q)) - Number(a.title.startsWith(q)) ||
-          Number(b.original.startsWith(q)) - Number(a.original.startsWith(q)),
-      )
-      .slice(0, 5)
-      .map((e) => ({
-        index: e.index,
-        card: localCard(e.index) as RailCard,
-        meta: [e.year, e.kind].filter(Boolean).join(" · "),
-      }));
-  })();
+  // Мгновенные живые совпадения для поиска: локальный каталог (без задержки) + TMDB.
+  /** TMDB-ответ приходит на языке UI: в ru — ru-название + оригинал, в en — en-название. */
+  const v9RemoteTitle = (hit: Extract<V9SearchHit, { source: "tmdb" }>) =>
+    ru
+      ? { ru: hit.title, en: hit.original_title || hit.title }
+      : { ru: hit.title, en: hit.title };
+  const v9RemoteOf = (hit: Extract<V9SearchHit, { source: "tmdb" }>): ApiTitle => ({
+    id: "tmdb:" + hit.kind + ":" + hit.tmdb_id,
+    kind: hit.kind === "tv" ? "series" : "movie",
+    title: v9RemoteTitle(hit),
+    original_title: hit.original_title || null,
+    year: hit.year ?? null,
+    rating: null,
+    genres: [],
+    synopsis: hit.overview ? { ru: hit.overview, en: hit.overview } : null,
+  });
+  // В детском режиме удалённые совпадения TMDB не показываем (та же политика, что у подборок).
+  const v9VisibleHits = v9Search.hits.filter(
+    (hit) => hit.source === "local" || !kidsActive || kidsRemoteOk(v9RemoteOf(hit)),
+  );
+  const v9LiveCards: RailCard[] =
+    page === 4
+      ? v9VisibleHits
+          .map((hit) => {
+            if (hit.source === "local") return localCard(hit.index);
+            const card = remoteCard(v9RemoteOf(hit));
+            return hit.poster ? { ...card, poster: hit.poster } : card;
+          })
+          .filter((card): card is RailCard => Boolean(card))
+      : [];
 
   const sortPage = (list: number[]): number[] => {
     const copy = [...list];
@@ -6993,58 +7918,57 @@ export default function App() {
   ];
   const sortLabel = sortOptions.find((option) => option.value === browseSort)?.label ?? sortOptions[0].label;
   const pageDiscoveryList = page === 1 ? discovery.movies : discovery.series;
-  const pageDiscoveryCards = pageDiscoveryList
-    .filter((title) => !kidsActive || kidsRemoteOk(title))
-    .map(remoteCard)
-    .slice(0, 14);
+  // Личные рекомендации важнее общей ленты TMDB: сначала «Подобрано под вас»
+  // (по оценкам, избранному, поиску и истории), затем — добор из TMDB.
+  const pageKind = page === 1 ? "movie" : "series";
+  // Личные подборки идут мимо remoteSeen: на «Фильмах»/«Сериалах» этот блок —
+  // единственное место, где они видны, и вычитать их из верхней полки главной нельзя.
+  const personalPageCards = takeRemote(
+    forYou.items.filter((title) => title.kind === pageKind),
+    14,
+    new Set<string>(),
+  );
+  const pageDiscoveryCards =
+    personalPageCards.length > 0
+      ? personalPageCards
+      : pageDiscoveryList
+          .filter((title) => !kidsActive || kidsRemoteOk(title))
+          .map(remoteCard)
+          .filter((card, index, list) => list.findIndex((other) => other.key === card.key) === index)
+          .slice(0, 14);
+  const personalPageReason = forYou.queries.length
+    ? t(
+        `Because you searched for ${forYou.queries.slice(0, 2).map((q) => `“${q}”`).join(", ")}${forYou.genres.length ? ` · genres: ${forYou.genres.slice(0, 2).map((g) => g.en || g.ru).join(", ")}` : ""}.`,
+        `Потому что вы искали ${forYou.queries.slice(0, 2).map((q) => `«${q}»`).join(", ")}${forYou.genres.length ? ` · жанры: ${forYou.genres.slice(0, 2).map((g) => g.ru || g.en).join(", ")}` : ""}.`,
+      )
+    : forYou.basedOn.length
+      ? t(
+          `More like ${forYou.basedOn.slice(0, 2).map((row) => `“${row.title}”`).join(", ")} — based on your ratings, saved titles, search and watch history.`,
+          `Похожее на ${forYou.basedOn.slice(0, 2).map((row) => `«${row.title}»`).join(", ")} — по вашим оценкам, избранному, поиску и истории просмотров.`,
+        )
+      : t(
+          "Based on your ratings, saved titles, search and watch history.",
+          "По вашим оценкам, избранному, поиску и истории просмотров.",
+        );
   const pageDiscovery =
     pageDiscoveryCards.length > 0
-      ? {
-          title: t("Also on TMDB", "Ещё в каталоге TMDB"),
-          note: t(
-            "Titles from TMDB that are not required to be in your library.",
-            "Тайтлы из каталога TMDB; их может не быть в вашей библиотеке.",
-          ),
-          cards: pageDiscoveryCards,
-        }
+      ? personalPageCards.length > 0
+        ? {
+            title: t("Picked for you", "Подобрано под вас"),
+            note: personalPageReason,
+            cards: pageDiscoveryCards,
+          }
+        : {
+            title: t("Also on TMDB", "Ещё в каталоге TMDB"),
+            note: t(
+              "Titles from TMDB that are not required to be in your library.",
+              "Тайтлы из каталога TMDB; их может не быть в вашей библиотеке.",
+            ),
+            cards: pageDiscoveryCards,
+          }
       : null;
 
-  const sheet = (title: string, kicker: string, onClose: () => void, body: ReactNode, idPrefix: string, variant?: string) => (
-    <div className="sheet-layer" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <aside
-        className={"sheet" + (variant ? " " + variant : "")}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={"sheet-title-" + idPrefix}
-        onKeyDown={(e) => {
-          if (e.key !== "Tab") return;
-          const sheetEl = e.currentTarget;
-          const focusables = Array.from(
-            sheetEl.querySelectorAll<HTMLElement>("button:not([disabled]), input:not([disabled]), select, textarea, a[href], [tabindex]:not([tabindex='-1'])"),
-          ).filter((n) => n.offsetParent !== null);
-          if (!focusables.length) return;
-          e.preventDefault();
-          const at = focusables.indexOf(document.activeElement as HTMLElement);
-          const next = at + (e.shiftKey ? -1 : 1);
-          focusables[next < 0 ? focusables.length - 1 : next >= focusables.length ? 0 : next].focus();
-        }}
-      >
-        <div className="sheet-top">
-          <div>
-            <div className="sheet-kicker">{kicker}</div>
-            <h2 id={"sheet-title-" + idPrefix}>{title}</h2>
-          </div>
-          <button id={idPrefix + "close"} data-row={0} className="close-btn my-close" aria-label={t("Close", "Закрыть")} onClick={onClose}>
-            <X />
-          </button>
-        </div>
-        <div className="sheet-body">{body}</div>
-      </aside>
-    </div>
-  );
-
   const settingsSheet = view === "settingsSheet";
-  const sourceSheet = view === "source";
   /** P3-фикс: в kids-режиме содержимое настроек не рендерится, пока родитель не ввёл PIN (гейт на весь шит). */
   const kidsSettingsGate = settingsSheet && kidsActive && !kidsSettingsUnlocked;
   /* Settings sheet rows: data-row is sequential in DOM order so ↑↓ walk every control. */
@@ -7168,11 +8092,15 @@ export default function App() {
                     onChange={(e) => setV9Query(e.target.value)}
                     onKeyDown={(e) => {
                       if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); setV9SearchOpen(false); setV9Query(""); }
-                      if (e.key === "Enter" && v9Search.hits[0]) { e.preventDefault(); v9OpenHit(v9Search.hits[0]); }
+                      if (e.key === "Enter") { e.preventDefault(); showSearchResults(v9Query); }
                     }}
                     placeholder={t("Films, series, original titles…", "Фильмы, сериалы, оригинальные названия…")}
                     aria-label={t("Search", "Поиск")}
+                    aria-controls="v9-search-results"
+                    aria-expanded={v9Query.trim().length > 0}
+                    aria-autocomplete="list"
                     spellCheck={false}
+                    autoComplete="off"
                   />
                   {v9Search.remoteBusy && <LoaderCircle className="v9-spin v9-search__spin" size={18} aria-hidden="true" />}
                   <button type="button" className="v9-iconbtn" onClick={() => { setV9SearchOpen(false); setV9Query(""); }} aria-label={t("Close", "Закрыть")}>
@@ -7181,47 +8109,83 @@ export default function App() {
                 </div>
                 {v9Query.trim().length < 1 ? (
                   <div className="v9-search__hint">
-                    <span>KADR TV</span>
+                    <span className="v9-search__kicker">KADR · SEARCH</span>
                     <b>{t("Find anything", "Найдите что угодно")}</b>
-                    <p>{t("Start typing a Russian or original title — the catalogue is checked first, then TMDB online.", "Начните вводить название по-русски или оригинальное — сначала проверяется каталог, затем TMDB онлайн.")}</p>
-                  </div>
-                ) : (
-                  <div className="v9-search__results" role="listbox" aria-label={t("Results", "Результаты")}>
-                    {v9Search.hits.length === 0 && !v9Search.remoteBusy && (
-                      <div className="v9-search__empty">
-                        <b>{t("Nothing found", "Ничего не найдено")}</b>
-                        <span>{t("Check the spelling or try the original title.", "Проверьте написание или попробуйте оригинальное название.")}</span>
-                        {!v9Search.remoteAvailable && <small>{t("Online search is unavailable right now — only the local catalogue is shown.", "Онлайн-поиск сейчас недоступен — показан только локальный каталог.")}</small>}
+                    <p>{t("Start typing — catalogue matches appear instantly, then TMDB online. Press Enter to open the full results page and keep refining there.", "Начните вводить — каталог отвечает мгновенно, затем подключается TMDB. Нажмите Enter, чтобы открыть страницу результатов и продолжить уточнять запрос там.")}</p>
+                    {!kidsActive && searchHistory.length > 0 && (
+                      <div className="v9-search__recent" aria-label={t("Recent searches", "Недавние запросы")}>
+                        {searchHistory.slice(0, 5).map((item) => (
+                          <button
+                            key={item}
+                            type="button"
+                            className="v9-search__recent-chip"
+                            onClick={() => {
+                              setV9Query(item);
+                              requestAnimationFrame(() => document.getElementById("v9SearchInput")?.focus());
+                            }}
+                          >
+                            {item}
+                          </button>
+                        ))}
                       </div>
                     )}
-                    {v9Search.hits.map((hit) => (
-                      <button
-                        key={hit.source === "local" ? "l:" + hit.id : "t:" + hit.kind + hit.tmdb_id}
-                        type="button"
-                        role="option"
-                        aria-selected={false}
-                        className="v9-search__hit"
-                        onClick={() => v9OpenHit(hit)}
-                      >
-                        <span className="v9-search__poster">
-                          {hit.poster
-                            ? <img src={displayableImageUrl(hit.poster) || ""} alt="" loading="lazy" />
-                            : <Clapperboard size={22} aria-hidden="true" />}
-                        </span>
-                        <span className="v9-search__copy">
-                          <b>{hit.title}</b>
-                          <small>
-                            {[hit.kind === "series" || hit.kind === "tv" ? t("Series", "Сериал") : t("Film", "Фильм"), hit.year || ""].filter(Boolean).join(" · ")}
-                            {hit.original_title && hit.original_title !== hit.title ? " · " + hit.original_title : ""}
-                          </small>
-                          {((("overview" in hit) && hit.overview) || (("synopsis" in hit) && hit.synopsis)) ? <span className="v9-search__desc">{firstSentence(String((("overview" in hit) && hit.overview) || (("synopsis" in hit) && hit.synopsis) || ""), 150)}</span> : null}
-                        </span>
-                        <span className={"v9-search__badge" + (hit.source === "tmdb" ? " is-remote" : "")}>
-                          {hit.source === "tmdb" ? "TMDB" : t("In catalogue", "В каталоге")}
-                        </span>
-                      </button>
-                    ))}
                   </div>
+                ) : (
+                  <>
+                    <div className="v9-search__results" id="v9-search-results" role="listbox" aria-label={t("Results", "Результаты")}>
+                      {v9VisibleHits.length === 0 && v9Search.remoteBusy && (
+                        <div className="v9-search__empty is-loading">
+                          <LoaderCircle className="v9-spin" size={20} aria-hidden="true" />
+                          <b>{t("Looking for matches…", "Ищем совпадения…")}</b>
+                          <span>{t("The catalogue responds instantly, TMDB joins in a moment.", "Каталог отвечает сразу, TMDB подключается через мгновение.")}</span>
+                        </div>
+                      )}
+                      {v9VisibleHits.length === 0 && !v9Search.remoteBusy && (
+                        <div className="v9-search__empty">
+                          <b>{t("Nothing found", "Ничего не найдено")}</b>
+                          <span>{t("Check the spelling or try the original title.", "Проверьте написание или попробуйте оригинальное название.")}</span>
+                          {!v9Search.remoteAvailable && <small>{t("Online search is unavailable right now — only the local catalogue is shown.", "Онлайн-поиск сейчас недоступен — показан только локальный каталог.")}</small>}
+                        </div>
+                      )}
+                      {v9VisibleHits.map((hit) => (
+                        <button
+                          key={hit.source === "local" ? "l:" + hit.id : "t:" + hit.kind + hit.tmdb_id}
+                          type="button"
+                          role="option"
+                          aria-selected={false}
+                          className="v9-search__hit"
+                          onClick={() => v9OpenHit(hit)}
+                        >
+                          <span className="v9-search__poster">
+                            {hit.poster
+                              ? <img src={displayableImageUrl(hit.poster) || ""} alt="" loading="lazy" />
+                              : <Clapperboard size={22} aria-hidden="true" />}
+                          </span>
+                          <span className="v9-search__copy">
+                            <b>{hit.title}</b>
+                            <small>
+                              {[hit.kind === "series" || hit.kind === "tv" ? t("Series", "Сериал") : t("Film", "Фильм"), hit.year || ""].filter(Boolean).join(" · ")}
+                              {hit.original_title && hit.original_title !== hit.title ? " · " + hit.original_title : ""}
+                            </small>
+                            {((("overview" in hit) && hit.overview) || (("synopsis" in hit) && hit.synopsis)) ? <span className="v9-search__desc">{firstSentence(String((("overview" in hit) && hit.overview) || (("synopsis" in hit) && hit.synopsis) || ""), 150)}</span> : null}
+                          </span>
+                          <span className={"v9-search__badge" + (hit.source === "tmdb" ? " is-remote" : "")}>
+                            {hit.source === "tmdb" ? "TMDB" : t("In catalogue", "В каталоге")}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                    <div className="v9-search__foot">
+                      <span className="v9-search__foot-hint">
+                        <kbd>Enter</kbd>
+                        {t("open the results page — the query stays editable", "откроет страницу результатов — запрос можно изменить")}
+                      </span>
+                      <button type="button" className="v9-search__all" onClick={() => showSearchResults(v9Query)}>
+                        {t("All results", "Все результаты")}
+                        <CornerDownLeft size={14} aria-hidden="true" />
+                      </button>
+                    </div>
+                  </>
                 )}
               </div>
             </div>
@@ -7246,7 +8210,7 @@ export default function App() {
                         : t("Screen: Home", "Экран: Главная")}
           </div>
           {/* P3-фикс: при открытом PIN-диалоге фоновый app-shell inert — фокус не уходит из модалки. */}
-          <div className="app-shell" inert={Boolean(quickLook) || onboardOpen || helpOpen || remoteOpen || Boolean(kidsPrompt)}>
+          <div className="app-shell" inert={Boolean(quickLook) || onboardOpen || helpOpen || remoteOpen || v9SearchOpen || Boolean(kidsPrompt)}>
             {/* v9 · закреплённая левая панель с капсулой (концепт 7 v8) */}
             {!playing && (
               <aside className="v9-side" aria-label={t("Navigation", "Навигация")}>
@@ -7257,23 +8221,28 @@ export default function App() {
                   aria-label={"KADR — " + t("home", "на главную")}
                 >
                   <i className="v9-side__mark" aria-hidden="true" />
-                  <b>KADR</b><sup>TV</sup>
+                  <span className="v9-side__brandtext">
+                    <b>КАДР</b>
+                    <span className="v9-side__tag">{t("private cinema", "частный кинотеатр")}</span>
+                  </span>
                 </a>
                 <div className="v9-side__group">
-                  <div className="v9-side__cap">{t("Sections", "Разделы")}</div>
+                  <div className="v9-side__cap">{t("Cinema", "Кино")}</div>
                   {[
-                    { p: 0, icon: <Home size={18} strokeWidth={1.7} aria-hidden="true" />, label: t("Home", "Главная") },
-                    { p: -1, icon: <Search size={18} strokeWidth={1.7} aria-hidden="true" />, label: t("Search", "Поиск") },
-                    { p: 3, icon: <LibraryBig size={18} strokeWidth={1.7} aria-hidden="true" />, label: t("Library", "Библиотека") },
-                    { p: 1, icon: <Film size={18} strokeWidth={1.7} aria-hidden="true" />, label: t("Movies", "Фильмы") },
-                    { p: 2, icon: <Tv size={18} strokeWidth={1.7} aria-hidden="true" />, label: t("Series", "Сериалы") },
-                    { p: 5, icon: <Puzzle size={18} strokeWidth={1.7} aria-hidden="true" />, label: t("Plugins", "Плагины") },
+                    { p: 0, icon: <Home size={18} strokeWidth={1.6} aria-hidden="true" />, label: t("Home", "Главная") },
+                    { p: 1, icon: <Film size={18} strokeWidth={1.6} aria-hidden="true" />, label: t("Movies", "Фильмы") },
+                    { p: 2, icon: <Tv size={18} strokeWidth={1.6} aria-hidden="true" />, label: t("Series", "Сериалы") },
+                    { p: 3, icon: <LibraryBig size={18} strokeWidth={1.6} aria-hidden="true" />, label: t("Library", "Библиотека") },
+                    { p: 5, icon: <Puzzle size={18} strokeWidth={1.6} aria-hidden="true" />, label: t("Plugins", "Плагины") },
+                    { p: -1, icon: <Search size={18} strokeWidth={1.6} aria-hidden="true" />, label: t("Search", "Поиск") },
                   ].map((item) => (
                     <button
                       key={item.label}
                       id={"v9nav-" + item.p}
                       type="button"
                       className={"v9-side__item" + (!v9Settings && !v9SearchOpen && item.p >= 0 && page === item.p ? " is-active" : "")}
+                      aria-label={item.label}
+                      title={item.label}
                       aria-current={!v9Settings && !v9SearchOpen && item.p >= 0 && page === item.p ? "page" : undefined}
                       onClick={() => {
                         if (item.p === -1) {
@@ -7299,19 +8268,23 @@ export default function App() {
                     id="v9nav-settings"
                     type="button"
                     className={"v9-side__item" + (v9Settings ? " is-active" : "")}
+                    aria-label={t("Settings", "Настройки")}
+                    title={t("Settings", "Настройки")}
                     aria-current={v9Settings ? "page" : undefined}
                     onClick={() => openV9Settings()}
                   >
-                    <span className="v9-side__icon" aria-hidden="true"><Settings size={18} strokeWidth={1.7} /></span>
+                    <span className="v9-side__icon" aria-hidden="true"><Settings size={18} strokeWidth={1.6} /></span>
                     <span className="v9-side__label">{t("Settings", "Настройки")}</span>
                   </button>
                   <button
                     id="v9nav-remote"
                     type="button"
                     className="v9-side__item"
+                    aria-label={t("Remote", "Пульт")}
+                    title={t("Remote", "Пульт")}
                     onClick={() => openV9Settings("remote")}
                   >
-                    <span className="v9-side__icon" aria-hidden="true"><Smartphone size={18} strokeWidth={1.7} /></span>
+                    <span className="v9-side__icon" aria-hidden="true"><Smartphone size={18} strokeWidth={1.6} /></span>
                     <span className="v9-side__label">{t("Remote", "Пульт")}</span>
                   </button>
                 </div>
@@ -7319,7 +8292,7 @@ export default function App() {
                 <div className="v9-side__foot">
                   <span className={"v9-side__dot" + (conn === "ok" ? " is-on" : "")} aria-hidden="true" />
                   <div>
-                    <b>{conn === "ok" ? t("Online", "Онлайн") : t("Offline", "Нет связи")}</b>
+                    <b>{conn === "ok" ? t("Server online", "Сервер онлайн") : t("Server offline", "Сервер недоступен")}</b>
                     <small>{titleCount} {ru ? pluralRu(titleCount, "тайтл", "тайтла", "тайтлов") : titleCount === 1 ? "title" : "titles"} · KADR-NAS</small>
                   </div>
                 </div>
@@ -7539,6 +8512,21 @@ export default function App() {
                         <span className="kadr-drawer-label">{t("Settings", "Настройки")}</span>
                       </button>
                       <button
+                        id="topTvCast"
+                        type="button"
+                        hidden={kidsActive}
+                        className="kadr-drawer-link kadr-drawer-settings"
+                        onClick={() => {
+                          closeMenu(false);
+                          tvCast.openLayer();
+                        }}
+                        aria-label={t("Watch on TV", "Смотреть на ТВ")}
+                      >
+                        <Tv className="kadr-drawer-icon" size={16} strokeWidth={1.6} aria-hidden="true" />
+                        <span className="kadr-drawer-label">{t("On TV", "На ТВ")}</span>
+                        {tvCast.armed && tvCast.linked && <span className="kadr-drawer-remote-dot" aria-hidden="true" title={t("TV mode is on", "Режим ТВ включён")} />}
+                      </button>
+                      <button
                         id="topRemote"
                         type="button"
                         hidden={kidsActive}
@@ -7578,7 +8566,7 @@ export default function App() {
             <div
               ref={mainRef}
               className={"main-pane" + (home && !detail ? " home-pane" : "")}
-              inert={detail || sourceSheet || settingsSheet || (menuOpen && menuPinned)}
+              inert={detail || settingsSheet || (menuOpen && menuPinned)}
               onScroll={(e) => {
                 const next = e.currentTarget.scrollTop > 12;
                 if (next !== topScrolled) setTopScrolled(next);
@@ -7593,6 +8581,8 @@ export default function App() {
                   onEnabled={setLanRemote}
                   onLanguage={toggleLanguage}
                   onMotion={() => updatePrefs({ reducedMotion: !prefs.reducedMotion })}
+                  navLayout={prefs.navLayout}
+                  onNavLayout={(layout) => updatePrefs({ navLayout: layout })}
                   onResume={toggleAuto}
                   onAutoplay={() => updatePrefs({ autoplayNext: !prefs.autoplayNext })}
                   onSkipIntro={() => updatePrefs({ skipIntro: !prefs.skipIntro })}
@@ -7617,6 +8607,8 @@ export default function App() {
                   titleCount={titleCount}
                   libraryFiles={libraryFiles}
                   demo={demo}
+                  androidHost={androidHost}
+                  onAndroidRescan={() => { if (!scanBusy) void androidRescan(); }}
                   folder={folder}
                   scanBusy={scanBusy}
                   scanError={scanError}
@@ -7692,7 +8684,8 @@ export default function App() {
                       });
                     }
                   }}
-                  onHeroPlay={() => open("source", heroIndex)}
+                  onHeroPlay={() => void playTitle(heroIndex)}
+                  onHeroTv={() => tvCast.openLayer()}
                   onHeroInfo={() => open("detail", heroIndex)}
                   onHeroSave={() => toggleSaved(heroIndex)}
                   heroSaved={heroSaved}
@@ -7703,7 +8696,8 @@ export default function App() {
                   onRandomTitle={openApiTitle}
                   continueItems={continueItems}
                   continueReason={continueReason}
-                  recommend={recommendBlock}
+                  recommend={recsSettled ? recommendBlock : null}
+                  recommendLoading={!recsSettled}
                   newTitles={newInLibrary}
                   rails={kidsActive && titleCount === 0 ? [] : homeRails}
                   onRailActivate={onRailActivate}
@@ -7714,10 +8708,14 @@ export default function App() {
                   onOpen={openCard}
                   onResume={(card) => {
                     if (card.localIndex == null) return;
-                    show(card.localIndex);
-                    open("source", card.localIndex);
+                    void playTitle(card.localIndex);
                   }}
                   onOpenSettings={() => openSettings()}
+                  androidHost={androidHost}
+                  onAndroidRescan={() => { if (!scanBusy) void androidRescan(); }}
+                  scanBusy={scanBusy}
+                  scanError={scanError}
+                  scanMessage={scanMessage}
                   addTile={!demo}
                 />
               ) : page === 4 ? (
@@ -7732,6 +8730,7 @@ export default function App() {
                     // P7: ввод — это ещё не загрузка; loading поднимет эффект при реальном старте fetch.
                     if (value.trim().length > 0) setSearchPending(true);
                     else {
+                      setSearchCommitted(false);
                       setSearchLoading(false);
                       setSearchPending(false);
                     }
@@ -7740,34 +8739,40 @@ export default function App() {
                   loading={searchPending}
                   showSkeleton={showSearchSkeleton}
                   error={searchError}
-                  total={kidsActive ? results.length : searchTotal}
+                  total={kidsActive ? results.length : serverSearchMatches ? searchTotal : results.length}
                   results={query.trim().length > 0
                     ? results
                         .map((index) => localCard(index))
                         .filter((card): card is RailCard => Boolean(card))
                     : []}
+                  liveResults={v9LiveCards}
+                  remoteBusy={v9Search.remoteBusy}
+                  remoteAvailable={v9Search.remoteAvailable}
+                  committed={searchCommitted}
                   onRetry={() => {
-                    search(query);
+                    setSearchRetry((n) => n + 1);
                     setSearchError("");
                   }}
-                  activeMatch={searchActive}
-                  onActiveMatch={setSearchActive}
-                  onEscapeMatch={() => focus("query")}
                   hasQuery={query.trim().length > 0}
                   suggestions={topRanked
                     .slice(0, 7)
                     .map((index) => localCard(index))
                     .filter((card): card is RailCard => Boolean(card))}
-                  matches={searchMatches}
-                  onPickMatch={(index) => {
-                    setSearchLoading(false);
-                    setSearchPending(false);
+                  onSubmitSearch={(value) => {
+                    const next = value.trim();
+                    if (!next) return;
+                    setSearchCommitted(true);
                     setSearchError("");
-                    open("detail", index);
+                    commitSearchHistory([next]);
+                    // Enter по тому же запросу после ошибки сервера должен реально
+                    // повторить запрос, а не просто стереть сообщение об ошибке.
+                    if (searchError) setSearchRetry((n) => n + 1);
+                    requestAnimationFrame(() => input.current?.focus({ preventScroll: true }));
                   }}
                   onOpen={openCard}
                   onClear={() => {
                     search("");
+                    setSearchCommitted(false);
                     setSearchError("");
                     setSearchLoading(false);
                     setSearchPending(false);
@@ -7779,12 +8784,12 @@ export default function App() {
                   history={kidsActive ? [] : searchHistory}
                   onHistoryPick={(value) => {
                     search(value);
+                    setSearchCommitted(true);
                     setSearchError("");
                     setSearchPending(true);
                     commitSearchHistory([value]);
                     focus("query");
                   }}
-                  onCommitSearch={(value) => commitSearchHistory([value])}
                   onClearHistory={() => {
                     searchHistoryRef.current = [];
                     setSearchHistory([]);
@@ -7870,8 +8875,7 @@ export default function App() {
                   onOpen={openCard}
                   onResume={(card) => {
                     if (card.localIndex == null) return;
-                    show(card.localIndex);
-                    open("source", card.localIndex);
+                    void playTitle(card.localIndex);
                   }}
                   onRemoveContinue={(card) => {
                     if (card.localIndex != null) void removeFromContinue(card.localIndex);
@@ -7949,12 +8953,19 @@ export default function App() {
                             page === 1
                               ? t("No films on this shelf yet", "На этой полке пока нет фильмов")
                               : t("No series on this shelf yet", "На этой полке пока нет сериалов"),
-                          text: t(
-                            "Scan a folder with your video files and the shelf fills itself.",
-                            "Просканируйте папку с видеофайлами, и полка наполнится сама.",
-                          ),
-                          actionLabel: t("Add a folder", "Добавить папку"),
-                          onAction: openSettings,
+                          text: androidHost
+                            ? t(
+                                "KADR searches for videos on this phone by itself — tap to look for new ones.",
+                                "KADR сам ищет видео на этом телефоне — нажмите, чтобы поискать новые.",
+                              )
+                            : t(
+                                "Scan a folder with your video files and the shelf fills itself.",
+                                "Просканируйте папку с видеофайлами, и полка наполнится сама.",
+                              ),
+                          actionLabel: androidHost
+                            ? t("Find videos on the phone", "Найти видео на телефоне")
+                            : t("Add a folder", "Добавить папку"),
+                          onAction: androidHost ? () => { if (!scanBusy) void androidRescan(); } : openSettings,
                         }
                       : null
                   }
@@ -7982,14 +8993,16 @@ export default function App() {
               synopsis={synopsis}
               isSaved={isSaved}
               primaryLabel={playText}
-              onPrimary={() => open("source", id)}
+              onPrimary={() => void playTitle(id)}
               onSave={() => toggleSaved(id)}
-              onSource={() => open("source", id)}
+              onSource={() => setDetailTab("sources")}
               sourceLabel={t("Sources", "Источники")}
               onBack={back}
               progressPct={resume ? activeProgress.ratio * 100 : 0}
               progressText={resume ? detailProgressText : ""}
-              tabs={tabs.map(([key, label]) => ({ key, label }))}
+              resumeEpisode={f?.[16] === "series" ? f?.[10] || "" : ""}
+              seriesSeasons={f?.[16] === "series" ? f?.[15] || 0 : 0}
+              tabs={detailTabs.map(([key, label]) => ({ key, label }))}
               activeTab={activeTab}
               onTab={(key) => setDetailTab(key as "about" | "cast" | "episodes" | "similar" | "sources")}
               aboutLabel={aboutLabel}
@@ -8007,7 +9020,8 @@ export default function App() {
               onSetTab={(key) => setDetailTab(key as "about" | "cast" | "episodes" | "similar" | "sources")}
               onPlayEpisode={(ep) => void playEpisode(ep)}
               titleId={detailKey}
-              onRefine={() => setMatchOpen(true)}
+              catalogOnly={detailCatalogOnly}
+              onRefine={detailCatalogOnly ? undefined : () => setMatchOpen(true)}
               onWatchOnline={watchOnline}
               inert={matchOpen}
               onOpenTitle={(targetId) => {
@@ -8046,107 +9060,6 @@ export default function App() {
           {quickLook ? (
             <QuickLook item={quickLook} onClose={() => setQuickLook(null)} lang={lang} />
           ) : null}
-
-          {sourceSheet && f && sheet(
-            t("Choose source", "Выбор источника"),
-            name(id),
-            back,
-            <>
-              {demo && (
-                <div className="sheet-note demo-note">
-                  <Info />
-                  <span>
-                    {t(
-                      "Demo catalog: these entries are fictional and have no video files, so they cannot be played. To watch your own movies, connect a real local folder via Settings → Add a folder (scan).",
-                      "Демо-каталог: это вымышленные записи без видеофайлов, поэтому их нельзя воспроизвести. Чтобы смотреть свои фильмы, подключите реальную локальную папку через «Настройки» → «Добавить папку» (сканирование).",
-                    )}
-                  </span>
-                </div>
-              )}
-              {sourceRows.map((s, i) => (
-                <button
-                  key={s.id}
-                  id={"src" + i}
-                  data-row={i + 1}
-                  className={"sheet-option " + (source === i ? "selected" : "") + (s.playable && !demo ? "" : " unavailable")}
-                  onClick={() => start(i)}
-                  disabled={!s.playable || demo}
-                >
-                  <div className="opt-icon">{s.protocol === "local" ? <HardDrive size={17} /> : <Globe size={17} />}</div>
-                  <div className="opt-text">
-                    <span className="opt-label">
-                      {s.season != null && s.episode != null
-                        ? `${t("Episode", "Серия")} ${s.season} · ${s.episode}`
-                        : s.label === "Local file"
-                          ? t("Local file", "Локальный файл")
-                          : s.label}
-                    </span>
-                    <span className="opt-detail">
-                      {demo ? (
-                        t("Demo entry · no video file", "Демо-запись · видеофайла нет")
-                      ) : (
-                        <>
-                          {s.quality !== "unknown" ? `${s.quality} · ` : ""}
-                          {s.detail}
-                          {s.playable ? "" : t(" · unavailable", " · недоступен")}
-                        </>
-                      )}
-                    </span>
-                  </div>
-                  <div className="opt-tail" aria-hidden={source !== i ? true : undefined}>{source === i ? <Check size={17} /> : null}</div>
-                </button>
-              ))}
-              {sourcesLoading && <div className="sheet-note"><Clock3 />{t("Loading sources…", "Загружаем источники…")}</div>}
-              {!sourcesLoading && !sourceRows.length && (
-                <div className="sheet-note my-source-empty">
-                  <span>
-                    {sourceHintText ||
-                      (demo
-                        ? t(
-                            "No playable sources: the demo catalog has no video files.",
-                            "Нет доступных источников: в демо-каталоге нет видеофайлов.",
-                          )
-                        : t("No local file for this title.", "Локального файла для этого тайтла нет."))}
-                  </span>
-                  {!demo && (
-                    <button type="button" className="btn btn-ghost btn-lg my-source-add" data-row={2} onClick={() => { back(); openSettings(); }}>
-                      {t("Add a folder", "Добавить папку")}
-                    </button>
-                  )}
-                </div>
-              )}
-              {!sourcesLoading && !!sourceRows.length && sourceHintText && <div className="sheet-note subtle">{sourceHintText}</div>}
-              {!demo && auto && (
-                <div className="sheet-note subtle">
-                  {t("Resumes from where you stopped.", "Продолжит с места остановки.")}
-                </div>
-              )}
-              {/* Онлайн-источники прямо в листе выбора: иначе пользователь без
-                  локальной папки видел только «Добавить папку» и не знал,
-                  что включённые плагины вообще существуют. */}
-              {!demo && f && (
-                <div className="sheet-online">
-                  <div className="sheet-online-head">
-                    <Globe size={15} aria-hidden="true" />
-                    <span>{t("Online sources", "Онлайн-источники")}</span>
-                  </div>
-                  <SourcesPanel
-                    ru={ru}
-                    title={name(id)}
-                    originalTitle={detailOriginal}
-                    year={rangeYear}
-                    titleId={f[12]}
-                    kind={f[16] === "series" ? "series" : "movie"}
-                    onWatch={watchOnline}
-                    // Локальный файл важнее: если он есть, играем его, а онлайн
-                    // остаётся списком на выбор. Если файла нет — включаем сами.
-                    autoPlay={!sourceRows.some((row) => row.playable)}
-                  />
-                </div>
-              )}
-            </>,
-            "source"
-          )}
 
           {settingsSheet && (
             <div className="sheet-layer" onMouseDown={(e) => { if (e.target === e.currentTarget) back(); }}>
@@ -8354,14 +9267,38 @@ export default function App() {
                   <div className="my-grp kadr-grp" role="group" aria-label={t("Library", "Библиотека")}>
                     <div className="kadr-grp-title" aria-hidden="true">{t("Library", "Библиотека")}</div>
                     <div className="my-row my-row-stack kadr-lib-head">
-                      <span className="my-row-label">{t("Add a folder", "Добавить папку")}</span>
+                      <span className="my-row-label">
+                        {androidHost ? t("Videos on the phone", "Видео на телефоне") : t("Add a folder", "Добавить папку")}
+                      </span>
                       <span className="kadr-lib-count">
                         {libraryFiles > 0
                           ? `${libraryFiles} ${ru ? pluralRu(libraryFiles, "файл", "файла", "файлов") : libraryFiles === 1 ? "file" : "files"}`
                           : t("no video files yet", "видеофайлов пока нет")}
                       </span>
                     </div>
-                    {demo ? (
+                    {androidHost ? (
+                      <>
+                        <div className="kadr-scan-actions">
+                          <button
+                            type="button"
+                            id="settingAddFolder"
+                            data-row={settingRows.addFolder}
+                            className="kadr-btn kadr-btn-primary"
+                            onClick={() => void androidRescan()}
+                            disabled={scanBusy}
+                          >
+                            <FolderOpen size={15} aria-hidden="true" />
+                            {scanBusy ? t("Searching…", "Ищем…") : t("Find videos on the phone", "Найти видео на телефоне")}
+                          </button>
+                        </div>
+                        <p className="my-hint">
+                          {t(
+                            "KADR finds videos in Movies, Download, DCIM and other folders on this phone by itself. Files are read in place and never moved.",
+                            "KADR сам находит видео в папках «Фильмы», «Загрузки», DCIM и других на телефоне. Файлы читаются на месте и не перемещаются.",
+                          )}
+                        </p>
+                      </>
+                    ) : demo ? (
                       <p className="my-hint">
                         {t(
                           "Demo mode keeps everything in memory: scanning real folders is off.",
@@ -8634,6 +9571,85 @@ export default function App() {
           )}
         </>
       )}
+      {tvCast.layerOpen && (
+        <TvCastLayer
+          ru={ru}
+          androidHost={androidHost}
+          loaded={tvCast.loaded}
+          enabled={tvCast.enabled}
+          receivers={tvCast.receivers}
+          activeReceiver={tvCast.activeReceiver}
+          linked={tvCast.linked}
+          armed={tvCast.armed}
+          cloud={tvCast.cloud}
+          onToggleCloud={tvCast.setCloudMode}
+          canPickEpisodes={canPickEpisodes}
+          externalError={castExternalError}
+          onClose={tvCast.closeLayer}
+          onRefresh={() => void tvCast.refresh()}
+          onSelect={tvCast.select}
+          onClaimCode={tvCast.claimByCode}
+          onCastCurrent={castCurrentToTv}
+          onCommand={tvCast.command}
+          onClearPending={tvCast.clearPending}
+          onRequest={(kind) => {
+            if (!["next", "prev", "episode", "episodes"].includes(kind)) return false;
+            if (!canPickEpisodes) return false;
+            tvCast.closeLayer();
+            setParamsOpen(false);
+            setSubsMenuOpen(false);
+            setTranscriptOpen(false);
+            setStatsOpen(false);
+            setBmOpen(false);
+            setSourcesOpen(false);
+            setEpisodesOpen(true);
+            return true;
+          }}
+          onRelease={tvCast.release}
+          onForget={tvCast.forget}
+          onStop={tvCast.stop}
+          onOpenEpisodes={() => {
+            if (!canPickEpisodes) return;
+            tvCast.closeLayer();
+            setParamsOpen(false);
+            setSubsMenuOpen(false);
+            setTranscriptOpen(false);
+            setStatsOpen(false);
+            setBmOpen(false);
+            setSourcesOpen(false);
+            setEpisodesOpen(true);
+          }}
+          onOpenSources={() => {
+            tvCast.closeLayer();
+            setParamsOpen(false);
+            setSubsMenuOpen(false);
+            setTranscriptOpen(false);
+            setStatsOpen(false);
+            setBmOpen(false);
+            setEpisodesOpen(false);
+            setSourcesOpen(true);
+          }}
+        />
+      )}
+      {tvCast.armed && tvCast.linked && !tvCast.layerOpen && (
+        <button
+          type="button"
+          id="tvCastFab"
+          className={"tv-cast-fab" + (tvCast.activeReceiver && !tvCast.activeReceiver.online ? " is-bad" : "")}
+          onClick={() => tvCast.openLayer()}
+          aria-label={t("Open TV remote", "Открыть пульт ТВ")}
+          title={t("Open TV remote", "Открыть пульт ТВ")}
+        >
+          <span className="tv-cast-fab-dot" aria-hidden="true" />
+          <Tv size={17} />
+          <span>{t("On TV", "На ТВ")}</span>
+          <span className="tv-cast-fab-sub">
+            {tvCast.activeReceiver?.pending_request
+              ? t("needs your pick", "нужен выбор")
+              : castStatusLabel(tvCast.activeReceiver?.state?.status, ru)}
+          </span>
+        </button>
+      )}
 
       {kidsActive && kidsBlockedRoute && (
         <KidsModeBlocked t={t} onBack={kidsToCatalogue} onAskParent={askParentToExit} />
@@ -8694,7 +9710,6 @@ export default function App() {
             else if (!document.fullscreenElement) enterFullscreen(videoRef.current, playerRef.current || document.documentElement);
           }}
         >
-          <HeroBackdrop variant="player" backdrop={selected[21]} poster={selected[20]} />
           {(onlineStream || activeSource) && (
             <video
               key={onlineStream ? onlineStream.id + (onlineStream.hls ? ":hls" : "") : activeSource!.id}
@@ -8875,37 +9890,14 @@ export default function App() {
             ) : null}
           </div>
           <div className="player-chrome my-osd">
-            {/* task-71 (R14 «Для гиков»): A–B repeat + «＋ Закладка» + list + stats. Inside .player-chrome →
-                the strip lives and fades with the OSD (hidden together with the bottom controls), sits above
-                the chrome box in the free band between the top gradient and the bottom bar. */}
-            {playing && (
-              <HooksStrip
-                ru={ru}
-                t={t}
-                ab={{ aMs: abA, bMs: abB }}
-                notice={hookNotice}
-                statsOpen={statsOpen}
-                bookmarksCount={visibleBookmarks.length}
-                bookmarksOpen={bmOpen}
-                bookmarksToggleRef={bmToggleRef}
-                statsToggleRef={statsToggleRef}
-                onMarkA={() => markAb("a")}
-                onMarkB={() => markAb("b")}
-                onResetAb={resetAb}
-                onAddBookmark={() => void addBookmark()}
-                onToggleBookmarks={toggleBookmarks}
-                onToggleStats={toggleStats}
-                onInteract={keepOsdAlive}
-              />
-            )}
             <div className="player-top my-osd-top" onClick={(e) => e.stopPropagation()}>
               <button className="player-back my-osd-icon" data-row={0} id="playerBack" aria-label={t("Back", "Назад")} aria-keyshortcuts="Escape" title={t("Back (Esc)", "Назад (Esc)")} onClick={back}>
                 <ArrowLeft />
               </button>
               <div className="player-title-top">
-                {name(id)}
-                {(sourceEpisodeLabel || selected[10]) && (
-                  <span className="my-osd-sub">{sourceEpisodeLabel || selected[10]}</span>
+                <span className="my-osd-name">{name(id)}</span>
+                {(sourceEpisodeLabel || onlineEpisodeLabel || selected[10]) && (
+                  <span className="my-osd-sub">{sourceEpisodeLabel || onlineEpisodeLabel || selected[10]}</span>
                 )}
               </div>
               <div className="player-badge">
@@ -8930,6 +9922,8 @@ export default function App() {
             </div>
 
             <div className="player-bottom my-osd-bottom" onClick={(e) => e.stopPropagation()}>
+              {/* v10: «Для гиков» (A–B, закладки, статистика) переехали в шит
+                  «Параметры» — OSD держит только транспорт, громкость и 4 иконки. */}
               <div className="player-seek my-seek pe-seek">
                 <span className="my-seek-time">{time(pos)}</span>
                 <button
@@ -9160,11 +10154,88 @@ export default function App() {
                       }}
                     >
                       <i style={{ transform: `scaleX(${muted ? 0 : Math.min(1, Math.max(0, volume))})` }} />
+                      <span
+                        className="my-vol-knob"
+                        aria-hidden="true"
+                        style={{ left: `calc(8px + (100% - 16px) * ${muted ? 0 : Math.min(1, Math.max(0, volume))})` }}
+                      />
                     </div>
                   </div>
                 </div>
 
                 <div className="player-actions-right my-osd-right">
+                  <button
+                    type="button"
+                    id="tvCastBtn"
+                    className={"player-label-btn my-osd-pill tv-cast-osd-btn" + (tvCast.armed || tvCast.layerOpen ? " is-active" : "")}
+                    data-row={3}
+                    aria-label={t("Watch on TV", "Смотреть на ТВ")}
+                    aria-haspopup="dialog"
+                    aria-expanded={tvCast.layerOpen}
+                    title={t("Watch on TV — cast to a TV on your network", "Смотреть на ТВ — показ на телевизоре в вашей сети")}
+                    onClick={() => {
+                      if (tvCast.layerOpen) tvCast.closeLayer();
+                      else tvCast.openLayer();
+                      keepOsdAlive();
+                    }}
+                  >
+                    <Tv />
+                    <span>{t("On TV", "На ТВ")}</span>
+                  </button>
+                  <button
+                    type="button"
+                    id="playerSourceBtn"
+                    className={"player-label-btn my-osd-pill my-src-btn" + (sourcesOpen ? " is-active" : "")}
+                    data-row={3}
+                    aria-label={t("Source", "Источник")}
+                    aria-haspopup="dialog"
+                    aria-expanded={sourcesOpen}
+                    title={t("Source — switch local or online source on the fly", "Источник — переключить локальный или онлайн-источник на ходу")}
+                    onClick={() => {
+                      const next = !sourcesOpenRef.current;
+                      if (next) {
+                        setParamsOpen(false);
+                        setSubsMenuOpen(false);
+                        setTranscriptOpen(false);
+                        setStatsOpen(false);
+                        setBmOpen(false);
+                        setEpisodesOpen(false);
+                      }
+                      setSourcesOpen(next);
+                      keepOsdAlive();
+                    }}
+                  >
+                    <Layers />
+                    <span>{t("Source", "Источник")}</span>
+                  </button>
+                  {canPickEpisodes && (
+                    <button
+                      type="button"
+                      id="playerEpisodesBtn"
+                      className={"player-label-btn my-osd-pill" + (episodesOpen ? " is-active" : "")}
+                      data-row={3}
+                      aria-label={t("Episodes", "Серии")}
+                      aria-haspopup="dialog"
+                      aria-expanded={episodesOpen}
+                      title={t("Episodes — pick a season and episode", "Серии — выбрать сезон и серию")}
+                      onClick={() => {
+                        const next = !episodesOpenRef.current;
+                        if (next) {
+                          setParamsOpen(false);
+                          setSubsMenuOpen(false);
+                          setTranscriptOpen(false);
+                          setStatsOpen(false);
+                          setBmOpen(false);
+                          setSourcesOpen(false);
+                        }
+                        setEpisodesOpen(next);
+                        keepOsdAlive();
+                      }}
+                    >
+                      <ListVideo />
+                      <span>{t("Episodes", "Серии")}</span>
+                    </button>
+                  )}
                   <button
                     type="button"
                     ref={subMenuBtnRef}
@@ -9195,10 +10266,6 @@ export default function App() {
                       {formatOffsetMs(subtitleOffsetMs, true)}
                     </span>
                   )}
-                  <button className="player-label-btn my-osd-pill" data-row={3} aria-label={t("Source", "Источник")} onClick={() => { if (playingStreamRef.current) { back(); return; } route(stack.slice(0, -1)); returnTo.current.pop(); focus("src" + source); }}>
-                    <Layers />
-                    <span>{t("Source", "Источник")}</span>
-                  </button>
                   <button
                     type="button"
                     className={"transport-btn my-osd-btn pe-osd-btn pe-gear" + (paramsOpen ? " is-active" : "")}
@@ -9212,11 +10279,18 @@ export default function App() {
                     title={t("Player options — speed, quality, audio, subtitles", "Параметры — скорость, качество, аудио, субтитры")}
                     onClick={() => {
                         const next = !paramsOpenRef.current;
-                        if (next) { setSubsMenuOpen(false); setTranscriptOpen(false); }
+                        if (next) {
+                          setSubsMenuOpen(false);
+                          setTranscriptOpen(false);
+                          setStatsOpen(false);
+                          setBmOpen(false);
+                          setSourcesOpen(false);
+                          setEpisodesOpen(false);
+                        }
                         setParamsOpen(next);
                       }}
                   >
-                    <Gauge />
+                    <Settings />
                   </button>
                   <button
                     type="button"
@@ -9280,7 +10354,7 @@ export default function App() {
                 rowsRef={statsTbodyRef}
                 onClose={() => {
                   setStatsOpen(false);
-                  window.requestAnimationFrame(() => statsToggleRef.current?.focus({ preventScroll: true }));
+                  window.requestAnimationFrame(() => (statsToggleRef.current ?? gearRef.current)?.focus({ preventScroll: true }));
                 }}
                 onInteract={keepOsdAlive}
               />
@@ -9321,7 +10395,86 @@ export default function App() {
               subs={subs}
               subtitlesActive={subtitlesActive}
               onSubtitle={chooseSubtitle}
+              qualityLevels={onlineQualityLevels}
+              activeQuality={onlineHlsDiag ? onlineHlsDiag.manualLevel : null}
+              onQuality={(index) => onlineHandleRef.current?.setManualLevel(index)}
+              audioTracks={onlineAudioTracks}
+              activeAudio={onlineHlsDiag ? onlineHlsDiag.audioTrackIndex : -1}
+              onAudio={(index) => onlineHandleRef.current?.setAudioTrack(index)}
+              online={Boolean(onlineStream)}
               gearRef={gearRef}
+              tools={
+                <HooksStrip
+                  ru={ru}
+                  t={t}
+                  ab={{ aMs: abA, bMs: abB }}
+                  notice={hookNotice}
+                  statsOpen={statsOpen}
+                  bookmarksCount={visibleBookmarks.length}
+                  bookmarksOpen={bmOpen}
+                  bookmarksToggleRef={bmToggleRef}
+                  statsToggleRef={statsToggleRef}
+                  onMarkA={() => markAb("a")}
+                  onMarkB={() => markAb("b")}
+                  onResetAb={resetAb}
+                  onAddBookmark={() => void addBookmark()}
+                  onToggleBookmarks={toggleBookmarks}
+                  onToggleStats={toggleStats}
+                  onInteract={keepOsdAlive}
+                />
+              }
+            />
+          )}
+          {playing && sourcesOpen && (
+            <PlayerSources
+              t={t}
+              ru={ru}
+              open={sourcesOpen}
+              onClose={() => {
+                setSourcesOpen(false);
+                window.requestAnimationFrame(() => document.getElementById("playerSourceBtn")?.focus({ preventScroll: true }));
+              }}
+              title={name(id)}
+              originalTitle={detailOriginal}
+              year={f?.[2] && f[2] !== "—" ? f[2] : undefined}
+              kind={f?.[16] === "series" ? "series" : f?.[16] === "movie" ? "movie" : undefined}
+              titleId={f?.[12] || ""}
+              localRows={sourceRows}
+              localIndex={source}
+              onlineActive={Boolean(onlineStream)}
+              activeCandidateId={onlineSpecState?.candidateId}
+              activeItemId={onlineEpisodeSource?.pageUrl}
+              season={onlineEpisodeSource?.season}
+              episode={onlineEpisodeSource?.episode}
+              onPickLocal={switchLocalInPlayer}
+              onWatch={watchOnline}
+            />
+          )}
+          {playing && canPickEpisodes && (
+            <PlayerEpisodes
+              t={t}
+              ru={ru}
+              open={episodesOpen}
+              onClose={() => {
+                setEpisodesOpen(false);
+                window.requestAnimationFrame(() => document.getElementById("playerEpisodesBtn")?.focus({ preventScroll: true }));
+              }}
+              title={name(id)}
+              titleId={f?.[12] || ""}
+              pluginId={onlineEpisodeSource?.pluginId}
+              pageUrl={onlineEpisodeSource?.pageUrl}
+              currentSeason={onlineEpisodeSource?.season}
+              currentEpisode={onlineEpisodeSource?.episode}
+              localRows={sourceRows.map((row, index) => ({
+                rowIndex: index,
+                season: row.season,
+                episode: row.episode,
+                label: row.label,
+                playable: row.playable,
+              }))}
+              activeLocalRow={onlineStream ? undefined : source}
+              onPickLocal={switchLocalInPlayer}
+              onWatch={watchOnline}
             />
           )}
           {subsMenuOpen && playing && (

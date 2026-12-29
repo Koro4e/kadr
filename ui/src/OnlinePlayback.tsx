@@ -55,6 +55,13 @@ export type OnlinePlayback = {
   startLevel?: number | null;
   /** Для HLS: выбранный кандидат первым + резервные HLS-кандидаты из resolve для failover. */
   failover?: OnlineFailoverCandidate[];
+  /** pluginId провайдера (org.kadr.lordfilm, …) — по нему плеер запрашивает список серий. */
+  pluginId?: string;
+  /** Базовый item_id страницы (без суффикса серии) — для переключения серий. */
+  itemId?: string;
+  /** Какая серия играет сейчас (если поток разрешён с суффиксом `|s=…|e=…`). */
+  season?: number;
+  episode?: number;
 };
 
 export type PlaybackPhase =
@@ -71,6 +78,7 @@ export type PlaybackPhase =
   | "error";
 
 export type PlaybackLevelInfo = { index: number; height: number; bitrateKbps: number; name: string };
+export type PlaybackAudioInfo = { index: number; name: string; lang: string; default: boolean };
 
 /** Живой снимок сессии (для plашки в плеере и блока «Диагностика»). */
 export type PlaybackSnapshot = {
@@ -85,6 +93,10 @@ export type PlaybackSnapshot = {
   levelCount: number;
   levels: PlaybackLevelInfo[];
   manualLevel: number | null;
+  /** Звуковые дорожки текущей группы HLS (озвучки). */
+  audioTracks: PlaybackAudioInfo[];
+  /** Активная дорожка (индекс в audioTracks), -1 если нет. */
+  audioTrackIndex: number;
   capping: number | null;
   /** Оценка полосы hls.bandwidthEstimate, кбит/с. */
   estimatedKbps: number;
@@ -118,6 +130,8 @@ export type OnlinePlaybackHandle = {
   destroy: () => void;
   /** Ручной выбор уровня (индекс); null — вернуть авто-ABR. */
   setManualLevel: (index: number | null) => void;
+  /** Ручной выбор звуковой дорожки (индекс в hls.audioTracks). */
+  setAudioTrack: (index: number) => void;
   getSnapshot: () => PlaybackSnapshot;
 };
 
@@ -161,8 +175,7 @@ export function useOnlineDiagnostics(): PlaybackSnapshot | null {
 
 /* ─────────────────────────────── Константы ─────────────────────────────── */
 
-/** Ожидание probe перед созданием hls.js: бекап берёт TTFB/throughput из range/манифеста (cap 1.5 с). */
-const PROBE_WAIT_MS = 900;
+/** Ожидание probe убрано: hls.js стартует сразу, probe идёт параллельно (см. boot()). */
 /** Оценка полосы, если probe не ответил или вернул 0: не оставляем дефолтные 500 кбит/с hls.js. */
 const DEFAULT_ESTIMATE_BPS = 2_000_000;
 const MAX_ESTIMATE_BPS = 10_000_000;
@@ -170,6 +183,8 @@ const MAX_ESTIMATE_BPS = 10_000_000;
 const MAX_AUTO_HEIGHT = 1080;
 /** Запас по полосе при стартовом выборе уровня, если startLevel не задан бэкендом. */
 const START_BANDWIDTH_SAFETY = 0.8;
+/** Потолок битрейта первого фрагмента: ~720p, чтобы первый кадр появился быстро. */
+const START_MAX_BITRATE_BPS = 2_600_000;
 
 /** Сборка конфигурации hls.js по docs/sources-engine.md §6.1. */
 export function buildHlsConfig(estimateBps: number): Partial<HlsConfig> {
@@ -259,14 +274,23 @@ export function chooseStartLevel(
   const n = levels.length;
   if (!n) return -1;
   const maxAllowed = Math.max(0, Math.min(n - 1, capIndex));
-  if (typeof hint === "number" && Number.isFinite(hint) && hint >= 0) {
-    return Math.max(0, Math.min(Math.round(hint), maxAllowed));
-  }
-  const budget = Math.max(0, estimateBps) * START_BANDWIDTH_SAFETY;
+  // Стартовый уровень ограничен и по полосе, и по битрейту: первый фрагмент 1080p (5+ Мбит/с)
+  // грузится в разы дольше; стартуем ≤ ~720p, дальше ABR сам поднимает качество.
+  const budget = Math.min(Math.max(0, estimateBps) * START_BANDWIDTH_SAFETY, START_MAX_BITRATE_BPS);
   let picked = -1;
   for (let i = 0; i <= maxAllowed; i++) {
     const br = Number(levels[i]?.bitrate || 0);
     if (br > 0 && br <= budget) picked = i;
+  }
+  if (typeof hint === "number" && Number.isFinite(hint) && hint >= 0) {
+    const h = Math.max(0, Math.min(Math.round(hint), maxAllowed));
+    const hBr = Number(levels[h]?.bitrate || 0);
+    // Первый кадр важнее максимального качества: подсказка движка (часто «0» = самый тяжёлый
+    // вариант, 1080p/5 Мбит/с) тормозит старт. Берём её, только если она укладывается в
+    // стартовый бюджет полосы; иначе — облегчённый уровень, а ABR поднимет качество сам.
+    if (hBr > 0 && hBr <= budget) return h;
+    if (picked >= 0) return picked;
+    return h;
   }
   if (picked < 0) picked = 0;
   return picked;
@@ -358,6 +382,8 @@ export function mountOnlinePlayback(video: HTMLVideoElement, stream: OnlinePlayb
     levelCount: 0,
     levels: [],
     manualLevel: null,
+    audioTracks: [],
+    audioTrackIndex: -1,
     capping: null,
     estimatedKbps: 0,
     bufferSec: 0,
@@ -399,13 +425,28 @@ export function mountOnlinePlayback(video: HTMLVideoElement, stream: OnlinePlayb
         snap.levels = hls.levels
           ? hls.levels.map((l, i) => ({ index: i, height: Number(l.height || 0), bitrateKbps: Math.round(Number(l.bitrate || 0) / 1000), name: String(l.name || "") }))
           : [];
+        const audioTracks = (hls.audioTracks || []) as Array<{ name?: string; lang?: string; default?: boolean }>;
+        snap.audioTracks = audioTracks.map((t, i) => ({
+          index: i,
+          name: String(t.name || ""),
+          lang: String(t.lang || ""),
+          default: Boolean(t.default),
+        }));
+        const activeAudio = typeof hls.audioTrack === "number" ? hls.audioTrack : -1;
+        snap.audioTrackIndex =
+          activeAudio >= 0 && activeAudio < snap.audioTracks.length ? activeAudio : snap.audioTracks.length ? 0 : -1;
         if (typeof hls.autoLevelCapping === "number") snap.capping = hls.autoLevelCapping;
       } catch {
         /* после destroy hls может быть уже частично разобран */
       }
     }
     snap.bufferSec = bufferAhead(video);
-    const copy: PlaybackSnapshot = { ...snap, levels: snap.levels.slice(), events: snap.events.slice() };
+    const copy: PlaybackSnapshot = {
+      ...snap,
+      levels: snap.levels.slice(),
+      audioTracks: snap.audioTracks.map((t) => ({ ...t })),
+      events: snap.events.slice(),
+    };
     snap = copy;
     try {
       (window as unknown as { __kadrOnlineSnapshot?: PlaybackSnapshot }).__kadrOnlineSnapshot = copy;
@@ -889,6 +930,16 @@ export function mountOnlinePlayback(video: HTMLVideoElement, stream: OnlinePlayb
       }
     });
 
+    instance.on(Hls.Events.AUDIO_TRACKS_UPDATED, () => {
+      if (destroyed || instance !== hls) return;
+      emit();
+    });
+
+    instance.on(Hls.Events.AUDIO_TRACK_SWITCHED, () => {
+      if (destroyed || instance !== hls) return;
+      emit();
+    });
+
     instance.on(Hls.Events.MEDIA_ATTACHED, () => {
       if (destroyed || instance !== hls) return;
       emit();
@@ -963,9 +1014,9 @@ export function mountOnlinePlayback(video: HTMLVideoElement, stream: OnlinePlayb
     emit();
   }
 
-  /* ─────────── старт: probe → hls.js ─────────── */
+  /* ─────────── старт: hls.js сразу, probe параллельно ─────────── */
 
-  const boot = async () => {
+  const boot = () => {
     if (destroyed) return;
     pushEvent("playback_start");
     engine = "hls.js";
@@ -973,25 +1024,19 @@ export function mountOnlinePlayback(video: HTMLVideoElement, stream: OnlinePlayb
       createFor(primary, null, 0);
       return;
     }
-    setPhase("probing");
-    let probeResult: SourceProbeResponse | null = null;
-    try {
-      probeResult = await Promise.race<SourceProbeResponse | null>([
-        probeSourceCandidate(primary.candidateId).catch(() => null),
-        new Promise<null>((resolve) => {
-          timers.push(window.setTimeout(() => resolve(null), PROBE_WAIT_MS));
-        }),
-      ]);
-    } catch {
-      probeResult = null;
-    }
-    if (destroyed) return;
-    probe = probeResult;
-    if (probe && probe.ok !== false && typeof probe.throughput_kbps === "number" && probe.throughput_kbps > 0) {
-      estimateBps = Math.max(300_000, Math.min(MAX_ESTIMATE_BPS, Math.round(probe.throughput_kbps * 1000)));
-      if (typeof probe.ttfb_ms === "number" && probe.ttfb_ms >= 0) ttfbMs = probe.ttfb_ms;
-    }
-    emit();
+    // Раньше boot ждал probe до 900 мс и только потом создавал hls.js. Теперь манифест
+    // грузится сразу, а оценка полосы от probe просто уточняет стартовый уровень, если успела.
+    void probeSourceCandidate(primary.candidateId)
+      .then((probeResult) => {
+        if (destroyed) return;
+        probe = probeResult;
+        if (probe && probe.ok !== false && typeof probe.throughput_kbps === "number" && probe.throughput_kbps > 0) {
+          estimateBps = Math.max(300_000, Math.min(MAX_ESTIMATE_BPS, Math.round(probe.throughput_kbps * 1000)));
+          if (typeof probe.ttfb_ms === "number" && probe.ttfb_ms >= 0 && ttfbMs == null) ttfbMs = probe.ttfb_ms;
+        }
+        emit();
+      })
+      .catch(() => {});
     createFor(primary, null, 0);
   };
 
@@ -1068,6 +1113,23 @@ export function mountOnlinePlayback(video: HTMLVideoElement, stream: OnlinePlayb
         /* noop */
       }
     },
-    getSnapshot: () => ({ ...snap, levels: snap.levels.slice(), events: snap.events.slice() }),
+    setAudioTrack: (index: number) => {
+      if (!hls || destroyed) return;
+      try {
+        const tracks = (hls.audioTracks || []) as Array<{ name?: string; lang?: string; default?: boolean }>;
+        if (!Number.isInteger(index) || index < 0 || index >= tracks.length) return;
+        hls.audioTrack = index;
+        snap.audioTrackIndex = index;
+        emit();
+      } catch {
+        /* noop */
+      }
+    },
+    getSnapshot: () => ({
+      ...snap,
+      levels: snap.levels.slice(),
+      audioTracks: snap.audioTracks.map((t) => ({ ...t })),
+      events: snap.events.slice(),
+    }),
   };
 }

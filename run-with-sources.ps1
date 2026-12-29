@@ -77,6 +77,12 @@ if ($null -eq $Resolver) {
         $pyPsi.CreateNoWindow = $true
         $pyPsi.RedirectStandardOutput = $true
         $pyPsi.RedirectStandardError = $true
+        # Collaps: резолверу TMDB-токен нужен для маппинга названий в ID. Тот же
+        # поиск, что и для sc.exe ниже (env -> User -> Machine); значение не печатаем.
+        $pyTmdb = [Environment]::GetEnvironmentVariable('SC_TMDB_TOKEN','Process')
+        if ([string]::IsNullOrWhiteSpace($pyTmdb)) { $pyTmdb = [Environment]::GetEnvironmentVariable('SC_TMDB_TOKEN','User') }
+        if ([string]::IsNullOrWhiteSpace($pyTmdb)) { $pyTmdb = [Environment]::GetEnvironmentVariable('SC_TMDB_TOKEN','Machine') }
+        if (-not [string]::IsNullOrWhiteSpace($pyTmdb)) { $pyPsi.EnvironmentVariables['SC_TMDB_TOKEN'] = $pyTmdb }
         $pyProc = [System.Diagnostics.Process]::Start($pyPsi)
         Start-Sleep -Seconds 3
         if ($pyProc.HasExited) {

@@ -321,7 +321,7 @@ export function HooksStrip({
         onClick={onAddBookmark}
       >
         <span aria-hidden="true" className="kadr-hooks-plus">＋</span>
-        {t("Bookmark", "Закладка")}
+        <span className="kadr-hooks-btn-label">{t("Bookmark", "Закладка")}</span>
       </button>
       <button
         type="button"

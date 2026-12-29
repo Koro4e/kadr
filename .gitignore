@@ -29,3 +29,13 @@ ui/showcase/design-review/**/shots/
 ui/showcase/
 .dsh-vision-router/
 
+# local scratch / browser profiles / packaged artifacts (not project sources)
+_incoming/
+backups/
+tmp/
+android-release/
+cloudflare-worker/.wrangler/
+cloudflare-worker/.wrangler
+.wrangler/
+__pycache__/
+*.pyc

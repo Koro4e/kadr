@@ -687,8 +687,7 @@ export function MoodLauncher({
       </div>
       <div className="mood-launch-actions">
         <button type="button" className="mood-btn is-primary" onClick={onOpenMood} aria-haspopup="dialog" data-testid="mood-open">
-          <Sparkles size={16} aria-hidden="true" />
-          {t("Pick for the evening", "Что посмотреть вечером")}
+          {t("Pick a film", "Подобрать фильм")}
         </button>
         <RandomMovieButton onOpenTitle={onOpenTitle} t={t} lang={lang} favoritesOnly={favoritesOnly} />
       </div>

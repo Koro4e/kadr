@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  KADR is an HTTP server in the home LAN, addressed by arbitrary IP/host names
+  on port 8791 (or another configured port). Network Security Config cannot
+  list CIDR ranges, so cleartext is permitted for the app's HTTP(S) WebView.
+  Only a system trust store is accepted for HTTPS.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

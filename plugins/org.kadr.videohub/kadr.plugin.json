@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "id": "org.kadr.videohub",
+  "name": "VideoHUB — фильмы и сериалы",
+  "version": "1.0.0",
+  "description": {
+    "ru": "VideoHUB (CDNvideohub) — дополнительный онлайн-источник фильмов, сериалов и аниме с озвучками. Поиск идёт по названию через TMDB → ID и отдаёт только тайтлы с Kinopoisk ID; публичный API без ключа возвращает варианты озвучек и серий, локальный Rust-резолвер KADR получает подписанный HLS и проксирует плейлисты, сегменты и MP4. Источник серый и неполный: часть тайтлов отсутствует или не отдаёт поток, всё воспроизведение идёт через локальный резолвер KADR на порту 8790.",
+    "en": "VideoHUB (CDNvideohub) is an additional online source for films, series and anime with multiple voice tracks. Search goes by title through TMDB → ID and yields only titles with a Kinopoisk ID; the keyless public API returns voice/episode variants, and the local KADR Rust resolver obtains a signed HLS URL and proxies playlists, segments and MP4. The source is grey and incomplete: some titles are missing or fail to play; all playback goes through the local KADR resolver on port 8790."
+  },
+  "capabilities": ["search", "stream"],
+  "permissions": {
+    "network": {
+      "hosts": [
+        "127.0.0.1",
+        "plapi.cdnvideohub.com",
+        "api.themoviedb.org",
+        "www.wikidata.org"
+      ],
+      "local_network": true
+    }
+  },
+  "rows": [
+    {
+      "id": "search",
+      "title": {
+        "ru": "Поиск на VideoHUB",
+        "en": "Search VideoHUB"
+      },
+      "request": {
+        "url": "http://127.0.0.1:8790/vh-search?q={query}",
+        "method": "get",
+        "headers": { "accept": "application/json" },
+        "timeout_ms": 20000
+      },
+      "items_pointer": "/items",
+      "map": {
+        "title": "/title",
+        "url": "/page",
+        "kind": "/kind",
+        "year": "/year"
+      }
+    }
+  ],
+  "actions": [
+    {
+      "id": "resolve-hls",
+      "title": { "ru": "Воспроизвести (VideoHUB)", "en": "Play (VideoHUB)" },
+      "request": {
+        "url": "http://127.0.0.1:8790/vh?page={item_id}",
+        "method": "get",
+        "headers": { "accept": "application/json" },
+        "timeout_ms": 20000
+      },
+      "url_pointer": "/url"
+    }
+  ]
+}

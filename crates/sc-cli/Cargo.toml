@@ -28,6 +28,7 @@ sc-source-engine = { path = "../sc-source-engine" }
 sc-sources = { path = "../sc-sources" }
 sc-store = { path = "../sc-store" }
 sc-subtitles = { path = "../sc-subtitles" }
+socket2 = "0.6"
 serde.workspace = true
 serde_json.workspace = true
 tokio.workspace = true

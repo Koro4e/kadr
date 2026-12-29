@@ -1,0 +1,356 @@
+/* ==========================================================================
+   KADR · «Тихий зал» — MOTION LAYER (2026-12-25)
+   Additive, loaded last (after kadr-v9-cinema-responsive.css).
+   One calm motion language for the dark hall:
+     • soft fades + small 8–14px rises (no bounces, no slides across screen);
+     • cards settle in after a page switch, hero copy breathes in;
+     • detail opens with a slow backdrop push-in and staggered copy;
+     • overlays (search, settings, match dialog) fade + lift;
+     • every interactive control eases colour/transform, buttons press in.
+   All of it is disabled by the «Уменьшить движение» switch
+   (html.kadr-reduced-motion) and by the OS prefers-reduced-motion.
+   ========================================================================== */
+
+html.v9 {
+  --m-ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --m-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --m-fast: 160ms;
+  --m-base: 280ms;
+  --m-slow: 520ms;
+
+  /* ── Overlay motion standard ─────────────────────────────────────────
+     Один стандарт для всех всплывающих слоёв (панели, шторы, диалоги,
+     поповеры, тосты). Правило «Тихого зала»: мягкий fade + короткий
+     сдвиг 10px (диалоги снизу) или 18px (боковые панели), без полётов
+     через весь экран и без пружин. Вход 240ms, выход 160ms, затемнение
+     всегда просто fade 200ms. */
+  --ov-ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --ov-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ov-ease-in: cubic-bezier(0.3, 0, 0.8, 0.15);
+  --ov-in: 240ms;
+  --ov-out: 160ms;
+  --ov-fade: 200ms;
+  --ov-shift: 10px;
+  --ov-shift-x: 18px;
+}
+
+/* ── 1. Page switches (View Transitions API, non-shared transitions) ─────── */
+/* redesign.css fades the page over 140/220ms. Here the new page also rises
+   10px with a longer, decelerating curve — it reads as «the room changes». */
+html.v9::view-transition-old(kadr-page) {
+  animation: kadr-m-page-out 170ms ease both;
+}
+html.v9::view-transition-new(kadr-page) {
+  animation: kadr-m-page-in 340ms var(--m-ease-out) both;
+}
+@keyframes kadr-m-page-out {
+  to { opacity: 0; transform: translate3d(0, -6px, 0); }
+}
+@keyframes kadr-m-page-in {
+  from { opacity: 0; transform: translate3d(0, 10px, 0); }
+  to { opacity: 1; transform: none; }
+}
+/* Shared morph (card → detail): the flying poster owns the frame; page
+   snapshots must stay hidden exactly as in redesign.css. */
+html.v9.kadr-vt-share::view-transition-old(kadr-page),
+html.v9.kadr-vt-share::view-transition-new(kadr-page) {
+  animation: none !important;
+  opacity: 0 !important;
+}
+html.v9.kadr-vt-share-back::view-transition-old(kadr-page) {
+  animation: none !important;
+  opacity: 0 !important;
+}
+html.v9.kadr-vt-share-back::view-transition-new(kadr-page) {
+  animation: none !important;
+  opacity: 1 !important;
+}
+/* ── 2. Shared keyframes ─────────────────────────────────────────────────── */
+@keyframes kadr-m-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes kadr-m-rise {
+  from { opacity: 0; transform: translate3d(0, 14px, 0); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes kadr-m-rise-sm {
+  from { opacity: 0; transform: translate3d(0, 8px, 0); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes kadr-m-pop {
+  from { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+/* Overlay standard: только fade + короткий сдвиг, ничего больше. */
+@keyframes kadr-ov-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes kadr-ov-fade-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes kadr-ov-in {
+  from { opacity: 0; transform: translate3d(0, var(--ov-shift, 10px), 0); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes kadr-ov-out {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translate3d(0, var(--ov-shift, 10px), 0); }
+}
+@keyframes kadr-ov-slide-in {
+  from { opacity: 0; transform: translate3d(var(--ov-shift-x, 18px), 0, 0); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes kadr-ov-slide-out {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translate3d(var(--ov-shift-x, 18px), 0, 0); }
+}
+@keyframes kadr-m-hero-stage {
+  0% { opacity: 0.35; transform: scale(1.055); }
+  18% { opacity: 1; }
+  100% { opacity: 1; transform: scale(1); }
+}
+@keyframes kadr-m-backdrop {
+  from { opacity: 0.55; transform: scale(1.05); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes kadr-m-tab {
+  from { opacity: 0; transform: translate3d(0, 8px, 0); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ── 3. Home: hero breathes in, slow cinematic push-in on the backdrop ───── */
+html.v9:not(.kadr-reduced-motion) .home-view > .nx-hero .nx-hero__stage {
+  animation: kadr-m-hero-stage 8.5s var(--m-ease-out) both;
+  transform-origin: 60% 36%;
+  will-change: transform;
+}
+html.v9:not(.kadr-reduced-motion) .home-view > .nx-hero .nx-hero__kicker,
+html.v9:not(.kadr-reduced-motion) .home-view > .nx-hero h1.nx-hero__title,
+html.v9:not(.kadr-reduced-motion) .home-view > .nx-hero .nx-hero__meta,
+html.v9:not(.kadr-reduced-motion) .home-view > .nx-hero .nx-hero__synopsis,
+html.v9:not(.kadr-reduced-motion) .home-view > .nx-hero .nx-hero__actions,
+html.v9:not(.kadr-reduced-motion) .home-view > .nx-hero .nx-hero__picks {
+  animation: kadr-m-rise 600ms var(--m-ease-out) backwards;
+}
+html.v9:not(.kadr-reduced-motion) .home-view > .nx-hero .nx-hero__kicker { animation-delay: 40ms; }
+html.v9:not(.kadr-reduced-motion) .home-view > .nx-hero h1.nx-hero__title { animation-delay: 110ms; }
+html.v9:not(.kadr-reduced-motion) .home-view > .nx-hero .nx-hero__meta { animation-delay: 180ms; }
+html.v9:not(.kadr-reduced-motion) .home-view > .nx-hero .nx-hero__synopsis { animation-delay: 240ms; }
+html.v9:not(.kadr-reduced-motion) .home-view > .nx-hero .nx-hero__actions { animation-delay: 300ms; }
+html.v9:not(.kadr-reduced-motion) .home-view > .nx-hero .nx-hero__picks { animation-delay: 360ms; }
+
+/* ── 4. Rails, browse grids, similar grids: cards settle in with a stagger ─ */
+html.v9:not(.kadr-reduced-motion) .nx-rail > *,
+html.v9:not(.kadr-reduced-motion) .browse-grid > *,
+html.v9:not(.kadr-reduced-motion) .nx-dv-body .rail > * {
+  animation: kadr-m-rise-sm 520ms var(--m-ease-out) backwards;
+}
+html.v9:not(.kadr-reduced-motion) :is(.nx-rail, .browse-grid) > *:nth-child(1) { animation-delay: 30ms; }
+html.v9:not(.kadr-reduced-motion) :is(.nx-rail, .browse-grid) > *:nth-child(2) { animation-delay: 70ms; }
+html.v9:not(.kadr-reduced-motion) :is(.nx-rail, .browse-grid) > *:nth-child(3) { animation-delay: 110ms; }
+html.v9:not(.kadr-reduced-motion) :is(.nx-rail, .browse-grid) > *:nth-child(4) { animation-delay: 150ms; }
+html.v9:not(.kadr-reduced-motion) :is(.nx-rail, .browse-grid) > *:nth-child(5) { animation-delay: 190ms; }
+html.v9:not(.kadr-reduced-motion) :is(.nx-rail, .browse-grid) > *:nth-child(6) { animation-delay: 230ms; }
+html.v9:not(.kadr-reduced-motion) :is(.nx-rail, .browse-grid) > *:nth-child(7) { animation-delay: 270ms; }
+html.v9:not(.kadr-reduced-motion) :is(.nx-rail, .browse-grid) > *:nth-child(8) { animation-delay: 310ms; }
+html.v9:not(.kadr-reduced-motion) :is(.nx-rail, .browse-grid) > *:nth-child(n+9) { animation-delay: 340ms; }
+
+/* Rail / chapter headers and browse header: a quick quiet fade. */
+html.v9:not(.kadr-reduced-motion) .nx-rail-head,
+html.v9:not(.kadr-reduced-motion) .browse-view > .editorial-title,
+html.v9:not(.kadr-reduced-motion) .browse-view > .browse-toolbar,
+html.v9:not(.kadr-reduced-motion) .nx-chapter > .nx-chapter__head {
+  animation: kadr-m-fade 420ms var(--m-ease) both;
+}
+
+/* ── 5. Detail page: slow backdrop push-in, staggered copy, tab fade ─────── */
+html.v9:not(.kadr-reduced-motion) .detail-layer.nx-dv-layer .nx-dv-hero-media {
+  animation: kadr-m-backdrop 1.5s var(--m-ease-out) both;
+  transform-origin: 62% 40%;
+  will-change: transform;
+}
+html.v9:not(.kadr-reduced-motion) .detail-layer.nx-dv-layer .nx-dv-top {
+  animation: kadr-m-fade 460ms ease 120ms both;
+}
+html.v9:not(.kadr-reduced-motion) .detail-layer.nx-dv-layer .nx-dv-hero-copy > * {
+  animation: kadr-m-rise 560ms var(--m-ease-out) backwards;
+}
+html.v9:not(.kadr-reduced-motion) .detail-layer.nx-dv-layer .nx-dv-hero-copy > *:nth-child(1) { animation-delay: 70ms; }
+html.v9:not(.kadr-reduced-motion) .detail-layer.nx-dv-layer .nx-dv-hero-copy > *:nth-child(2) { animation-delay: 130ms; }
+html.v9:not(.kadr-reduced-motion) .detail-layer.nx-dv-layer .nx-dv-hero-copy > *:nth-child(3) { animation-delay: 190ms; }
+html.v9:not(.kadr-reduced-motion) .detail-layer.nx-dv-layer .nx-dv-hero-copy > *:nth-child(4) { animation-delay: 240ms; }
+html.v9:not(.kadr-reduced-motion) .detail-layer.nx-dv-layer .nx-dv-hero-copy > *:nth-child(5) { animation-delay: 290ms; }
+html.v9:not(.kadr-reduced-motion) .detail-layer.nx-dv-layer .nx-dv-hero-copy > *:nth-child(n+6) { animation-delay: 330ms; }
+html.v9:not(.kadr-reduced-motion) .detail-layer.nx-dv-layer .nx-dv-tabs {
+  animation: kadr-m-fade 480ms ease 230ms both;
+}
+html.v9:not(.kadr-reduced-motion) .detail-layer.nx-dv-layer .nx-dv-body {
+  animation: kadr-m-tab 320ms var(--m-ease-out) both;
+}
+html.v9:not(.kadr-reduced-motion) .detail-layer.nx-dv-layer .nx-dv-aside {
+  animation: kadr-m-rise-sm 520ms var(--m-ease-out) 220ms backwards;
+}
+
+/* ── 6. Overlays: один стандарт для поиска, настроек, штор, диалогов ─────── */
+/* Затемнение/слои: только fade, 200ms ease. */
+html.v9:not(.kadr-reduced-motion) :is(
+  .sheet-layer, .v9-search, .match-layer, .quicklook-layer, .mood-layer
+) {
+  animation: kadr-ov-fade-in var(--ov-fade) ease both;
+}
+/* Диалоги и поповеры: fade + подъём на 10px, 240ms. */
+html.v9:not(.kadr-reduced-motion) :is(
+  .match-panel, .mood-dialog, .shortcuts-dialog, .remote-panel, .tr-dialog,
+  .kids-pin-dialog, .kids-blocked-card, .ob-panel, .ps-panel, .ql-panel
+) {
+  animation: kadr-ov-in var(--ov-in) var(--ov-ease-out) both;
+}
+/* Боковые шторы: fade + 18px от края, те же 240ms. */
+html.v9:not(.kadr-reduced-motion) .sheet {
+  animation: kadr-ov-slide-in var(--ov-in) var(--ov-ease-out) both;
+}
+/* Поиск: панель как поповер, результаты — тот же стандарт с шагом 20ms. */
+html.v9:not(.kadr-reduced-motion) .v9-search__panel {
+  animation: kadr-ov-in var(--ov-in) var(--ov-ease-out) both;
+}
+html.v9:not(.kadr-reduced-motion) .v9-search__hit {
+  animation: kadr-ov-in var(--ov-in) var(--ov-ease-out) backwards;
+}
+html.v9:not(.kadr-reduced-motion) .v9-search__hit:nth-child(1) { animation-delay: 20ms; }
+html.v9:not(.kadr-reduced-motion) .v9-search__hit:nth-child(2) { animation-delay: 40ms; }
+html.v9:not(.kadr-reduced-motion) .v9-search__hit:nth-child(3) { animation-delay: 60ms; }
+html.v9:not(.kadr-reduced-motion) .v9-search__hit:nth-child(4) { animation-delay: 80ms; }
+html.v9:not(.kadr-reduced-motion) .v9-search__hit:nth-child(5) { animation-delay: 100ms; }
+html.v9:not(.kadr-reduced-motion) .v9-search__hit:nth-child(6) { animation-delay: 120ms; }
+html.v9:not(.kadr-reduced-motion) .v9-search__hit:nth-child(n+7) { animation-delay: 140ms; }
+/* Настройки: слой + панель по тому же стандарту. */
+html.v9:not(.kadr-reduced-motion) .v9-settings {
+  animation: kadr-ov-fade-in var(--ov-fade) ease both;
+}
+html.v9:not(.kadr-reduced-motion) .v9-settings__pane {
+  animation: kadr-ov-in var(--ov-in) var(--ov-ease-out) both;
+}
+
+/* ── 7. Interactive controls: eased colours + tactile press ──────────────── */
+html.v9:not(.kadr-reduced-motion) :is(
+  .nx-btn, .v9-btn, .v9-iconbtn, .v9-side__item, .rail-arrow,
+  .nx-dv-tab, .nx-dv-back, .nx-dv-match, .nx-dv-actions .nx-dv-btn,
+  .nx-dv-actions .dv-collection-btn, .v9-search__hit, .v9-search__bar .v9-iconbtn,
+  .mood-btn, .kcol-btn, .nx-hero__pick, .wl-star, .v9-settings__item,
+  .v9-settings__nav button, .browse-toolbar button, .browse-toolbar a,
+  .match-cand-btn, .match-tabs button, .match-close, .match-inline-link,
+  .v9-settings__close, .v9-settings .v9-datarow .v9-btn, .v9-folder .v9-btn
+) {
+  transition:
+    color 180ms ease,
+    background-color 180ms ease,
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    opacity 180ms ease,
+    transform 180ms var(--m-ease);
+}
+html.v9:not(.kadr-reduced-motion) :is(
+  .nx-btn, .v9-btn, .v9-iconbtn, .rail-arrow, .nx-dv-back, .nx-dv-match,
+  .nx-dv-actions .nx-dv-btn, .nx-dv-actions .dv-collection-btn,
+  .v9-search__bar .v9-iconbtn, .mood-btn, .kcol-btn, .nx-hero__pick,
+  .match-cand-btn, .match-close, .v9-settings__close
+):not(:disabled):active {
+  transform: scale(0.97) !important;
+  transition-duration: 70ms;
+}
+html.v9:not(.kadr-reduced-motion) .rail-arrow:not(:disabled):hover {
+  transform: scale(1.07);
+}
+html.v9:not(.kadr-reduced-motion) .v9-search__bar {
+  transition: border-color 200ms ease, box-shadow 200ms ease, background-color 200ms ease;
+}
+html.v9:not(.kadr-reduced-motion) .v9-search__bar:focus-within {
+  border-color: rgba(244, 164, 92, 0.55) !important;
+  box-shadow: 0 0 0 4px rgba(244, 164, 92, 0.12) !important;
+}
+
+/* ── 7b. Picks shelf loading ghosts ──────────────────────────────────────── */
+/* While the picks source is still resolving, non-interactive ghosts shaped like
+   PosterCard hold the shelf's exact place, so no card jumps under the pointer. */
+html.v9 .nx-pcard.nx-ghost {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  pointer-events: none !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+/* Hidden but still occupying its row: the shelf keeps the exact height of the loaded state. */
+html.v9 .nx-chapter--pending .nx-rail-wrap .nx-rail-controls { visibility: hidden !important; pointer-events: none !important; }
+html.v9 .nx-pcard.nx-ghost .pcard-art {
+  background: linear-gradient(100deg, rgba(255, 255, 255, 0.045) 28%, rgba(255, 255, 255, 0.085) 50%, rgba(255, 255, 255, 0.045) 72%) !important;
+  background-size: 220% 100% !important;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.05) !important;
+}
+html.v9 .nx-pcard.nx-ghost .nx-ghost__bar {
+  display: block;
+  height: 12px;
+  width: 86%;
+  margin-top: 2px;
+  border-radius: 6px;
+  background: linear-gradient(100deg, rgba(255, 255, 255, 0.05) 28%, rgba(255, 255, 255, 0.1) 50%, rgba(255, 255, 255, 0.05) 72%);
+  background-size: 220% 100%;
+}
+html.v9 .nx-pcard.nx-ghost .nx-ghost__bar--short {
+  width: 54%;
+  height: 10px;
+  margin-top: 14px;
+  opacity: 0.8;
+}
+@keyframes kadr-m-ghost {
+  from { background-position: 120% 0; }
+  to { background-position: -120% 0; }
+}
+html.v9:not(.kadr-reduced-motion) .nx-pcard.nx-ghost .pcard-art,
+html.v9:not(.kadr-reduced-motion) .nx-pcard.nx-ghost .nx-ghost__bar {
+  animation: kadr-m-ghost 1.7s linear infinite;
+}
+
+/* ── 8. Reduced motion: manual switch + OS setting switch everything off ─── */
+/* «Уменьшить движение» in Settings adds html.kadr-reduced-motion: stop every
+   CSS animation/transition, including the ones from older layers (k-rise…). */
+/* The class is intentionally repeated: older layers animate the hero with
+   `animation: ... !important` at (0,4,2) specificity, so the reset has to
+   out-rank them, not just come later. */
+html.kadr-reduced-motion.kadr-reduced-motion.kadr-reduced-motion.kadr-reduced-motion.kadr-reduced-motion *,
+html.kadr-reduced-motion.kadr-reduced-motion.kadr-reduced-motion.kadr-reduced-motion.kadr-reduced-motion *::before,
+html.kadr-reduced-motion.kadr-reduced-motion.kadr-reduced-motion.kadr-reduced-motion.kadr-reduced-motion *::after {
+  animation-duration: 0.001ms !important;
+  animation-delay: 0ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  transition-delay: 0ms !important;
+  scroll-behavior: auto !important;
+}
+html.kadr-reduced-motion::view-transition-group(*),
+html.kadr-reduced-motion::view-transition-image-pair(*),
+html.kadr-reduced-motion::view-transition-old(*),
+html.kadr-reduced-motion::view-transition-new(*) {
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Same specificity boost as the manual switch: older layers animate with
+     `... !important` at a higher specificity than a plain `html.v9 *`. */
+  html.v9.v9.v9.v9.v9 *,
+  html.v9.v9.v9.v9.v9 *::before,
+  html.v9.v9.v9.v9.v9 *::after {
+    animation-duration: 0.001ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+  html.v9.v9.v9::view-transition-group(*),
+  html.v9.v9.v9::view-transition-image-pair(*),
+  html.v9.v9.v9::view-transition-old(*),
+  html.v9.v9.v9::view-transition-new(*) {
+    animation: none !important;
+  }
+}

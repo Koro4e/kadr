@@ -444,12 +444,12 @@ impl MetadataProvider for TmdbClient {
                 if let Some(year) = year {
                     tv_params.push(("first_air_date_year", year.to_string()));
                 }
-                let movies = self
-                    .get_json::<SearchResponse>("search/movie", language, &movie_params)
-                    .await?;
-                let shows = self
-                    .get_json::<SearchResponse>("search/tv", language, &tv_params)
-                    .await?;
+                // Mixed query: movie + TV searches are independent TMDB calls —
+                // run them concurrently so a search costs one round-trip, not two.
+                let (movies, shows) = tokio::try_join!(
+                    self.get_json::<SearchResponse>("search/movie", language, &movie_params),
+                    self.get_json::<SearchResponse>("search/tv", language, &tv_params),
+                )?;
                 (Some(movies), Some(shows))
             }
         };
@@ -879,6 +879,10 @@ fn parse_title_media(raw: MediaDetails, language: Language) -> TitleMedia {
                     .character
                     .map(|s| s.trim().to_owned())
                     .filter(|s| !s.is_empty()),
+                profile_path: c
+                    .profile_path
+                    .map(|s| s.trim().to_owned())
+                    .filter(|s| s.starts_with('/') && !s.contains("..")),
             })
         })
         .collect();
@@ -1367,6 +1371,8 @@ struct CastEntry {
     name: Option<String>,
     #[serde(default)]
     character: Option<String>,
+    #[serde(default)]
+    profile_path: Option<String>,
 }
 
 #[derive(Deserialize)]

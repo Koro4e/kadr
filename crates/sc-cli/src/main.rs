@@ -1,4 +1,4 @@
-use chrono::Utc;
+﻿use chrono::Utc;
 use clap::{Parser, Subcommand};
 use sc_core::{
     redact_url, CatalogQuery, CatalogSort, Density, Language, MediaKind, SettingsPatch,
@@ -19,6 +19,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 mod calendar_api;
+mod cast;
+mod mdns;
 mod rails_api;
 mod remote;
 mod server;
@@ -564,10 +566,10 @@ fn scan(
 }
 
 fn plugin_validate(path: &Path, json: bool) -> CliResult<()> {
-    // task-50 + расширение v3: строгий разбор и проверка политики для всех
-    // трёх поколений манифеста. v1 — sc_plugins::parse_manifest, v2 —
-    // sc_plugin_host::parse_manifest_v2, v3 — sc_plugin_host::parse_manifest_v3
-    // (provананс, source_kind-политика, kinds embed/availability).
+    // task-50 + СЂР°СЃС€РёСЂРµРЅРёРµ v3: СЃС‚СЂРѕРіРёР№ СЂР°Р·Р±РѕСЂ Рё РїСЂРѕРІРµСЂРєР° РїРѕР»РёС‚РёРєРё РґР»СЏ РІСЃРµС…
+    // С‚СЂС‘С… РїРѕРєРѕР»РµРЅРёР№ РјР°РЅРёС„РµСЃС‚Р°. v1 вЂ” sc_plugins::parse_manifest, v2 вЂ”
+    // sc_plugin_host::parse_manifest_v2, v3 вЂ” sc_plugin_host::parse_manifest_v3
+    // (provР°РЅР°РЅСЃ, source_kind-РїРѕР»РёС‚РёРєР°, kinds embed/availability).
     let metadata = std::fs::metadata(path)?;
     if metadata.len() > (512 * 1024) {
         return Err("manifest exceeds 512 KiB".into());
@@ -641,7 +643,7 @@ fn plugin_validate(path: &Path, json: bool) -> CliResult<()> {
             Ok(())
         }
         _ => {
-            // v1 и всё остальное — прежнее поведение и прежние сообщения об ошибках
+            // v1 Рё РІСЃС‘ РѕСЃС‚Р°Р»СЊРЅРѕРµ вЂ” РїСЂРµР¶РЅРµРµ РїРѕРІРµРґРµРЅРёРµ Рё РїСЂРµР¶РЅРёРµ СЃРѕРѕР±С‰РµРЅРёСЏ РѕР± РѕС€РёР±РєР°С…
             // ("unsupported plugin schema_version N; this host speaks version 1").
             let manifest = parse_manifest(&raw)?;
             if json {

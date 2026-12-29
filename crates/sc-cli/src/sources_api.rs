@@ -12,7 +12,7 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use axum::body::Bytes;
 use axum::extract::State;
@@ -24,7 +24,8 @@ use chrono::{SecondsFormat, Utc};
 use sc_source_engine::hub::{MetricsSnapshot, MAX_ITEMS_PER_PROVIDER};
 use sc_source_engine::registry;
 use sc_source_engine::{
-    EngineError, EngineMetrics, Hub, SearchQuery, SourceProvider, StreamCandidate, UserPrefs,
+    EngineError, EngineMetrics, Hub, SearchQuery, SourceProvider, StreamCandidate,
+    UserPrefs,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -51,6 +52,8 @@ pub struct SourcesState {
     pub(crate) sessions: Arc<Mutex<HashMap<String, super::proxy_api::ProxySession>>>,
     /// Proxy HLS cache (manifests/segments/subtitles).
     pub(crate) proxy_cache: Arc<sc_source_engine::TtlCache<String, super::proxy_api::CachedProxy>>,
+    /// Short-lived hot cache for media segments (first fragments of pre-warmed episodes).
+    pub(crate) segment_cache: Arc<sc_source_engine::TtlCache<String, super::proxy_api::CachedProxy>>,
     /// Optional override of `.m3u8` / `.mpd` / `.vtt` / `.mp4` paths to route
     /// through the proxy; also used by tests to force proxy playback.
     pub(crate) force_proxy: bool,
@@ -99,6 +102,7 @@ impl SourcesState {
             dev_loopback: None,
             sessions: Arc::new(Mutex::new(HashMap::new())),
             proxy_cache: Arc::new(sc_source_engine::TtlCache::new(super::proxy_api::MAX_CACHED_ENTRIES)),
+            segment_cache: Arc::new(sc_source_engine::TtlCache::new(super::proxy_api::MAX_SEGMENT_ENTRIES)),
             force_proxy: false,
             prober: Arc::new(sc_source_engine::Prober::new()),
         }
@@ -119,6 +123,7 @@ impl SourcesState {
             dev_loopback: None,
             sessions: Arc::new(Mutex::new(HashMap::new())),
             proxy_cache: Arc::new(sc_source_engine::TtlCache::new(super::proxy_api::MAX_CACHED_ENTRIES)),
+            segment_cache: Arc::new(sc_source_engine::TtlCache::new(super::proxy_api::MAX_SEGMENT_ENTRIES)),
             force_proxy: false,
             prober: Arc::new(sc_source_engine::Prober::new()),
         }
@@ -176,15 +181,28 @@ impl SourcesState {
                 .with_prefs(UserPrefs::default())
                 .with_dev_loopback(self.dev_loopback())
                 .with_metrics(Arc::clone(&self.metrics))
+                // Повторный поиск того же запроса должен быть мгновенным:
+                // 10 минут кэша; свежесть догоняет UI-кэш (stale-while-revalidate).
+                .with_cache_ttl(Duration::from_secs(600))
                 // Агрегирующие провайдеры (локальный резолвер обходит несколько
                 // сайтов) не укладываются в дефолтные 4 с и выпадали из выдачи
                 // с кодом timeout. Даём им запас, но сохраняем окно сбора:
                 // быстрые провайдеры всё равно отвечают за первые 200–900 мс.
                 .with_budget(sc_source_engine::hub::Budget {
-                    per_provider_ms: 12_000,
-                    search_total_ms: 14_000,
-                    first_candidate_ms: 3_000,
-                    collect_after_first_ms: 2_500,
+                    // Один провайдер (search + resolve) ограничен 8 с: цепочка
+                    // Kinobase ~5.6 с через прокси DSH не должна упираться в 6 с,
+                    // а зависший провайдер всё равно отсекается, не держа resolve 15 с.
+                    per_provider_ms: 8_000,
+                    search_total_ms: 7_000,
+                    // Kinobase: цепочка из 4 запросов через прокси DSH ~5.6с;
+                    // в дефолтные 5с resolve_ms не влезала → 504 timeout.
+                    resolve_ms: 15_000,
+                    first_candidate_ms: 2_500,
+                    // Основные провайдеры (LordFilm ~0.9–1.5с, Kinobase ~0.6–1.8с)
+                    // должны оба успеть в выдачу; медленный украинский агрегатор
+                    // (ua-official) всё ещё отсекается. Результат кэшируется в Hub
+                    // на 10 минут, поэтому повторный поиск мгновенный.
+                    collect_after_first_ms: 1_500,
                     ..Default::default()
                 }),
         );
@@ -194,6 +212,7 @@ impl SourcesState {
         });
         hub
     }
+
 }
 
 /// Build the sources router with its own state already applied. Generic over
@@ -368,16 +387,61 @@ async fn search(State(state): State<SourcesState>, headers: HeaderMap, body: Byt
             _ => return fail(StatusCode::BAD_REQUEST, "bad_request", "field 'page' must be an integer 1..=100"),
         },
     };
-    let kind = match body.get("kind") {
+    let mut kind = match body.get("kind") {
         None | Some(Value::Null) => None,
-        Some(Value::String(s)) if s.len() <= 32 => Some(s.clone()),
+        Some(Value::String(s)) if s.len() <= 32 => {
+            let trimmed = s.trim();
+            (!trimmed.is_empty()).then(|| trimmed.to_string())
+        }
         Some(_) => return fail(StatusCode::BAD_REQUEST, "bad_request", "field 'kind' must be a string"),
+    };
+    // `tmdb:movie:123` / `tmdb:tv:123` carries the kind even when the caller
+    // only sends the catalogue id.
+    if kind.is_none() {
+        if let Some(id) = str_field(&body, &["titleId", "title_id"]).map(str::trim) {
+            if id.starts_with("tmdb:tv:") {
+                kind = Some("series".into());
+            } else if id.starts_with("tmdb:movie:") {
+                kind = Some("movie".into());
+            }
+        }
+    }
+    let year = match body.get("year") {
+        None | Some(Value::Null) => None,
+        Some(Value::Number(n)) => n
+            .as_u64()
+            .filter(|y| (1888..=2035).contains(y))
+            .map(|y| y as u16),
+        Some(Value::String(s)) => {
+            let trimmed = s.trim();
+            if trimmed.is_empty() {
+                None
+            } else if trimmed.chars().all(|c| c.is_ascii_digit()) && trimmed.len() == 4 {
+                trimmed
+                    .parse::<u16>()
+                    .ok()
+                    .filter(|y| (1888..=2035).contains(y))
+            } else {
+                return fail(StatusCode::BAD_REQUEST, "bad_request", "field 'year' must be a 4-digit year");
+            }
+        }
+        Some(_) => return fail(StatusCode::BAD_REQUEST, "bad_request", "field 'year' must be a number or string"),
+    };
+    let alt_title = match body.get("originalTitle").or_else(|| body.get("original_title")) {
+        None | Some(Value::Null) => None,
+        Some(Value::String(s)) if s.chars().count() <= 200 => {
+            let trimmed = s.trim();
+            (!trimmed.is_empty()).then(|| trimmed.to_string())
+        }
+        Some(_) => return fail(StatusCode::BAD_REQUEST, "bad_request", "field 'originalTitle' must be a string (max 200)"),
     };
     let q = SearchQuery {
         q: q_str.trim().to_string(),
         page,
         kind,
         row: None,
+        year,
+        alt_title,
     };
     let hub = state.engine();
     let available = !hub.providers().is_empty();
@@ -412,6 +476,27 @@ async fn search(State(state): State<SourcesState>, headers: HeaderMap, body: Byt
     });
     if !failures.is_empty() {
         resp["failures"] = json!(failures);
+    }
+    if !outcome.rejected.is_empty() {
+        // Rows that looked like the title but failed kind/year/title checks.
+        // The UI can explain why the old film/series was not offered.
+        let rejected: Vec<Value> = outcome
+            .rejected
+            .iter()
+            .take(16)
+            .map(|r| {
+                json!({
+                    "provider": r.provider,
+                    "title": r.title,
+                    "year": r.year,
+                    "kind": r.kind,
+                    "code": r.code,
+                    "reason": r.reason,
+                })
+            })
+            .collect();
+        resp["rejected"] = json!(rejected);
+        resp["rejected_count"] = json!(outcome.rejected.len());
     }
     if outcome.cancelled {
         resp["cancelled"] = json!(true);
@@ -848,6 +933,7 @@ mod tests {
                     subtitle: Some("Mannie Davis, Connie Rasinski".into()),
                     year: Some("1939".into()),
                     poster: None,
+                    kind: None,
                 }),
                 cand: Some(StreamCandidate {
                     id: String::new(),

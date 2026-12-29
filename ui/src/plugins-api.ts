@@ -165,7 +165,31 @@ export type SourceCandidate = {
   legal?: boolean | null;
 };
 
-export type SourcesSearchRequest = { q: string; page?: number };
+/** Qualification metadata from the title page: sources must match it. */
+export type SourceSearchMeta = {
+  year?: string | number;
+  kind?: "movie" | "series";
+  originalTitle?: string;
+  titleId?: string;
+};
+
+export type SourcesSearchRequest = {
+  q: string;
+  page?: number;
+  year?: string;
+  kind?: "movie" | "series";
+  originalTitle?: string;
+  titleId?: string;
+};
+
+export type SourceRejected = {
+  provider?: string;
+  title?: string;
+  year?: string | null;
+  kind?: string | null;
+  code?: string;
+  reason?: string;
+};
 
 export type SourcesSearchResponse = {
   ok: boolean;
@@ -175,6 +199,8 @@ export type SourcesSearchResponse = {
   reason?: string | null;
   message?: string | null;
   error?: string | null;
+  rejected?: SourceRejected[];
+  rejected_count?: number;
 };
 
 export type SourcesResolveRequest = { pluginId: string; itemId: string; candidate_id?: string };
@@ -454,12 +480,45 @@ export async function fetchPluginLogs(id: string, opts: RequestOptions = {}): Pr
 
 /* ────────────────────────────── Запросы: источники ────────────────────────────── */
 
-export async function searchSources(q: string, page: number | undefined, opts: RequestOptions = {}): Promise<SourcesSearchResponse> {
+export type CleanSourceMeta = {
+  year?: string;
+  kind?: "movie" | "series";
+  originalTitle?: string;
+  titleId?: string;
+};
+
+export function cleanSourceMeta(meta?: SourceSearchMeta | null): CleanSourceMeta | undefined {
+  if (!meta) return undefined;
+  const yearRaw = meta.year == null ? "" : String(meta.year).trim();
+  const year = /^(18|19|20)\d{2}$/.test(yearRaw) ? yearRaw : undefined;
+  const kind = meta.kind === "movie" || meta.kind === "series" ? meta.kind : undefined;
+  const originalRaw = (meta.originalTitle || "").replace(/\s+/g, " ").trim();
+  const originalTitle = originalRaw.length > 0 ? originalRaw : undefined;
+  const titleId = meta.titleId && meta.titleId.trim() ? meta.titleId.trim() : undefined;
+  if (!year && !kind && !originalTitle && !titleId) return undefined;
+  return { year, kind, originalTitle, titleId };
+}
+
+export async function searchSources(
+  q: string,
+  page: number | undefined,
+  opts: RequestOptions = {},
+  meta?: SourceSearchMeta,
+): Promise<SourcesSearchResponse> {
   const query = q.trim();
   if (!query) throw new PluginsApiError("bad-response", "Пустой запрос не отправляется", { code: "empty_query" });
-  const body: SourcesSearchRequest = page && page > 1 ? { q: query, page } : { q: query };
+  const clean = cleanSourceMeta(meta);
+  const body: SourcesSearchRequest = { q: query };
+  if (page && page > 1) body.page = page;
+  if (clean?.year) body.year = clean.year;
+  if (clean?.kind) body.kind = clean.kind;
+  if (clean?.originalTitle) body.originalTitle = clean.originalTitle;
+  if (clean?.titleId) body.titleId = clean.titleId;
   const data = await request<SourcesSearchResponse>("/api/sources/search", { method: "POST", body: JSON.stringify(body) }, { timeoutMs: 15000, ...opts });
   const candidates = (Array.isArray(data.candidates) ? data.candidates : []).map(normalizeCandidate).filter((c) => c.id || c.item_id);
+  const rejected = Array.isArray(data.rejected)
+    ? data.rejected.filter((row): row is SourceRejected => Boolean(row && typeof row === "object"))
+    : [];
   return {
     ok: data.ok !== false,
     candidates,
@@ -468,6 +527,8 @@ export async function searchSources(q: string, page: number | undefined, opts: R
     reason: typeof data.reason === "string" ? data.reason : null,
     message: typeof data.message === "string" ? data.message : null,
     error: typeof data.error === "string" ? data.error : null,
+    rejected,
+    rejected_count: typeof data.rejected_count === "number" ? data.rejected_count : rejected.length,
   };
 }
 

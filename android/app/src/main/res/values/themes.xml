@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Kadr" parent="Theme.AppCompat.NoActionBar">
+        <item name="colorPrimary">@color/kadr_gold</item>
+        <item name="colorPrimaryDark">@color/kadr_bg</item>
+        <item name="colorAccent">@color/kadr_gold</item>
+        <item name="colorButtonNormal">@color/kadr_gold</item>
+        <item name="android:windowBackground">@color/kadr_bg</item>
+        <item name="android:colorBackground">@color/kadr_bg</item>
+        <item name="android:textColorPrimary">@color/kadr_text</item>
+        <item name="android:textColorSecondary">@color/kadr_muted</item>
+        <item name="android:textColorHint">@color/kadr_muted</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowNoTitle">true</item>
+    </style>
+</resources>

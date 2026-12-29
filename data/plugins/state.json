@@ -9,6 +9,10 @@
       "enabled": false,
       "quarantined": false
     },
+    "org.kadr.collaps": {
+      "enabled": true,
+      "quarantined": false
+    },
     "org.kadr.dailymotion": {
       "enabled": true,
       "quarantined": false
@@ -22,6 +26,10 @@
       "quarantined": false
     },
     "org.kadr.ua-official": {
+      "enabled": true,
+      "quarantined": false
+    },
+    "org.kadr.videohub": {
       "enabled": true,
       "quarantined": false
     },

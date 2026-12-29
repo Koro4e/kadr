@@ -1,0 +1,3422 @@
+/* ==========================================================================
+   KADR v9 · «Тихий зал» — player OSD (research-led v3, 10-foot / streaming)
+   Imported from App.tsx, so it lands after every main.tsx layer.
+
+   Design rules taken from 2025–2026 TV/player research:
+   · content first: top of the frame holds only title + one quiet badge;
+     every control clusters around a single floating deck at the bottom;
+   · one group = one continuous pill, never a row of outlined squares;
+   · advanced tools (A–B, bookmarks, stats) are a compact icon tray above
+     the deck's left edge; skip-intro is a quiet CTA above its right edge;
+   · sliders are tactile capsules with a visible knob, not hairlines;
+   · glass/blur only on small chips, the deck and popovers — never on the
+     full-frame .player-chrome layer (it blurred the whole video);
+   · focus = tungsten ring + soft glow + scale (D-pad / keyboard only).
+   ========================================================================== */
+
+/* ---- 0. Tokens + stage + blur fix -------------------------------------- */
+html.v9 .player {
+  --k-osd-bg: #0a0c10;
+  --k-osd-bg-deep: #08090b;
+  --k-osd-glass: rgba(15, 18, 23, 0.72);
+  --k-osd-glass-strong: rgba(11, 13, 18, 0.9);
+  --k-osd-glass-soft: rgba(22, 26, 33, 0.54);
+  --k-osd-hair: rgba(255, 255, 255, 0.08);
+  --k-osd-hair-strong: rgba(255, 255, 255, 0.14);
+  --k-osd-ink: #ece9e2;
+  --k-osd-ink-soft: #f3efe6;
+  --k-osd-ink-2: rgba(236, 233, 226, 0.68);
+  --k-osd-ink-3: rgba(236, 233, 226, 0.46);
+  --k-osd-tungsten: #f4a45c;
+  --k-osd-tungsten-hi: #ffbe85;
+  --k-osd-tungsten-ink: #1c130a;
+  --k-osd-tungsten-soft: rgba(244, 164, 92, 0.14);
+  --k-osd-ok: #7bc99a;
+  --k-osd-sans: var(--k-sans, "Golos Text", "Manrope Variable", "Manrope", system-ui, sans-serif);
+  --k-osd-mono: var(--k-mono, "JetBrains Mono", ui-monospace, Consolas, monospace);
+  --k-osd-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --k-osd-edge: clamp(16px, 4vw, 72px);
+  background: var(--k-osd-bg-deep) !important;
+  color: var(--k-osd-ink) !important;
+  font-family: var(--k-osd-sans);
+}
+/* No blurred placeholder under the player: pure black stage, sharp video. */
+html.v9 .player .player-art {
+  display: none !important;
+}
+html.v9 .player .player-video {
+  background: #000 !important;
+}
+/* The OSD wrapper covers the whole frame. It must stay transparent and
+   filter-free; kadr-v9.css put blur(24px) + rgba(16,18,23,.62) here, which
+   blurred/tinted the entire video whenever the OSD was visible. */
+html.v9 .player .player-chrome.my-osd {
+  background: transparent !important;
+  background-image: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  filter: none !important;
+  color: var(--k-osd-ink) !important;
+}
+/* A hidden OSD must not leave invisible hit targets over the stage. */
+html.v9 .player.osd-hidden .player-chrome.my-osd,
+html.v9 .player.osd-hidden .player-chrome.my-osd * {
+  pointer-events: none !important;
+}
+
+/* ---- 1. Top bar: back + title, one quiet badge ------------------------- */
+html.v9 .player .player-top.my-osd-top {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: auto !important;
+  min-height: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 14px !important;
+  padding: calc(22px + env(safe-area-inset-top, 0px)) calc(var(--k-osd-edge) + env(safe-area-inset-right, 0px)) 64px
+    calc(var(--k-osd-edge) + env(safe-area-inset-left, 0px)) !important;
+  border: 0 !important;
+  background: linear-gradient(180deg, rgba(4, 5, 7, 0.74) 0%, rgba(4, 5, 7, 0.36) 48%, rgba(4, 5, 7, 0) 100%) !important;
+  box-shadow: none !important;
+  z-index: 6 !important;
+  pointer-events: none !important;
+}
+html.v9 .player .player-top.my-osd-top > * {
+  pointer-events: auto;
+}
+html.v9 .player .player-top.my-osd-top .player-title-top {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  font-family: var(--k-osd-sans) !important;
+  font-weight: 600 !important;
+  font-size: clamp(18px, 1.6vw, 24px) !important;
+  line-height: 1.15 !important;
+  letter-spacing: -0.015em !important;
+  color: var(--k-osd-ink-soft) !important;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.55) !important;
+  text-wrap: nowrap;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+html.v9 .player .player-top.my-osd-top .player-title-top .my-osd-sub {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  font-family: var(--k-osd-sans) !important;
+  font-size: 10.5px !important;
+  font-weight: 600 !important;
+  line-height: 1.3 !important;
+  letter-spacing: 0.16em !important;
+  text-transform: uppercase !important;
+  color: var(--k-osd-ink-2) !important;
+  text-shadow: none !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+html.v9 .player .player-top.my-osd-top .player-title-top .my-osd-sub::before {
+  content: "";
+  flex: none;
+  width: 14px;
+  height: 1px;
+  background: rgba(236, 233, 226, 0.34);
+}
+html.v9 .player .player-top.my-osd-top .player-badge {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 7px;
+  flex: none;
+  height: 28px;
+  min-height: 28px !important;
+  padding: 0 12px 0 10px !important;
+  border: 1px solid var(--k-osd-hair) !important;
+  border-radius: 999px !important;
+  background: rgba(10, 12, 16, 0.5) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(1.2) !important;
+  backdrop-filter: blur(16px) saturate(1.2) !important;
+  color: var(--k-osd-ink-2) !important;
+  font-family: var(--k-osd-sans) !important;
+  font-size: 10px !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
+  letter-spacing: 0.1em !important;
+  text-transform: uppercase !important;
+  white-space: nowrap;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;
+}
+html.v9 .player .player-top.my-osd-top .player-badge::before {
+  display: block !important;
+  content: "";
+  flex: none;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--k-osd-tungsten);
+  box-shadow: 0 0 8px rgba(244, 164, 92, 0.7);
+}
+html.v9 .player .player-top.my-osd-top .player-badge:empty {
+  display: none !important;
+}
+html.v9 .player .player-top.my-osd-top .player-back.my-osd-icon {
+  flex: none;
+  width: 46px !important;
+  height: 46px !important;
+  min-width: 46px !important;
+  min-height: 46px !important;
+  padding: 0 !important;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--k-osd-hair) !important;
+  border-radius: 50% !important;
+  background: rgba(10, 12, 16, 0.5) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(1.2) !important;
+  backdrop-filter: blur(16px) saturate(1.2) !important;
+  color: var(--k-osd-ink) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 10px 26px rgba(0, 0, 0, 0.32) !important;
+  transform: none !important;
+  transition: background-color 0.18s var(--k-osd-ease), border-color 0.18s var(--k-osd-ease), color 0.18s var(--k-osd-ease),
+    transform 0.18s var(--k-osd-ease) !important;
+}
+html.v9 .player .player-top.my-osd-top .player-back.my-osd-icon svg {
+  width: 20px !important;
+  height: 20px !important;
+  stroke-width: 1.8 !important;
+  color: inherit !important;
+}
+html.v9 .player .player-top.my-osd-top .player-back.my-osd-icon:hover {
+  background: rgba(34, 39, 48, 0.78) !important;
+  border-color: var(--k-osd-hair-strong) !important;
+  color: #ffffff !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 12px 28px rgba(0, 0, 0, 0.4) !important;
+  transform: scale(1.04) !important;
+}
+html.v9 .player .player-top.my-osd-top .player-back.my-osd-icon:active {
+  transform: scale(0.96) !important;
+}
+
+/* ---- 2. Advanced tools tray: compact icon-led pill above the deck -------
+   DOM lives inside .player-bottom (anchored to the deck's left edge). */
+html.v9 .player .player-bottom.my-osd-bottom .kadr-hooks {
+  position: absolute !important;
+  top: auto !important;
+  right: auto !important;
+  left: 0 !important;
+  bottom: calc(100% + 10px) !important;
+  z-index: 4 !important;
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 2px !important;
+  height: 44px;
+  max-width: calc(100% - 12px) !important;
+  margin: 0 !important;
+  padding: 4px 6px !important;
+  border: 1px solid var(--k-osd-hair) !important;
+  border-radius: 999px !important;
+  background: var(--k-osd-glass) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(1.25) !important;
+  backdrop-filter: blur(20px) saturate(1.25) !important;
+  box-shadow: 0 18px 44px -20px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+  color: var(--k-osd-ink) !important;
+  font-family: var(--k-osd-sans) !important;
+  pointer-events: auto !important;
+  user-select: none !important;
+  overflow: visible !important;
+}
+html.v9 .player .player-bottom.my-osd-bottom .kadr-hooks .kadr-hooks-group {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 2px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+html.v9 .player .player-bottom.my-osd-bottom .kadr-hooks .kadr-hooks-label {
+  margin: 0 5px 0 8px !important;
+  font-family: var(--k-osd-sans) !important;
+  font-size: 9.5px !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
+  letter-spacing: 0.14em !important;
+  text-transform: uppercase !important;
+  color: var(--k-osd-ink-3) !important;
+}
+html.v9 .player .player-bottom.my-osd-bottom .kadr-hooks .kadr-hooks-btn,
+html.v9 .player .player-bottom.my-osd-bottom .kadr-hooks .kadr-hooks-group .kadr-hooks-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex: none;
+  gap: 5px !important;
+  height: 34px !important;
+  min-height: 34px !important;
+  padding: 0 9px !important;
+  border: 1px solid transparent !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  color: var(--k-osd-ink-2) !important;
+  font-family: var(--k-osd-sans) !important;
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
+  letter-spacing: 0.01em !important;
+  white-space: nowrap !important;
+  box-shadow: none !important;
+  cursor: pointer;
+  transition: background-color 0.16s var(--k-osd-ease), color 0.16s var(--k-osd-ease), border-color 0.16s var(--k-osd-ease) !important;
+}
+html.v9 .player .player-bottom.my-osd-bottom .kadr-hooks .kadr-hooks-btn:hover:not(:disabled),
+html.v9 .player .player-bottom.my-osd-bottom .kadr-hooks .kadr-hooks-group .kadr-hooks-btn:hover:not(:disabled) {
+  background: rgba(236, 233, 226, 0.09) !important;
+  border-color: transparent !important;
+  color: var(--k-osd-ink) !important;
+}
+html.v9 .player .player-bottom.my-osd-bottom .kadr-hooks .kadr-hooks-btn:disabled {
+  opacity: 0.32 !important;
+  cursor: default;
+}
+html.v9 .player .player-bottom.my-osd-bottom .kadr-hooks .kadr-hooks-btn .kadr-hooks-dot {
+  flex: none;
+  width: 6px !important;
+  height: 6px !important;
+  border-radius: 50% !important;
+  background: var(--k-osd-ink-3) !important;
+  box-shadow: none !important;
+  opacity: 0.85;
+}
+html.v9 .player .player-bottom.my-osd-bottom .kadr-hooks .kadr-hooks-btn .kadr-hooks-btn-name {
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+html.v9 .player .player-bottom.my-osd-bottom .kadr-hooks .kadr-hooks-btn .kadr-hooks-btn-val {
+  font-family: var(--k-osd-mono) !important;
+  font-size: 10.5px !important;
+  font-weight: 500 !important;
+  line-height: 1 !important;
+  letter-spacing: 0 !important;
+  color: var(--k-osd-ink-3) !important;
+  font-variant-numeric: tabular-nums;
+}
+html.v9 .player .player-bottom.my-osd-bottom .kadr-hooks .kadr-hooks-btn.is-set-a {
+  background: var(--k-osd-tungsten-soft) !important;
+  border-color: rgba(244, 164, 92, 0.3) !important;
+  color: var(--k-osd-tungsten-hi) !important;
+}
+html.v9 .player .player-bottom.my-osd-bottom .kadr-hooks .kadr-hooks-btn.is-set-a .kadr-hooks-dot {
+  background: var(--k-osd-tungsten) !important;
+  box-shadow: 0 0 8px rgba(244, 164, 92, 0.7) !important;
+}
+html.v9 .player .player-bottom.my-osd-bottom .kadr-hooks .kadr-hooks-btn.is-set-a .kadr-hooks-btn-val {
+  color: var(--k-osd-tungsten-hi) !important;
+}
+html.v9 .player .player-bottom.my-osd-bottom .kadr-hooks .kadr-hooks-btn.is-set-b {
+  background: rgba(236, 233, 226, 0.1) !important;
+  border-color: var(--k-osd-hair-strong) !important;
+  color: var(--k-osd-ink) !important;
+}
+html.v9 .player .player-bottom.my-osd-bottom .kadr-hooks .kadr-hooks-btn.is-set-b .kadr-hooks-dot {
+  background: var(--k-osd-ink) !important;
+}
+html.v9 .player .player-bottom.my-osd-bottom .kadr-hooks .kadr-hooks-btn.is-set-b .kadr-hooks-btn-val {
+  color: var(--k-osd-ink) !important;
+}
+/* Reset shows a glyph; the localized word stays in the DOM/aria-label. */
+html.v9 .player .player-bottom.my-osd-bottom .kadr-hooks .kadr-hooks-btn.is-reset {
+  width: 30px !important;
+  padding: 0 !important;
+  font-size: 0 !important;
+  color: var(--k-osd-ink-3) !important;
+}
+html.v9 .player .player-bottom.my-osd-bottom .kadr-hooks .kadr-hooks-btn.is-reset::before {
+  content: "↺";
+  font-family: var(--k-osd-sans) !important;
+  font-size: 16px !important;
+  font-weight: 500 !important;
+  line-height: 1 !important;
+}
+html.v9 .player .player-bottom.my-osd-bottom .kadr-hooks .kadr-hooks-btn.is-reset:hover:not(:disabled) {
+  color: var(--k-osd-ink-2) !important;
+}
+html.v9 .player .player-bottom.my-osd-bottom .kadr-hooks .kadr-hooks-loop {
+  display: inline-flex !important;
+  align-items: center;
+  flex: none;
+  height: 24px;
+  margin: 0 2px !important;
+  padding: 0 8px !important;
+  border: 1px solid rgba(244, 164, 92, 0.26) !important;
+  border-radius: 999px !important;
+  background: rgba(244, 164, 92, 0.1) !important;
+  color: var(--k-osd-tungsten-hi) !important;
+  font-family: var(--k-osd-mono) !important;
+  font-size: 10px !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
+  letter-spacing: 0 !important;
+  white-space: nowrap;
+}
+html.v9 .player .player-bottom.my-osd-bottom .kadr-hooks .kadr-hooks-sep {
+  flex: none;
+  width: 1px !important;
+  height: 18px !important;
+  margin: 0 4px !important;
+  background: var(--k-osd-hair) !important;
+}
+/* Bookmark add: an accent circular "+" with a tooltip, never a text slab. */
+html.v9 .player .player-bottom.my-osd-bottom .kadr-hooks .kadr-hooks-btn.is-accent {
+  width: 34px !important;
+  padding: 0 !important;
+  gap: 0 !important;
+  border-radius: 50% !important;
+  background: var(--k-osd-tungsten-soft) !important;
+  border-color: rgba(244, 164, 92, 0.3) !important;
+  color: var(--k-osd-tungsten-hi) !important;
+}
+html.v9 .player .player-bottom.my-osd-bottom .kadr-hooks .kadr-hooks-btn.is-accent:hover:not(:disabled) {
+  background: var(--k-osd-tungsten) !important;
+  border-color: var(--k-osd-tungsten) !important;
+  color: var(--k-osd-tungsten-ink) !important;
+}
+html.v9 .player .player-bottom.my-osd-bottom .kadr-hooks .kadr-hooks-btn-label {
+  display: none !important;
+}
+html.v9 .player .player-bottom.my-osd-bottom .kadr-hooks .kadr-hooks-btn .kadr-hooks-plus {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: rgba(244, 164, 92, 0.2);
+  color: inherit !important;
+  font-family: var(--k-osd-sans) !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  line-height: 1 !important;
+}
+html.v9 .player .player-bottom.my-osd-bottom .kadr-hooks .kadr-hooks-btn.is-accent:hover .kadr-hooks-plus {
+  background: rgba(28, 19, 10, 0.14);
+}
+html.v9 .player .player-bottom.my-osd-bottom .kadr-hooks .kadr-hooks-btn > svg {
+  flex: none;
+  width: 14px !important;
+  height: 14px !important;
+  stroke-width: 1.7 !important;
+  color: inherit !important;
+}
+html.v9 .player .player-bottom.my-osd-bottom .kadr-hooks .kadr-hooks-btn > span:not([class]) {
+  display: none !important;
+}
+html.v9 .player .player-bottom.my-osd-bottom .kadr-hooks .kadr-hooks-btn[data-hook="stats-toggle"] {
+  width: 34px !important;
+  padding: 0 !important;
+}
+html.v9 .player .player-bottom.my-osd-bottom .kadr-hooks .kadr-hooks-btn[data-hook="bookmarks-toggle"] {
+  padding: 0 8px 0 7px !important;
+  gap: 6px !important;
+}
+html.v9 .player .player-bottom.my-osd-bottom .kadr-hooks .kadr-hooks-count {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px !important;
+  border-radius: 999px !important;
+  background: rgba(236, 233, 226, 0.1) !important;
+  color: var(--k-osd-ink) !important;
+  font-family: var(--k-osd-mono) !important;
+  font-size: 10px !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
+  font-variant-numeric: tabular-nums;
+}
+html.v9 .player .player-bottom.my-osd-bottom .kadr-hooks .kadr-hooks-btn.is-open {
+  background: rgba(236, 233, 226, 0.13) !important;
+  border-color: var(--k-osd-hair-strong) !important;
+  color: var(--k-osd-ink) !important;
+}
+html.v9 .player .player-bottom.my-osd-bottom .kadr-hooks .kadr-hooks-btn.is-open .kadr-hooks-count {
+  background: var(--k-osd-tungsten) !important;
+  color: var(--k-osd-tungsten-ink) !important;
+}
+/* Notice floats above the tray instead of stretching it. */
+html.v9 .player .player-bottom.my-osd-bottom .kadr-hooks .kadr-hooks-notice {
+  position: absolute !important;
+  top: auto !important;
+  right: auto !important;
+  left: 0 !important;
+  bottom: calc(100% + 8px) !important;
+  width: auto !important;
+  max-width: calc(100vw - 24px) !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  z-index: 5;
+  display: inline-flex !important;
+  align-items: center;
+  gap: 7px;
+  height: 30px;
+  padding: 0 12px !important;
+  border: 1px solid var(--k-osd-hair) !important;
+  border-radius: 999px !important;
+  background: var(--k-osd-glass-strong) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(1.2) !important;
+  backdrop-filter: blur(18px) saturate(1.2) !important;
+  color: var(--k-osd-ink) !important;
+  font-family: var(--k-osd-sans) !important;
+  font-size: 11.5px !important;
+  font-weight: 500 !important;
+  line-height: 1 !important;
+  letter-spacing: 0.01em !important;
+  white-space: nowrap;
+  box-shadow: 0 14px 32px -14px rgba(0, 0, 0, 0.8) !important;
+  pointer-events: none !important;
+}
+html.v9 .player .player-bottom.my-osd-bottom .kadr-hooks .kadr-hooks-notice::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--k-osd-ok);
+  box-shadow: 0 0 8px rgba(123, 201, 154, 0.7);
+}
+html.v9 .player .player-bottom.my-osd-bottom .kadr-hooks .kadr-hooks-notice:empty {
+  display: none !important;
+}
+
+/* ---- 3. Center transport: one hero disc + two glass skip rings ---------- */
+html.v9 .player .player-chrome.my-osd .player-center.my-osd-center {
+  position: absolute !important;
+  inset: 0 !important;
+  z-index: 3 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: clamp(22px, 3.4vw, 46px) !important;
+  margin: 0 !important;
+  padding: 0 0 28px !important;
+  border: 0 !important;
+  background: none !important;
+  pointer-events: none !important;
+}
+html.v9 .player .player-chrome.my-osd .player-center.my-osd-center .player-play.my-osd-play {
+  position: relative !important;
+  pointer-events: auto !important;
+  width: 96px !important;
+  height: 96px !important;
+  min-width: 96px !important;
+  min-height: 96px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  background-color: var(--k-osd-tungsten) !important;
+  background-image: linear-gradient(180deg, #ffc591 0%, var(--k-osd-tungsten) 58%, #e89148 100%) !important;
+  color: var(--k-osd-tungsten-ink) !important;
+  box-shadow: 0 22px 54px -14px rgba(0, 0, 0, 0.7), 0 14px 40px -10px rgba(244, 164, 92, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.45), inset 0 -1px 0 rgba(0, 0, 0, 0.14) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  transform: none !important;
+  cursor: pointer !important;
+  transition: background-color 0.2s var(--k-osd-ease), color 0.2s var(--k-osd-ease), transform 0.2s var(--k-osd-ease),
+    box-shadow 0.2s var(--k-osd-ease) !important;
+}
+html.v9 .player .player-chrome.my-osd .player-center.my-osd-center .player-play.my-osd-play:hover {
+  background-color: var(--k-osd-tungsten-hi) !important;
+  background-image: linear-gradient(180deg, #ffd6ad 0%, #ffbe85 60%, var(--k-osd-tungsten) 100%) !important;
+  color: var(--k-osd-tungsten-ink) !important;
+  border: 0 !important;
+  box-shadow: 0 24px 58px -12px rgba(0, 0, 0, 0.72), 0 16px 46px -8px rgba(244, 164, 92, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.5) !important;
+  transform: scale(1.05) !important;
+}
+html.v9 .player .player-chrome.my-osd .player-center.my-osd-center .player-play.my-osd-play:active {
+  background-color: var(--k-osd-tungsten) !important;
+  background-image: none !important;
+  color: var(--k-osd-tungsten-ink) !important;
+  transform: scale(0.95) !important;
+}
+html.v9 .player .player-chrome.my-osd .player-center.my-osd-center .player-play.my-osd-play svg {
+  position: relative !important;
+  width: 34px !important;
+  height: 34px !important;
+  stroke-width: 2.1 !important;
+  fill: currentColor !important;
+  color: inherit !important;
+  transition: transform 0.2s var(--k-osd-ease) !important;
+}
+html.v9 .player .player-chrome.my-osd .player-center.my-osd-center .player-play.my-osd-play svg.player-pause-icon {
+  fill: currentColor !important;
+}
+html.v9 .player .player-chrome.my-osd .player-center.my-osd-center .player-play.my-osd-play:has(> svg:not(.player-pause-icon)) > svg {
+  transform: translateX(3px) !important;
+}
+html.v9 .player .player-chrome.my-osd .player-center.my-osd-center .player-skip.my-osd-skip {
+  position: relative !important;
+  pointer-events: auto !important;
+  width: 62px !important;
+  height: 62px !important;
+  min-width: 62px !important;
+  min-height: 62px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  border-radius: 50% !important;
+  background: rgba(15, 18, 23, 0.56) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(1.2) !important;
+  backdrop-filter: blur(18px) saturate(1.2) !important;
+  color: var(--k-osd-ink-soft) !important;
+  box-shadow: 0 16px 38px -16px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+  transform: none !important;
+  cursor: pointer !important;
+  transition: background-color 0.2s var(--k-osd-ease), border-color 0.2s var(--k-osd-ease),
+    transform 0.2s var(--k-osd-ease), box-shadow 0.2s var(--k-osd-ease) !important;
+}
+html.v9 .player .player-chrome.my-osd .player-center.my-osd-center .player-skip.my-osd-skip svg {
+  position: absolute !important;
+  left: 50% !important;
+  top: 50% !important;
+  width: 36px !important;
+  height: 36px !important;
+  margin: 0 !important;
+  transform: translate(-50%, -50%) !important;
+  stroke-width: 1.55 !important;
+  opacity: 1 !important;
+  color: rgba(243, 239, 230, 0.68) !important;
+  transition: color 0.2s var(--k-osd-ease) !important;
+}
+html.v9 .player .player-chrome.my-osd .player-center.my-osd-center .player-skip.my-osd-skip span {
+  position: absolute !important;
+  left: 50% !important;
+  top: 50% !important;
+  margin: 0 !important;
+  transform: translate(-50%, -48%) !important;
+  font-family: var(--k-osd-mono) !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
+  letter-spacing: -0.03em !important;
+  font-variant-numeric: tabular-nums !important;
+  color: var(--k-osd-ink-soft) !important;
+  text-shadow: none !important;
+}
+html.v9 .player .player-chrome.my-osd .player-center.my-osd-center .player-skip.my-osd-skip:hover {
+  background: rgba(26, 30, 38, 0.74) !important;
+  border-color: rgba(255, 255, 255, 0.26) !important;
+  color: #ffffff !important;
+  box-shadow: 0 18px 42px -14px rgba(0, 0, 0, 0.8), 0 0 0 4px rgba(244, 164, 92, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1) !important;
+  transform: scale(1.06) !important;
+}
+html.v9 .player .player-chrome.my-osd .player-center.my-osd-center .player-skip.my-osd-skip:hover svg {
+  color: var(--k-osd-tungsten-hi) !important;
+}
+html.v9 .player .player-chrome.my-osd .player-center.my-osd-center .player-skip.my-osd-skip:active {
+  transform: scale(0.94) !important;
+}
+
+/* ---- 4. Bottom deck: one floating glass capsule ------------------------- */
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom {
+  position: absolute !important;
+  left: calc(var(--k-osd-edge) + env(safe-area-inset-left, 0px)) !important;
+  right: calc(var(--k-osd-edge) + env(safe-area-inset-right, 0px)) !important;
+  bottom: calc(20px + env(safe-area-inset-bottom, 0px)) !important;
+  width: auto !important;
+  height: auto !important;
+  max-height: none !important;
+  z-index: 5 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 2px !important;
+  margin: 0 !important;
+  padding: 14px 16px 10px !important;
+  border: 1px solid rgba(255, 255, 255, 0.09) !important;
+  border-radius: 26px !important;
+  background-color: rgba(11, 13, 18, 0.78) !important;
+  background-image: linear-gradient(180deg, rgba(20, 23, 29, 0.74) 0%, rgba(10, 12, 16, 0.82) 100%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(1.25) !important;
+  backdrop-filter: blur(22px) saturate(1.25) !important;
+  box-shadow: 0 30px 70px -24px rgba(0, 0, 0, 0.85), 0 8px 24px -12px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.07) !important;
+  color: var(--k-osd-ink) !important;
+  overflow: visible !important;
+  pointer-events: auto !important;
+  transform: none !important;
+}
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-seek.my-seek.pe-seek {
+  position: relative !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 12px !important;
+  width: 100% !important;
+  height: 34px !important;
+  min-height: 34px !important;
+  margin: 0 0 4px !important;
+  padding: 0 !important;
+  z-index: 3 !important;
+  border: 0 !important;
+  background: none !important;
+  overflow: visible !important;
+  font-family: var(--k-osd-sans) !important;
+}
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-seek.my-seek.pe-seek > .my-seek-time {
+  flex: none !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  min-width: 46px !important;
+  height: 20px !important;
+  min-height: 0 !important;
+  max-height: 20px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  font-family: var(--k-osd-mono) !important;
+  font-size: 11.5px !important;
+  font-weight: 500 !important;
+  line-height: 1 !important;
+  letter-spacing: 0 !important;
+  font-variant-numeric: tabular-nums !important;
+  font-feature-settings: "tnum" 1 !important;
+  color: rgba(243, 239, 230, 0.62) !important;
+  text-align: left !important;
+  text-shadow: none !important;
+  white-space: nowrap !important;
+}
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-seek.my-seek.pe-seek > .my-seek-time:first-of-type {
+  color: var(--k-osd-ink-soft) !important;
+}
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-seek.my-seek.pe-seek > .my-seek-time:nth-of-type(2) {
+  text-align: right !important;
+  color: rgba(243, 239, 230, 0.48) !important;
+}
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-seek.my-seek.pe-seek .seek-track.my-seek-track.pe-seek-track {
+  position: relative !important;
+  flex: 1 1 auto !important;
+  width: auto !important;
+  min-width: 0 !important;
+  height: 34px !important;
+  min-height: 34px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  display: block !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+  outline: none !important;
+  overflow: visible !important;
+  cursor: pointer !important;
+  touch-action: none !important;
+}
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-seek.my-seek.pe-seek .seek-track.my-seek-track .pe-buffer-layer {
+  position: absolute !important;
+  left: 0 !important;
+  right: 0 !important;
+  top: 50% !important;
+  height: 6px !important;
+  margin-top: -3px !important;
+  border-radius: 999px !important;
+  background: rgba(236, 233, 226, 0.12) !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.04) !important;
+  overflow: hidden !important;
+  pointer-events: none !important;
+}
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-seek.my-seek.pe-seek .seek-track.my-seek-track .pe-buffer-layer .pe-buffer-seg {
+  position: absolute !important;
+  top: 0 !important;
+  height: 100% !important;
+  border-radius: 999px !important;
+  background: rgba(236, 233, 226, 0.22) !important;
+  transition: background-color 0.16s var(--k-osd-ease) !important;
+}
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-seek.my-seek.pe-seek .seek-track.my-seek-track:hover .pe-buffer-seg {
+  background: rgba(236, 233, 226, 0.3) !important;
+}
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-seek.my-seek.pe-seek .seek-track.my-seek-track .seek-rail.my-seek-rail {
+  position: absolute !important;
+  left: 0 !important;
+  right: 0 !important;
+  top: 50% !important;
+  width: auto !important;
+  height: 6px !important;
+  margin-top: -3px !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05) !important;
+  overflow: visible !important;
+  transform: none !important;
+  pointer-events: none !important;
+}
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-seek.my-seek.pe-seek .seek-track.my-seek-track .seek-rail.my-seek-rail .seek-fill.my-seek-fill {
+  position: absolute !important;
+  left: 0 !important;
+  top: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background-color: var(--k-osd-tungsten) !important;
+  background-image: linear-gradient(90deg, #d9813f 0%, var(--k-osd-tungsten) 55%, #ffc48f 100%) !important;
+  box-shadow: 0 0 14px rgba(244, 164, 92, 0.36) !important;
+  transform-origin: left center !important;
+  pointer-events: none !important;
+  z-index: 1 !important;
+}
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-seek.my-seek.pe-seek .seek-track.my-seek-track .seek-rail.my-seek-rail .seek-fill.my-seek-fill::after {
+  display: none !important;
+  content: none !important;
+}
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-seek.my-seek.pe-seek .seek-track.my-seek-track .seek-rail.my-seek-rail .pe-chapters {
+  position: absolute !important;
+  inset: 0 !important;
+  z-index: 3 !important;
+  pointer-events: none !important;
+}
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-seek.my-seek.pe-seek .seek-track.my-seek-track .seek-rail.my-seek-rail .pe-chapter-mark {
+  position: absolute !important;
+  top: 50% !important;
+  bottom: auto !important;
+  width: 2px !important;
+  height: 10px !important;
+  margin: -5px 0 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: rgba(8, 9, 11, 0.72) !important;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.18) !important;
+  opacity: 1 !important;
+  transform: none !important;
+  pointer-events: none !important;
+}
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-seek.my-seek.pe-seek .seek-track.my-seek-track .seek-rail.my-seek-rail .my-seek-knob {
+  position: absolute !important;
+  top: 50% !important;
+  width: 14px !important;
+  height: 14px !important;
+  margin: 0 0 0 -7px !important;
+  border: 2px solid #0a0c10 !important;
+  border-radius: 50% !important;
+  background: #fff6e9 !important;
+  box-shadow: 0 0 0 3px rgba(244, 164, 92, 0.26), 0 4px 12px rgba(0, 0, 0, 0.55) !important;
+  transform: translateY(-50%) !important;
+  z-index: 7 !important;
+  pointer-events: none !important;
+  transition: transform 0.16s var(--k-osd-ease), box-shadow 0.16s var(--k-osd-ease), background-color 0.16s !important;
+}
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-seek.my-seek.pe-seek .seek-track.my-seek-track:hover .seek-rail.my-seek-rail .my-seek-knob,
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-seek.my-seek.pe-seek .seek-track.my-seek-track:focus-visible .seek-rail.my-seek-rail .my-seek-knob,
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-seek.my-seek.pe-seek .seek-track.my-seek-track:active .seek-rail.my-seek-rail .my-seek-knob {
+  border-color: #0a0c10 !important;
+  background: #ffffff !important;
+  box-shadow: 0 0 0 4px rgba(244, 164, 92, 0.32), 0 0 18px rgba(244, 164, 92, 0.5), 0 4px 12px rgba(0, 0, 0, 0.55) !important;
+  transform: translateY(-50%) scale(1.28) !important;
+}
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-seek.my-seek.pe-seek .seek-track.my-seek-track .seek-rail.my-seek-rail .kadr-ab-zone {
+  position: absolute !important;
+  top: 50% !important;
+  height: 6px !important;
+  margin-top: -3px !important;
+  border-radius: 999px !important;
+  background: rgba(244, 164, 92, 0.26) !important;
+  box-shadow: inset 0 0 0 1px rgba(244, 164, 92, 0.5) !important;
+  transform: none !important;
+  z-index: 2 !important;
+  pointer-events: none !important;
+}
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-seek.my-seek.pe-seek .seek-track.my-seek-track .seek-rail.my-seek-rail .kadr-ab-flag {
+  position: absolute !important;
+  top: -22px !important;
+  bottom: auto !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-width: 20px !important;
+  height: 18px !important;
+  margin: 0 !important;
+  padding: 0 5px !important;
+  border: 0 !important;
+  border-radius: 6px !important;
+  font-family: var(--k-osd-sans) !important;
+  font-size: 9.5px !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
+  letter-spacing: 0.02em !important;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45) !important;
+  transform: translateX(-50%) !important;
+  z-index: 8 !important;
+  pointer-events: none !important;
+}
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-seek.my-seek.pe-seek .seek-track.my-seek-track .seek-rail.my-seek-rail .kadr-ab-flag::after {
+  display: none !important;
+  content: none !important;
+}
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-seek.my-seek.pe-seek .seek-track.my-seek-track .seek-rail.my-seek-rail .kadr-ab-flag.is-a {
+  background: var(--k-osd-tungsten) !important;
+  color: var(--k-osd-tungsten-ink) !important;
+}
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-seek.my-seek.pe-seek .seek-track.my-seek-track .seek-rail.my-seek-rail .kadr-ab-flag.is-b {
+  background: var(--k-osd-ink-soft) !important;
+  color: #1a1611 !important;
+}
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-seek.my-seek.pe-seek .seek-track.my-seek-track .seek-rail.my-seek-rail .kadr-seek-mark {
+  position: absolute !important;
+  top: 50% !important;
+  width: 3px !important;
+  height: 10px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: rgba(243, 239, 230, 0.85) !important;
+  box-shadow: 0 0 0 2px rgba(8, 9, 11, 0.65) !important;
+  transform: translate(-50%, -50%) !important;
+  cursor: pointer !important;
+  z-index: 6 !important;
+  transition: height 0.16s var(--k-osd-ease), background-color 0.16s var(--k-osd-ease),
+    box-shadow 0.16s var(--k-osd-ease) !important;
+}
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-seek.my-seek.pe-seek .seek-track.my-seek-track .seek-rail.my-seek-rail .kadr-seek-mark:hover,
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-seek.my-seek.pe-seek .seek-track.my-seek-track .seek-rail.my-seek-rail .kadr-seek-mark.is-near {
+  height: 16px !important;
+  background: var(--k-osd-tungsten-hi) !important;
+  box-shadow: 0 0 0 2px rgba(8, 9, 11, 0.7), 0 0 12px rgba(244, 164, 92, 0.6) !important;
+  transform: translate(-50%, -50%) !important;
+}
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-seek.my-seek.pe-seek .pe-chapter-strip {
+  display: none !important;
+}
+/* Scrub preview: one rounded card (sprite tile + meta bar) floating above the deck */
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-seek.my-seek.pe-seek > .pe-seek-preview {
+  position: absolute !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 100% !important;
+  top: auto !important;
+  height: 0 !important;
+  display: block !important;
+  z-index: 20 !important;
+  pointer-events: none !important;
+}
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-seek.my-seek.pe-seek .pe-seek-preview .pe-preview-anchor {
+  position: absolute !important;
+  bottom: 18px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  gap: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  transform: translateX(-50%) !important;
+  filter: drop-shadow(0 20px 32px rgba(0, 0, 0, 0.55)) !important;
+}
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-seek.my-seek.pe-seek .pe-preview-tile {
+  position: relative !important;
+  display: block !important;
+  width: 186px !important;
+  height: 104.6px !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 12px 12px 0 0 !important;
+  background-color: #14171d !important;
+  background-repeat: no-repeat !important;
+  box-shadow: none !important;
+  outline: none !important;
+  overflow: hidden !important;
+}
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-seek.my-seek.pe-seek .pe-preview-tile.pe-preview-empty {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 8px !important;
+  color: rgba(243, 239, 230, 0.42) !important;
+  background-color: #12151b !important;
+  background-image: linear-gradient(140deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.01)) !important;
+}
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-seek.my-seek.pe-seek .pe-preview-tile.pe-preview-empty em {
+  font-family: var(--k-osd-mono) !important;
+  font-size: 11px !important;
+  font-style: normal !important;
+  letter-spacing: 0.1em !important;
+  opacity: 1 !important;
+}
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-seek.my-seek.pe-seek .pe-seek-preview .pe-preview-meta {
+  position: relative !important;
+  z-index: 2 !important;
+  display: inline-flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 8px !important;
+  min-width: 186px !important;
+  max-width: 280px !important;
+  height: 30px !important;
+  margin: 0 !important;
+  padding: 0 12px !important;
+  border: 0 !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.06) !important;
+  border-radius: 0 0 12px 12px !important;
+  background: rgba(11, 13, 18, 0.94) !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  color: var(--k-osd-ink-soft) !important;
+  font-family: var(--k-osd-mono) !important;
+  white-space: nowrap !important;
+}
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-seek.my-seek.pe-seek .pe-preview-meta b {
+  flex: none !important;
+  font-family: var(--k-osd-mono) !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
+  letter-spacing: 0 !important;
+  color: var(--k-osd-ink-soft) !important;
+}
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-seek.my-seek.pe-seek .pe-preview-meta i {
+  min-width: 0 !important;
+  max-width: 176px !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  font-family: var(--k-osd-sans) !important;
+  font-size: 11.5px !important;
+  font-style: normal !important;
+  font-weight: 500 !important;
+  line-height: 1 !important;
+  letter-spacing: 0 !important;
+  color: var(--k-osd-ink-2) !important;
+}
+
+/* ---- 4b. Skip-intro CTA: quiet capsule above the deck's right edge ------ */
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .pe-skip-row.polish-osd-row {
+  position: absolute !important;
+  right: 2px !important;
+  left: auto !important;
+  bottom: calc(100% + 10px) !important;
+  top: auto !important;
+  z-index: 6 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  gap: 8px !important;
+  width: auto !important;
+  max-width: calc(100% - 8px) !important;
+  height: auto !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+  pointer-events: none !important;
+}
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .pe-skip-row .polish-skip-intro {
+  position: relative !important;
+  pointer-events: auto !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 10px !important;
+  height: 44px !important;
+  min-height: 44px !important;
+  margin: 0 !important;
+  padding: 0 10px 0 32px !important;
+  border: 1px solid rgba(255, 255, 255, 0.15) !important;
+  border-radius: 999px !important;
+  background-color: rgba(15, 18, 23, 0.8) !important;
+  background-image: none !important;
+  -webkit-backdrop-filter: blur(22px) saturate(1.25) !important;
+  backdrop-filter: blur(22px) saturate(1.25) !important;
+  color: var(--k-osd-ink-soft) !important;
+  font-family: var(--k-osd-sans) !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
+  letter-spacing: -0.005em !important;
+  text-transform: none !important;
+  white-space: nowrap !important;
+  box-shadow: 0 18px 44px -18px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.07) !important;
+  transform: none !important;
+  cursor: pointer !important;
+  transition: background-color 0.18s var(--k-osd-ease), border-color 0.18s var(--k-osd-ease),
+    color 0.18s var(--k-osd-ease), transform 0.18s var(--k-osd-ease), box-shadow 0.18s var(--k-osd-ease) !important;
+}
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .pe-skip-row .polish-skip-intro::before {
+  content: "" !important;
+  position: absolute !important;
+  left: 14px !important;
+  top: 50% !important;
+  width: 7px !important;
+  height: 7px !important;
+  margin-top: -3.5px !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  background: var(--k-osd-tungsten) !important;
+  box-shadow: 0 0 10px rgba(244, 164, 92, 0.8) !important;
+  transform: none !important;
+}
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .pe-skip-row .polish-skip-intro::after {
+  display: none !important;
+  content: none !important;
+}
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .pe-skip-row .polish-skip-intro > span {
+  display: inline-block !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  font: inherit !important;
+  color: inherit !important;
+  letter-spacing: inherit !important;
+  text-transform: inherit !important;
+}
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .pe-skip-row .polish-skip-intro kbd {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  height: 24px !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 8px !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: rgba(255, 255, 255, 0.09) !important;
+  color: var(--k-osd-ink-2) !important;
+  font-family: var(--k-osd-mono) !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
+  letter-spacing: 0 !important;
+  font-variant-numeric: tabular-nums !important;
+  box-shadow: none !important;
+}
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .pe-skip-row .polish-skip-intro:hover {
+  background-color: rgba(28, 32, 40, 0.92) !important;
+  border-color: rgba(244, 164, 92, 0.5) !important;
+  color: #ffffff !important;
+  box-shadow: 0 20px 46px -16px rgba(0, 0, 0, 0.85), 0 0 0 4px rgba(244, 164, 92, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.09) !important;
+  transform: translateY(-1px) scale(1.02) !important;
+}
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .pe-skip-row .polish-skip-intro:active {
+  transform: scale(0.97) !important;
+}
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .pe-skip-row .polish-skip-intro.pe-skip-segment kbd {
+  background: rgba(244, 164, 92, 0.16) !important;
+  color: var(--k-osd-tungsten-hi) !important;
+}
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .pe-skip-row .polish-skip-notice {
+  display: inline-flex !important;
+  align-items: center !important;
+  height: 34px !important;
+  max-width: 260px !important;
+  margin: 0 !important;
+  padding: 0 13px !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  border-radius: 999px !important;
+  background: rgba(15, 18, 23, 0.8) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(1.2) !important;
+  backdrop-filter: blur(20px) saturate(1.2) !important;
+  color: var(--k-osd-ink-2) !important;
+  font-family: var(--k-osd-sans) !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  line-height: 1 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  box-shadow: 0 14px 34px -16px rgba(0, 0, 0, 0.8) !important;
+  pointer-events: none !important;
+}
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .pe-skip-row .polish-skip-notice:empty {
+  display: none !important;
+}
+
+/* ---- 5. Action row: volume capsule left, soft dock right --------------- */
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-actions.my-osd-actions {
+  position: relative !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+  width: 100% !important;
+  min-height: 46px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  z-index: 4 !important;
+  border: 0 !important;
+  background: none !important;
+}
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-actions.my-osd-actions .player-actions-left {
+  flex: none !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-actions.my-osd-actions .volume-wrap.my-vol {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 2px !important;
+  height: 42px !important;
+  margin: 0 !important;
+  padding: 0 6px 0 3px !important;
+  border: 1px solid rgba(255, 255, 255, 0.07) !important;
+  border-radius: 999px !important;
+  background: rgba(255, 255, 255, 0.045) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;
+}
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-actions.my-osd-actions .volume-wrap.my-vol > .transport-btn.my-osd-btn {
+  position: relative !important;
+  flex: none !important;
+  width: 36px !important;
+  height: 36px !important;
+  min-width: 36px !important;
+  min-height: 36px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  background: transparent !important;
+  color: var(--k-osd-ink-2) !important;
+  box-shadow: none !important;
+  cursor: pointer !important;
+  transition: background-color 0.16s var(--k-osd-ease), color 0.16s var(--k-osd-ease),
+    transform 0.16s var(--k-osd-ease) !important;
+}
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-actions.my-osd-actions .volume-wrap.my-vol > .transport-btn.my-osd-btn:hover {
+  background: rgba(255, 255, 255, 0.09) !important;
+  color: var(--k-osd-ink-soft) !important;
+}
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-actions.my-osd-actions .volume-wrap.my-vol > .transport-btn.my-osd-btn svg {
+  width: 18px !important;
+  height: 18px !important;
+  stroke-width: 1.8 !important;
+  color: inherit !important;
+}
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-actions.my-osd-actions .player-actions-left .volume-bar.my-vol-bar {
+  position: relative !important;
+  display: block !important;
+  flex: none !important;
+  width: 104px !important;
+  height: 40px !important;
+  min-height: 0 !important;
+  max-height: 40px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+  cursor: pointer !important;
+  touch-action: none !important;
+  outline: none !important;
+}
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-actions.my-osd-actions .player-actions-left .volume-bar.my-vol-bar::before {
+  content: "" !important;
+  position: absolute !important;
+  left: 8px !important;
+  right: 8px !important;
+  top: 50% !important;
+  height: 4px !important;
+  margin-top: -2px !important;
+  border-radius: 999px !important;
+  background: rgba(236, 233, 226, 0.16) !important;
+  box-shadow: none !important;
+  transition: height 0.14s var(--k-osd-ease), margin-top 0.14s var(--k-osd-ease),
+    background-color 0.14s var(--k-osd-ease) !important;
+}
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-actions.my-osd-actions .player-actions-left .volume-bar.my-vol-bar > i {
+  position: absolute !important;
+  left: 8px !important;
+  right: auto !important;
+  top: 50% !important;
+  display: block !important;
+  width: calc(100% - 16px) !important;
+  height: 4px !important;
+  margin-top: -2px !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background-color: var(--k-osd-tungsten) !important;
+  background-image: linear-gradient(90deg, #dc8743 0%, #ffbe85 100%) !important;
+  box-shadow: none !important;
+  transform-origin: left center !important;
+  pointer-events: none !important;
+  transition: height 0.14s var(--k-osd-ease), margin-top 0.14s var(--k-osd-ease) !important;
+}
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-actions.my-osd-actions .player-actions-left .volume-bar.my-vol-bar:hover::before,
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-actions.my-osd-actions .player-actions-left .volume-bar.my-vol-bar.is-dragging::before,
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-actions.my-osd-actions .player-actions-left .volume-bar.my-vol-bar:focus-visible::before {
+  height: 6px !important;
+  margin-top: -3px !important;
+  background: rgba(236, 233, 226, 0.24) !important;
+}
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-actions.my-osd-actions .player-actions-left .volume-bar.my-vol-bar:hover > i,
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-actions.my-osd-actions .player-actions-left .volume-bar.my-vol-bar.is-dragging > i,
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-actions.my-osd-actions .player-actions-left .volume-bar.my-vol-bar:focus-visible > i {
+  height: 6px !important;
+  margin-top: -3px !important;
+}
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-actions.my-osd-actions .player-actions-left .volume-bar.my-vol-bar .my-vol-knob {
+  position: absolute !important;
+  top: 50% !important;
+  display: block !important;
+  width: 12px !important;
+  height: 12px !important;
+  margin: -6px 0 0 -6px !important;
+  border: 2px solid #0a0c10 !important;
+  border-radius: 50% !important;
+  background: #fff6e9 !important;
+  box-shadow: 0 0 0 2px rgba(244, 164, 92, 0.28), 0 2px 6px rgba(0, 0, 0, 0.5) !important;
+  pointer-events: none !important;
+  z-index: 2 !important;
+  transition: width 0.14s var(--k-osd-ease), height 0.14s var(--k-osd-ease), margin 0.14s var(--k-osd-ease),
+    background-color 0.14s var(--k-osd-ease), box-shadow 0.14s var(--k-osd-ease) !important;
+}
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-actions.my-osd-actions .player-actions-left .volume-bar.my-vol-bar:hover .my-vol-knob,
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-actions.my-osd-actions .player-actions-left .volume-bar.my-vol-bar.is-dragging .my-vol-knob,
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-actions.my-osd-actions .player-actions-left .volume-bar.my-vol-bar:focus-visible .my-vol-knob {
+  width: 16px !important;
+  height: 16px !important;
+  margin: -8px 0 0 -8px !important;
+  background: #ffffff !important;
+  box-shadow: 0 0 0 3px rgba(244, 164, 92, 0.34), 0 0 16px rgba(244, 164, 92, 0.45), 0 2px 8px rgba(0, 0, 0, 0.55) !important;
+}
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-actions.my-osd-actions .player-actions-right.my-osd-right {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  gap: 4px !important;
+  margin: 0 0 0 auto !important;
+  padding: 0 !important;
+}
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-actions.my-osd-actions .player-actions-right .player-label-btn.my-osd-pill {
+  position: relative !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 7px !important;
+  width: auto !important;
+  height: 40px !important;
+  min-width: 0 !important;
+  min-height: 40px !important;
+  margin: 0 !important;
+  padding: 0 13px 0 11px !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-radius: 999px !important;
+  background: rgba(255, 255, 255, 0.05) !important;
+  background-image: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  color: var(--k-osd-ink-2) !important;
+  font-family: var(--k-osd-sans) !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
+  letter-spacing: -0.005em !important;
+  white-space: nowrap !important;
+  box-shadow: none !important;
+  overflow: hidden !important;
+  cursor: pointer !important;
+  transform: none !important;
+  transition: background-color 0.16s var(--k-osd-ease), border-color 0.16s var(--k-osd-ease),
+    color 0.16s var(--k-osd-ease), transform 0.16s var(--k-osd-ease) !important;
+}
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-actions.my-osd-actions .player-actions-right .player-label-btn.my-osd-pill::before,
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-actions.my-osd-actions .player-actions-right .player-label-btn.my-osd-pill::after {
+  display: none !important;
+  content: none !important;
+}
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-actions.my-osd-actions .player-actions-right .player-label-btn.my-osd-pill > span {
+  display: inline-block !important;
+  flex: 0 1 auto !important;
+  max-width: 140px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+  font: inherit !important;
+  letter-spacing: inherit !important;
+  color: inherit !important;
+  opacity: 1 !important;
+  text-transform: none !important;
+}
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-actions.my-osd-actions .player-actions-right .player-label-btn.my-osd-pill svg {
+  flex: none !important;
+  width: 17px !important;
+  height: 17px !important;
+  stroke-width: 1.8 !important;
+  color: inherit !important;
+}
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-actions.my-osd-actions .player-actions-right .player-label-btn.my-osd-pill:hover {
+  background: rgba(255, 255, 255, 0.1) !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+  color: var(--k-osd-ink-soft) !important;
+}
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-actions.my-osd-actions .player-actions-right .player-label-btn.my-osd-pill:active {
+  transform: scale(0.97) !important;
+}
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-actions.my-osd-actions .player-actions-right .player-label-btn.my-osd-pill.is-active {
+  background: rgba(244, 164, 92, 0.16) !important;
+  border-color: rgba(244, 164, 92, 0.32) !important;
+  color: var(--k-osd-tungsten-hi) !important;
+}
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-actions.my-osd-actions .player-actions-right .player-label-btn.my-osd-pill.is-open,
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-actions.my-osd-actions .player-actions-right .player-label-btn.my-osd-pill[aria-expanded="true"] {
+  background: var(--k-osd-tungsten) !important;
+  border-color: var(--k-osd-tungsten) !important;
+  color: var(--k-osd-tungsten-ink) !important;
+}
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-actions.my-osd-actions .player-actions-right .transport-btn.my-osd-btn {
+  position: relative !important;
+  flex: none !important;
+  width: 40px !important;
+  height: 40px !important;
+  min-width: 40px !important;
+  min-height: 40px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border: 1px solid transparent !important;
+  border-radius: 50% !important;
+  background: transparent !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  color: var(--k-osd-ink-2) !important;
+  box-shadow: none !important;
+  cursor: pointer !important;
+  transform: none !important;
+  transition: background-color 0.16s var(--k-osd-ease), color 0.16s var(--k-osd-ease),
+    border-color 0.16s var(--k-osd-ease), transform 0.16s var(--k-osd-ease) !important;
+}
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-actions.my-osd-actions .player-actions-right .transport-btn.my-osd-btn::before,
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-actions.my-osd-actions .player-actions-right .transport-btn.my-osd-btn::after {
+  display: none !important;
+  content: none !important;
+}
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-actions.my-osd-actions .player-actions-right .transport-btn.my-osd-btn svg {
+  width: 19px !important;
+  height: 19px !important;
+  stroke-width: 1.8 !important;
+  color: inherit !important;
+}
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-actions.my-osd-actions .player-actions-right .transport-btn.my-osd-btn:hover {
+  background: rgba(255, 255, 255, 0.09) !important;
+  color: var(--k-osd-ink-soft) !important;
+}
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-actions.my-osd-actions .player-actions-right .transport-btn.my-osd-btn:active {
+  transform: scale(0.94) !important;
+}
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-actions.my-osd-actions .player-actions-right .transport-btn.my-osd-btn.is-active,
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-actions.my-osd-actions .player-actions-right .transport-btn.my-osd-btn[aria-pressed="true"] {
+  background: rgba(244, 164, 92, 0.16) !important;
+  border-color: rgba(244, 164, 92, 0.28) !important;
+  color: var(--k-osd-tungsten-hi) !important;
+}
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-actions.my-osd-actions .player-actions-right .transport-btn.my-osd-btn[hidden],
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-actions.my-osd-actions .player-actions-right .pe-osd-btn[hidden] {
+  display: none !important;
+}
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-actions.my-osd-actions .player-actions-right .kadr-subs-offset-chip {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex: none !important;
+  height: 26px !important;
+  margin: 0 2px 0 0 !important;
+  padding: 0 9px !important;
+  border: 1px solid rgba(244, 164, 92, 0.28) !important;
+  border-radius: 999px !important;
+  background: rgba(244, 164, 92, 0.12) !important;
+  color: var(--k-osd-tungsten-hi) !important;
+  font-family: var(--k-osd-mono) !important;
+  font-size: 10.5px !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
+  letter-spacing: 0 !important;
+  white-space: nowrap !important;
+}
+
+/* ---- 6. Loading, error, HUDs, persistent A-B chip ---------------------- */
+@keyframes kadr-osd-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+html.v9 .player .player-loading {
+  position: absolute !important;
+  left: 50% !important;
+  top: 50% !important;
+  z-index: 9 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  height: 46px !important;
+  margin: 0 !important;
+  padding: 0 18px 0 14px !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  border-radius: 999px !important;
+  background: rgba(11, 13, 18, 0.84) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(1.2) !important;
+  backdrop-filter: blur(22px) saturate(1.2) !important;
+  color: var(--k-osd-ink-soft) !important;
+  font-family: var(--k-osd-sans) !important;
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+  line-height: 1 !important;
+  letter-spacing: 0.01em !important;
+  white-space: nowrap !important;
+  box-shadow: 0 22px 54px -18px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.07) !important;
+  transform: translate(-50%, -50%) !important;
+  pointer-events: none !important;
+}
+html.v9 .player .player-loading::before {
+  content: "" !important;
+  flex: none !important;
+  width: 16px !important;
+  height: 16px !important;
+  border: 2px solid rgba(255, 255, 255, 0.16) !important;
+  border-top-color: var(--k-osd-tungsten) !important;
+  border-radius: 50% !important;
+  animation: kadr-osd-spin 0.8s linear infinite !important;
+}
+html.v9 .player .player-error {
+  position: absolute !important;
+  left: 50% !important;
+  top: 50% !important;
+  z-index: 10 !important;
+  display: block !important;
+  width: min(420px, calc(100vw - 32px)) !important;
+  max-width: min(420px, calc(100vw - 32px)) !important;
+  margin: 0 !important;
+  padding: 20px 22px !important;
+  border: 1px solid rgba(244, 164, 92, 0.32) !important;
+  border-radius: 22px !important;
+  background: rgba(18, 14, 11, 0.92) !important;
+  -webkit-backdrop-filter: blur(26px) saturate(1.2) !important;
+  backdrop-filter: blur(26px) saturate(1.2) !important;
+  color: var(--k-osd-ink-soft) !important;
+  font-family: var(--k-osd-sans) !important;
+  text-align: center !important;
+  box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+  transform: translate(-50%, -50%) !important;
+}
+html.v9 .player .player-error b {
+  display: block !important;
+  margin: 0 0 6px !important;
+  font-family: var(--k-osd-sans) !important;
+  font-size: 15px !important;
+  font-weight: 600 !important;
+  line-height: 1.25 !important;
+  letter-spacing: -0.01em !important;
+  color: var(--k-osd-ink-soft) !important;
+}
+html.v9 .player .player-error p {
+  margin: 0 !important;
+  font-family: var(--k-osd-sans) !important;
+  font-size: 12.5px !important;
+  font-weight: 400 !important;
+  line-height: 1.5 !important;
+  letter-spacing: 0 !important;
+  color: var(--k-osd-ink-2) !important;
+  overflow-wrap: anywhere !important;
+}
+html.v9 .player .pe-hud {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  min-height: 52px !important;
+  padding: 10px 20px !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  border-radius: 999px !important;
+  background: rgba(12, 14, 19, 0.8) !important;
+  background-image: none !important;
+  -webkit-backdrop-filter: blur(24px) saturate(1.25) !important;
+  backdrop-filter: blur(24px) saturate(1.25) !important;
+  color: var(--k-osd-ink-soft) !important;
+  font-family: var(--k-osd-sans) !important;
+  font-size: 18px !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
+  letter-spacing: -0.01em !important;
+  font-variant-numeric: tabular-nums !important;
+  white-space: nowrap !important;
+  box-shadow: 0 22px 54px -18px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.07) !important;
+  z-index: 24 !important;
+  pointer-events: none !important;
+  user-select: none !important;
+}
+html.v9 .player .pe-hud svg {
+  flex: none !important;
+  width: 20px !important;
+  height: 20px !important;
+  color: var(--k-osd-tungsten-hi) !important;
+}
+html.v9 .player .pe-hud b {
+  font-weight: 700 !important;
+  color: var(--k-osd-ink-soft) !important;
+}
+html.v9 .player .pe-hud .pe-hud-sub {
+  margin: 0 !important;
+  padding: 0 0 0 10px !important;
+  border: 0 !important;
+  border-left: 1px solid rgba(255, 255, 255, 0.12) !important;
+  font-family: var(--k-osd-sans) !important;
+  font-size: 11.5px !important;
+  font-weight: 500 !important;
+  line-height: 1.1 !important;
+  letter-spacing: 0.02em !important;
+  text-transform: none !important;
+  color: var(--k-osd-ink-2) !important;
+}
+html.v9 .player .pe-hud.pe-hud-corner {
+  min-height: 44px !important;
+  padding: 8px 16px !important;
+  font-size: 15px !important;
+}
+html.v9 .player .pe-chapter-hud {
+  position: absolute !important;
+  top: calc(84px + env(safe-area-inset-top, 0px)) !important;
+  left: calc(var(--k-osd-edge) + env(safe-area-inset-left, 0px)) !important;
+  right: auto !important;
+  bottom: auto !important;
+  z-index: 24 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 9px !important;
+  max-width: min(64vw, 480px) !important;
+  height: 34px !important;
+  min-height: 34px !important;
+  margin: 0 !important;
+  padding: 0 14px 0 11px !important;
+  border: 1px solid rgba(255, 255, 255, 0.11) !important;
+  border-radius: 999px !important;
+  background: rgba(12, 14, 19, 0.82) !important;
+  background-image: none !important;
+  -webkit-backdrop-filter: blur(20px) saturate(1.2) !important;
+  backdrop-filter: blur(20px) saturate(1.2) !important;
+  color: var(--k-osd-ink-soft) !important;
+  font-family: var(--k-osd-sans) !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
+  letter-spacing: 0.12em !important;
+  text-transform: uppercase !important;
+  box-shadow: 0 18px 44px -18px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+  pointer-events: none !important;
+  animation: none !important;
+}
+html.v9 .player .pe-chapter-hud::before {
+  content: "" !important;
+  flex: none !important;
+  width: 6px !important;
+  height: 6px !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  background: var(--k-osd-tungsten) !important;
+  box-shadow: 0 0 10px rgba(244, 164, 92, 0.8) !important;
+  transform: none !important;
+}
+html.v9 .player .pe-chapter-hud span {
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+/* Persistent A-B mirror: appears only while the OSD is hidden, top right. */
+html.v9 .player .kadr-ab-chip {
+  position: absolute !important;
+  top: calc(84px + env(safe-area-inset-top, 0px)) !important;
+  right: calc(var(--k-osd-edge) + env(safe-area-inset-right, 0px)) !important;
+  left: auto !important;
+  z-index: 19 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 7px !important;
+  height: 28px !important;
+  margin: 0 !important;
+  padding: 0 11px !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  border-radius: 999px !important;
+  background: rgba(11, 13, 18, 0.6) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(1.2) !important;
+  backdrop-filter: blur(16px) saturate(1.2) !important;
+  color: var(--k-osd-ink-2) !important;
+  font-family: var(--k-osd-mono) !important;
+  font-size: 10px !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
+  letter-spacing: 0 !important;
+  white-space: nowrap !important;
+  box-shadow: 0 12px 30px -14px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  transition: opacity 0.2s var(--k-osd-ease) !important;
+}
+html.v9 .player.osd-hidden .kadr-ab-chip {
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+html.v9 .player .kadr-ab-chip .kadr-ab-chip-a {
+  color: var(--k-osd-tungsten-hi) !important;
+}
+html.v9 .player .kadr-ab-chip .kadr-ab-chip-b {
+  color: var(--k-osd-ink-soft) !important;
+}
+html.v9 .player .kadr-ab-chip .kadr-ab-chip-arrow {
+  font-family: var(--k-osd-sans) !important;
+  font-size: 11px !important;
+  color: var(--k-osd-ink-3) !important;
+}
+
+/* ---- 7a. «Параметры» sheet: floating glass card above the dock --------- */
+html.v9 .player .pp-scrim {
+  position: absolute !important;
+  inset: 0 !important;
+  z-index: 30 !important;
+  display: flex !important;
+  align-items: flex-end !important;
+  justify-content: flex-end !important;
+  margin: 0 !important;
+  padding: 16px calc(var(--k-osd-edge) + env(safe-area-inset-right, 0px)) calc(170px + env(safe-area-inset-bottom, 0px))
+    calc(var(--k-osd-edge) + env(safe-area-inset-left, 0px)) !important;
+  border: 0 !important;
+  background: linear-gradient(180deg, rgba(4, 5, 7, 0.08) 0%, rgba(4, 5, 7, 0.5) 100%) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  color: var(--k-osd-ink) !important;
+  font-family: var(--k-osd-sans) !important;
+}
+html.v9 .player .pp-scrim .pp-panel {
+  position: relative !important;
+  width: min(364px, 100%) !important;
+  max-height: min(64vh, 540px) !important;
+  margin: 0 !important;
+  padding: 12px 10px 10px !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  border-radius: 24px !important;
+  background-color: rgba(13, 16, 21, 0.93) !important;
+  background-image: none !important;
+  -webkit-backdrop-filter: blur(28px) saturate(1.25) !important;
+  backdrop-filter: blur(28px) saturate(1.25) !important;
+  color: var(--k-osd-ink) !important;
+  font-family: var(--k-osd-sans) !important;
+  box-shadow: 0 34px 90px -24px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(0, 0, 0, 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+  scrollbar-width: thin !important;
+  scrollbar-color: rgba(255, 255, 255, 0.2) transparent !important;
+  transform: none !important;
+  animation: none !important;
+}
+html.v9 .player .pp-panel .pp-head {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  min-height: 0 !important;
+  margin: 0 0 6px !important;
+  padding: 6px 6px 12px 8px !important;
+  border: 0 !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
+html.v9 .player .pp-panel .pp-back {
+  flex: none !important;
+  width: 36px !important;
+  height: 36px !important;
+  min-width: 36px !important;
+  min-height: 36px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  border-radius: 50% !important;
+  background: rgba(255, 255, 255, 0.04) !important;
+  color: var(--k-osd-ink-2) !important;
+  box-shadow: none !important;
+  cursor: pointer !important;
+  transition: background-color 0.16s var(--k-osd-ease), color 0.16s var(--k-osd-ease),
+    border-color 0.16s var(--k-osd-ease), transform 0.16s var(--k-osd-ease) !important;
+}
+html.v9 .player .pp-panel .pp-back:hover {
+  background: rgba(255, 255, 255, 0.1) !important;
+  border-color: rgba(255, 255, 255, 0.18) !important;
+  color: var(--k-osd-ink-soft) !important;
+  transform: scale(1.05) !important;
+}
+html.v9 .player .pp-panel .pp-back svg {
+  width: 18px !important;
+  height: 18px !important;
+  color: inherit !important;
+}
+html.v9 .player .pp-panel .pp-title {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  font-family: var(--k-osd-sans) !important;
+  font-size: 17px !important;
+  font-weight: 600 !important;
+  line-height: 1.2 !important;
+  letter-spacing: -0.015em !important;
+  text-transform: none !important;
+  color: var(--k-osd-ink-soft) !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+html.v9 .player .pp-panel .pp-hint {
+  flex: none !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  height: 24px !important;
+  margin: 0 !important;
+  padding: 0 9px !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: rgba(255, 255, 255, 0.07) !important;
+  color: var(--k-osd-ink-3) !important;
+  font-family: var(--k-osd-mono) !important;
+  font-size: 10px !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
+  letter-spacing: 0.02em !important;
+}
+html.v9 .player .pp-panel .pp-list {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 2px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: visible !important;
+}
+html.v9 .player .pp-panel .pp-row {
+  position: relative !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+  width: 100% !important;
+  min-height: 46px !important;
+  margin: 0 !important;
+  padding: 0 12px !important;
+  border: 1px solid transparent !important;
+  border-radius: 14px !important;
+  background: transparent !important;
+  color: var(--k-osd-ink) !important;
+  font-family: var(--k-osd-sans) !important;
+  font-size: 13.5px !important;
+  font-weight: 500 !important;
+  line-height: 1.25 !important;
+  letter-spacing: 0 !important;
+  text-align: left !important;
+  cursor: pointer !important;
+  box-shadow: none !important;
+  transform: none !important;
+  transition: background-color 0.14s var(--k-osd-ease), border-color 0.14s var(--k-osd-ease),
+    color 0.14s var(--k-osd-ease) !important;
+}
+html.v9 .player .pp-panel .pp-row.pp-choice {
+  min-height: 44px !important;
+}
+html.v9 .player .pp-panel .pp-row:hover {
+  background: rgba(255, 255, 255, 0.07) !important;
+  color: var(--k-osd-ink-soft) !important;
+}
+html.v9 .player .pp-panel .pp-row.is-on {
+  background: rgba(244, 164, 92, 0.14) !important;
+  border-color: rgba(244, 164, 92, 0.24) !important;
+  color: var(--k-osd-tungsten-hi) !important;
+  font-weight: 600 !important;
+  box-shadow: none !important;
+}
+html.v9 .player .pp-panel .pp-row.is-on svg {
+  flex: none !important;
+  color: var(--k-osd-tungsten) !important;
+}
+html.v9 .player .pp-panel .pp-row .pp-row-label {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+html.v9 .player .pp-panel .pp-row .pp-row-value {
+  flex: none !important;
+  max-width: 55% !important;
+  font-family: var(--k-osd-mono) !important;
+  font-size: 11.5px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0 !important;
+  font-variant-numeric: tabular-nums !important;
+  color: var(--k-osd-ink-2) !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+html.v9 .player .pp-panel .pp-row.is-on .pp-row-value {
+  color: inherit !important;
+}
+html.v9 .player .pp-panel .pp-row::before,
+html.v9 .player .pp-panel .pp-row::after {
+  display: none !important;
+  content: none !important;
+}
+html.v9 .player .pp-panel .pp-note {
+  display: flex !important;
+  align-items: flex-start !important;
+  gap: 8px !important;
+  margin: 6px 4px 4px !important;
+  padding: 10px 12px !important;
+  border: 0 !important;
+  border-radius: 14px !important;
+  background: rgba(255, 255, 255, 0.04) !important;
+  color: var(--k-osd-ink-2) !important;
+  font-family: var(--k-osd-sans) !important;
+  font-size: 11.5px !important;
+  font-weight: 400 !important;
+  line-height: 1.5 !important;
+  letter-spacing: 0 !important;
+}
+html.v9 .player .pp-panel .pp-note svg {
+  flex: none !important;
+  margin-top: 2px !important;
+  color: var(--k-osd-ink-3) !important;
+}
+html.v9 .player .pp-panel .pp-note.pp-empty {
+  align-items: center !important;
+  justify-content: center !important;
+  text-align: center !important;
+}
+
+/* ---- 7b. Bookmarks popover: glass card above the dock's right edge ------ */
+html.v9 .player .kadr-bm {
+  position: absolute !important;
+  left: auto !important;
+  right: calc(var(--k-osd-edge) + env(safe-area-inset-right, 0px)) !important;
+  top: auto !important;
+  bottom: calc(166px + env(safe-area-inset-bottom, 0px)) !important;
+  z-index: 28 !important;
+  width: min(372px, calc(100vw - 24px)) !important;
+  max-height: min(58vh, 520px) !important;
+  margin: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  border-radius: 24px !important;
+  background-color: rgba(13, 16, 21, 0.93) !important;
+  background-image: none !important;
+  -webkit-backdrop-filter: blur(28px) saturate(1.25) !important;
+  backdrop-filter: blur(28px) saturate(1.25) !important;
+  color: var(--k-osd-ink) !important;
+  font-family: var(--k-osd-sans) !important;
+  box-shadow: 0 34px 90px -24px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+  transform: none !important;
+}
+html.v9 .player .kadr-bm::before,
+html.v9 .player .kadr-bm::after {
+  display: none !important;
+  content: none !important;
+}
+html.v9 .player .kadr-bm .kadr-bm-head {
+  flex: none !important;
+  display: flex !important;
+  align-items: flex-start !important;
+  gap: 10px !important;
+  margin: 0 !important;
+  padding: 16px 12px 12px 18px !important;
+  border: 0 !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
+html.v9 .player .kadr-bm .kadr-bm-headtext {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 4px !important;
+}
+html.v9 .player .kadr-bm .kadr-bm-kicker {
+  font-family: var(--k-osd-sans) !important;
+  font-size: 9.5px !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
+  letter-spacing: 0.16em !important;
+  text-transform: uppercase !important;
+  color: var(--k-osd-tungsten) !important;
+}
+html.v9 .player .kadr-bm .kadr-bm-title {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  font-family: var(--k-osd-sans) !important;
+  font-size: 17px !important;
+  font-weight: 600 !important;
+  line-height: 1.2 !important;
+  letter-spacing: -0.015em !important;
+  text-transform: none !important;
+  color: var(--k-osd-ink-soft) !important;
+}
+html.v9 .player .kadr-bm .kadr-bm-total {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-width: 22px !important;
+  height: 22px !important;
+  padding: 0 7px !important;
+  border-radius: 999px !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: var(--k-osd-ink-2) !important;
+  font-family: var(--k-osd-mono) !important;
+  font-size: 10.5px !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
+  letter-spacing: 0 !important;
+}
+html.v9 .player .kadr-bm .kadr-bm-close {
+  flex: none !important;
+  width: 34px !important;
+  height: 34px !important;
+  min-width: 34px !important;
+  min-height: 34px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border: 1px solid transparent !important;
+  border-radius: 50% !important;
+  background: transparent !important;
+  color: var(--k-osd-ink-3) !important;
+  box-shadow: none !important;
+  cursor: pointer !important;
+  transition: background-color 0.16s var(--k-osd-ease), color 0.16s var(--k-osd-ease),
+    transform 0.16s var(--k-osd-ease) !important;
+}
+html.v9 .player .kadr-bm .kadr-bm-close:hover {
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: var(--k-osd-ink-soft) !important;
+  transform: scale(1.05) !important;
+}
+html.v9 .player .kadr-bm .kadr-bm-close svg {
+  width: 17px !important;
+  height: 17px !important;
+  color: inherit !important;
+}
+html.v9 .player .kadr-bm .kadr-bm-error {
+  flex: none !important;
+  margin: 8px 12px 0 !important;
+  padding: 9px 12px !important;
+  border: 1px solid rgba(244, 164, 92, 0.24) !important;
+  border-radius: 12px !important;
+  background: rgba(244, 164, 92, 0.12) !important;
+  color: var(--k-osd-tungsten-hi) !important;
+  font-size: 11.5px !important;
+  line-height: 1.4 !important;
+}
+html.v9 .player .kadr-bm .kadr-bm-empty {
+  margin: 0 !important;
+  padding: 24px 20px !important;
+  color: var(--k-osd-ink-3) !important;
+  font-family: var(--k-osd-sans) !important;
+  font-size: 12px !important;
+  font-weight: 400 !important;
+  line-height: 1.5 !important;
+  text-align: center !important;
+}
+html.v9 .player .kadr-bm .kadr-bm-empty b {
+  display: block !important;
+  margin: 0 0 4px !important;
+  color: var(--k-osd-ink-soft) !important;
+  font-size: 13.5px !important;
+  font-weight: 600 !important;
+}
+html.v9 .player .kadr-bm .kadr-bm-empty p {
+  margin: 0 !important;
+}
+html.v9 .player .kadr-bm .kadr-bm-list {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 2px !important;
+  margin: 0 !important;
+  padding: 8px !important;
+  list-style: none !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain !important;
+  scrollbar-width: thin !important;
+  scrollbar-color: rgba(255, 255, 255, 0.2) transparent !important;
+}
+html.v9 .player .kadr-bm .kadr-bm-item {
+  display: flex !important;
+  align-items: center !important;
+  gap: 2px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 14px !important;
+  background: transparent !important;
+  transition: background-color 0.14s var(--k-osd-ease) !important;
+}
+html.v9 .player .kadr-bm .kadr-bm-item:hover,
+html.v9 .player .kadr-bm .kadr-bm-item.is-near {
+  background: rgba(255, 255, 255, 0.055) !important;
+}
+html.v9 .player .kadr-bm .kadr-bm-item.is-foreign {
+  opacity: 0.58 !important;
+}
+html.v9 .player .kadr-bm .kadr-bm-line {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  margin: 0 !important;
+  padding: 10px 8px 10px 10px !important;
+  border: 0 !important;
+  border-radius: 12px !important;
+  background: transparent !important;
+  color: inherit !important;
+  font-family: var(--k-osd-sans) !important;
+  text-align: left !important;
+  cursor: pointer !important;
+  box-shadow: none !important;
+}
+html.v9 .player .kadr-bm .kadr-bm-marker {
+  flex: none !important;
+  width: 6px !important;
+  height: 6px !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  background: rgba(236, 233, 226, 0.4) !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+html.v9 .player .kadr-bm .kadr-bm-item.is-near .kadr-bm-marker {
+  background: var(--k-osd-tungsten) !important;
+  box-shadow: 0 0 10px rgba(244, 164, 92, 0.8) !important;
+}
+html.v9 .player .kadr-bm .kadr-bm-main {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 3px !important;
+}
+html.v9 .player .kadr-bm .kadr-bm-time {
+  display: block !important;
+  font-family: var(--k-osd-mono) !important;
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
+  letter-spacing: 0.01em !important;
+  font-variant-numeric: tabular-nums !important;
+  color: var(--k-osd-tungsten-hi) !important;
+}
+html.v9 .player .kadr-bm .kadr-bm-note {
+  display: block !important;
+  margin: 0 !important;
+  font-family: var(--k-osd-sans) !important;
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+  line-height: 1.35 !important;
+  color: var(--k-osd-ink) !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+html.v9 .player .kadr-bm .kadr-bm-note.is-empty {
+  font-weight: 400 !important;
+  color: var(--k-osd-ink-3) !important;
+}
+html.v9 .player .kadr-bm .kadr-bm-meta {
+  flex: none !important;
+  align-self: flex-start !important;
+  padding-top: 2px !important;
+  font-family: var(--k-osd-sans) !important;
+  font-size: 10px !important;
+  font-weight: 500 !important;
+  line-height: 1.2 !important;
+  letter-spacing: 0.01em !important;
+  color: var(--k-osd-ink-3) !important;
+  white-space: nowrap !important;
+}
+html.v9 .player .kadr-bm .kadr-bm-del {
+  flex: none !important;
+  width: 34px !important;
+  height: 34px !important;
+  min-width: 34px !important;
+  min-height: 34px !important;
+  margin: 0 4px 0 0 !important;
+  padding: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  background: transparent !important;
+  color: var(--k-osd-ink-3) !important;
+  font-family: var(--k-osd-sans) !important;
+  font-size: 9.5px !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
+  cursor: pointer !important;
+  box-shadow: none !important;
+  transition: background-color 0.14s var(--k-osd-ease), color 0.14s var(--k-osd-ease),
+    width 0.14s var(--k-osd-ease) !important;
+}
+html.v9 .player .kadr-bm .kadr-bm-del:hover {
+  background: rgba(244, 164, 92, 0.14) !important;
+  color: var(--k-osd-tungsten-hi) !important;
+}
+html.v9 .player .kadr-bm .kadr-bm-del.is-confirm {
+  width: auto !important;
+  padding: 0 10px !important;
+  border-radius: 999px !important;
+  background: rgba(244, 164, 92, 0.2) !important;
+  color: var(--k-osd-tungsten-hi) !important;
+  white-space: nowrap !important;
+}
+html.v9 .player .kadr-bm .kadr-bm-foot {
+  flex: none !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 4px !important;
+  margin: 0 !important;
+  padding: 10px 18px 14px !important;
+  border: 0 !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.08) !important;
+  background: transparent !important;
+  color: var(--k-osd-ink-3) !important;
+  font-family: var(--k-osd-sans) !important;
+  font-size: 10.5px !important;
+  font-weight: 500 !important;
+  line-height: 1.4 !important;
+  letter-spacing: 0 !important;
+}
+
+/* ---- 7c. Statistics overlay: read-only glass card, top-left ------------ */
+html.v9 .player .kadr-stats {
+  position: absolute !important;
+  left: calc(var(--k-osd-edge) + env(safe-area-inset-left, 0px)) !important;
+  top: calc(128px + env(safe-area-inset-top, 0px)) !important;
+  right: auto !important;
+  bottom: auto !important;
+  z-index: 24 !important;
+  width: min(336px, calc(100vw - 24px)) !important;
+  max-height: calc(100% - 300px) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  margin: 0 !important;
+  border: 1px solid rgba(255, 255, 255, 0.11) !important;
+  border-radius: 22px !important;
+  background-color: rgba(12, 15, 20, 0.9) !important;
+  background-image: none !important;
+  -webkit-backdrop-filter: blur(26px) saturate(1.25) !important;
+  backdrop-filter: blur(26px) saturate(1.25) !important;
+  color: var(--k-osd-ink) !important;
+  font-family: var(--k-osd-sans) !important;
+  box-shadow: 0 30px 70px -22px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;
+  overflow: hidden !important;
+  pointer-events: none !important;
+}
+html.v9 .player .kadr-stats .kadr-stats-head {
+  flex: none !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  margin: 0 !important;
+  padding: 12px 10px 10px 16px !important;
+  border: 0 !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+  pointer-events: none !important;
+}
+html.v9 .player .kadr-stats .kadr-stats-title {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  font-family: var(--k-osd-sans) !important;
+  font-size: 13.5px !important;
+  font-weight: 600 !important;
+  line-height: 1.2 !important;
+  letter-spacing: -0.005em !important;
+  color: var(--k-osd-ink-soft) !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+html.v9 .player .kadr-stats .kadr-stats-badge {
+  flex: none !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  height: 20px !important;
+  margin: 0 !important;
+  padding: 0 8px !important;
+  border: 1px solid rgba(244, 164, 92, 0.24) !important;
+  border-radius: 999px !important;
+  background: rgba(244, 164, 92, 0.14) !important;
+  color: var(--k-osd-tungsten-hi) !important;
+  font-family: var(--k-osd-sans) !important;
+  font-size: 8.5px !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
+  letter-spacing: 0.1em !important;
+  text-transform: uppercase !important;
+  white-space: nowrap !important;
+}
+html.v9 .player .kadr-stats .kadr-stats-close {
+  flex: none !important;
+  width: 30px !important;
+  height: 30px !important;
+  min-width: 30px !important;
+  min-height: 30px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  background: transparent !important;
+  color: var(--k-osd-ink-3) !important;
+  cursor: pointer !important;
+  pointer-events: auto !important;
+  box-shadow: none !important;
+  transition: background-color 0.14s var(--k-osd-ease), color 0.14s var(--k-osd-ease),
+    transform 0.14s var(--k-osd-ease) !important;
+}
+html.v9 .player .kadr-stats .kadr-stats-close:hover {
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: var(--k-osd-ink-soft) !important;
+  transform: scale(1.05) !important;
+}
+html.v9 .player .kadr-stats .kadr-stats-close svg {
+  width: 15px !important;
+  height: 15px !important;
+  color: inherit !important;
+}
+html.v9 .player .kadr-stats .kadr-stats-body {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain !important;
+  padding: 6px 0 4px !important;
+  scrollbar-width: thin !important;
+  scrollbar-color: rgba(255, 255, 255, 0.2) transparent !important;
+  pointer-events: none !important;
+}
+html.v9 .player .kadr-stats .kadr-stats-table {
+  width: 100% !important;
+  border-collapse: collapse !important;
+  table-layout: fixed !important;
+  margin: 0 !important;
+}
+html.v9 .player .kadr-stats .kadr-stats-table tbody {
+  display: block !important;
+}
+html.v9 .player .kadr-stats .kadr-stats-table tr {
+  display: flex !important;
+  align-items: baseline !important;
+  gap: 10px !important;
+  margin: 0 !important;
+  padding: 5px 16px !important;
+  background: transparent !important;
+  border: 0 !important;
+}
+html.v9 .player .kadr-stats .kadr-stats-table tbody tr:first-child {
+  padding-top: 8px !important;
+}
+html.v9 .player .kadr-stats .kadr-stats-table tbody tr:last-child {
+  padding-bottom: 9px !important;
+}
+html.v9 .player .kadr-stats .kadr-stats-table tbody tr:nth-child(even) {
+  background: rgba(255, 255, 255, 0.03) !important;
+}
+html.v9 .player .kadr-stats .kadr-stats-table th {
+  flex: 0 0 44% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  font-family: var(--k-osd-sans) !important;
+  font-size: 11px !important;
+  font-weight: 500 !important;
+  line-height: 1.4 !important;
+  letter-spacing: 0 !important;
+  text-align: left !important;
+  color: var(--k-osd-ink-3) !important;
+  overflow-wrap: anywhere !important;
+}
+html.v9 .player .kadr-stats .kadr-stats-table td {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  font-family: var(--k-osd-mono) !important;
+  font-size: 10.5px !important;
+  font-weight: 500 !important;
+  line-height: 1.4 !important;
+  letter-spacing: 0 !important;
+  font-variant-numeric: tabular-nums !important;
+  text-align: right !important;
+  color: var(--k-osd-ink) !important;
+  overflow-wrap: anywhere !important;
+}
+html.v9 .player .kadr-stats .kadr-stats-caption {
+  flex: none !important;
+  margin: 0 !important;
+  padding: 9px 16px 12px !important;
+  border: 0 !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.08) !important;
+  background: transparent !important;
+  color: var(--k-osd-ink-3) !important;
+  font-family: var(--k-osd-sans) !important;
+  font-size: 10px !important;
+  font-weight: 500 !important;
+  line-height: 1.4 !important;
+  letter-spacing: 0 !important;
+  text-align: left !important;
+}
+
+/* ---- 7d. «Следующая серия»: glass card with tungsten hairline ---------- */
+html.v9 .player .kadr-next.pe-next-banner {
+  position: absolute !important;
+  left: auto !important;
+  right: calc(var(--k-osd-edge) + env(safe-area-inset-right, 0px)) !important;
+  z-index: 23 !important;
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  gap: 14px !important;
+  width: auto !important;
+  max-width: min(460px, calc(100% - 2 * var(--k-osd-edge))) !important;
+  margin: 0 !important;
+  padding: 16px 16px 18px !important;
+  overflow: hidden !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  border-radius: 24px !important;
+  background-color: rgba(13, 16, 21, 0.92) !important;
+  background-image: none !important;
+  -webkit-backdrop-filter: blur(26px) saturate(1.25) !important;
+  backdrop-filter: blur(26px) saturate(1.25) !important;
+  color: var(--k-osd-ink) !important;
+  font-family: var(--k-osd-sans) !important;
+  box-shadow: 0 32px 84px -22px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+  transform: none !important;
+}
+html.v9 .player .kadr-next.pe-next-banner::before {
+  content: "" !important;
+  position: absolute !important;
+  left: 0 !important;
+  right: 0 !important;
+  top: 0 !important;
+  bottom: auto !important;
+  display: block !important;
+  width: auto !important;
+  height: 2px !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: linear-gradient(90deg, rgba(244, 164, 92, 0), rgba(244, 164, 92, 0.7) 22%, var(--k-osd-tungsten) 50%,
+    rgba(244, 164, 92, 0.7) 78%, rgba(244, 164, 92, 0)) !important;
+  box-shadow: none !important;
+  opacity: 1 !important;
+  z-index: 2 !important;
+}
+html.v9 .player .kadr-next.pe-next-banner::after {
+  display: none !important;
+  content: none !important;
+}
+html.v9 .player .kadr-next .kadr-next-copy,
+html.v9 .player .kadr-next .pe-next-copy {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 4px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+html.v9 .player .kadr-next .kadr-next-label {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 6px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  font-family: var(--k-osd-sans) !important;
+  font-size: 10px !important;
+  font-weight: 700 !important;
+  line-height: 1.2 !important;
+  letter-spacing: 0.12em !important;
+  text-transform: uppercase !important;
+  color: var(--k-osd-tungsten-hi) !important;
+}
+html.v9 .player .kadr-next .kadr-next-label b {
+  font: inherit !important;
+  color: inherit !important;
+}
+html.v9 .player .kadr-next .pe-next-kicker {
+  display: block !important;
+  margin: 0 !important;
+  font-family: var(--k-osd-sans) !important;
+  font-size: 9.5px !important;
+  font-weight: 700 !important;
+  line-height: 1.2 !important;
+  letter-spacing: 0.14em !important;
+  text-transform: uppercase !important;
+  color: var(--k-osd-tungsten) !important;
+}
+html.v9 .player .kadr-next .kadr-next-title,
+html.v9 .player .kadr-next .pe-next-title {
+  display: block !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  font-family: var(--k-osd-sans) !important;
+  font-size: 15px !important;
+  font-weight: 600 !important;
+  line-height: 1.25 !important;
+  letter-spacing: -0.01em !important;
+  color: var(--k-osd-ink-soft) !important;
+  white-space: normal !important;
+  overflow: hidden !important;
+  display: -webkit-box !important;
+  -webkit-line-clamp: 2 !important;
+  -webkit-box-orient: vertical !important;
+}
+html.v9 .player .kadr-next .pe-next-ep {
+  display: block !important;
+  margin: 0 !important;
+  font-family: var(--k-osd-sans) !important;
+  font-size: 11.5px !important;
+  font-weight: 500 !important;
+  line-height: 1.35 !important;
+  color: var(--k-osd-ink-2) !important;
+}
+html.v9 .player .kadr-next .pe-next-meta {
+  display: block !important;
+  margin: 0 !important;
+  font-family: var(--k-osd-sans) !important;
+  font-size: 11px !important;
+  font-weight: 500 !important;
+  line-height: 1.35 !important;
+  color: var(--k-osd-ink-3) !important;
+}
+html.v9 .player .kadr-next .kadr-next-actions {
+  flex: none !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 6px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+html.v9 .player .kadr-next .kadr-next-btn {
+  position: relative !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  height: 38px !important;
+  min-height: 38px !important;
+  margin: 0 !important;
+  padding: 0 16px !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  border-radius: 999px !important;
+  background: rgba(255, 255, 255, 0.06) !important;
+  background-image: none !important;
+  color: var(--k-osd-ink-soft) !important;
+  font-family: var(--k-osd-sans) !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
+  letter-spacing: 0 !important;
+  white-space: nowrap !important;
+  cursor: pointer !important;
+  box-shadow: none !important;
+  transform: none !important;
+  transition: background-color 0.16s var(--k-osd-ease), border-color 0.16s var(--k-osd-ease),
+    color 0.16s var(--k-osd-ease), transform 0.16s var(--k-osd-ease) !important;
+}
+html.v9 .player .kadr-next .kadr-next-btn::before,
+html.v9 .player .kadr-next .kadr-next-btn::after {
+  display: none !important;
+  content: none !important;
+}
+html.v9 .player .kadr-next .kadr-next-btn:hover {
+  background: rgba(255, 255, 255, 0.12) !important;
+  border-color: rgba(255, 255, 255, 0.22) !important;
+  color: #ffffff !important;
+  transform: translateY(-1px) !important;
+}
+html.v9 .player .kadr-next .kadr-next-btn:active {
+  transform: scale(0.97) !important;
+}
+html.v9 .player .kadr-next .kadr-next-btn.kadr-next-watch {
+  order: -1 !important;
+  background: var(--k-osd-tungsten) !important;
+  border-color: var(--k-osd-tungsten) !important;
+  color: var(--k-osd-tungsten-ink) !important;
+  box-shadow: 0 10px 26px -10px rgba(244, 164, 92, 0.6) !important;
+}
+html.v9 .player .kadr-next .kadr-next-btn.kadr-next-watch:hover {
+  background: var(--k-osd-tungsten-hi) !important;
+  border-color: var(--k-osd-tungsten-hi) !important;
+  color: var(--k-osd-tungsten-ink) !important;
+}
+html.v9 .player .kadr-next .kadr-next-btn.kadr-next-cancel,
+html.v9 .player .kadr-next .kadr-next-btn.is-primary.kadr-next-cancel {
+  order: 0 !important;
+  background: rgba(255, 255, 255, 0.06) !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+  color: var(--k-osd-ink-soft) !important;
+  box-shadow: none !important;
+}
+html.v9 .player .kadr-next .kadr-next-btn.kadr-next-cancel:hover,
+html.v9 .player .kadr-next .kadr-next-btn.is-primary.kadr-next-cancel:hover {
+  background: rgba(255, 255, 255, 0.12) !important;
+  border-color: rgba(255, 255, 255, 0.22) !important;
+  color: #ffffff !important;
+}
+html.v9 .player .kadr-next .kadr-next-timer {
+  position: absolute !important;
+  left: 18px !important;
+  right: 18px !important;
+  bottom: 8px !important;
+  top: auto !important;
+  width: auto !important;
+  height: 2px !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: rgba(255, 255, 255, 0.1) !important;
+  overflow: hidden !important;
+  z-index: 2 !important;
+}
+html.v9 .player .kadr-next .kadr-next-timer i {
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: linear-gradient(90deg, var(--k-osd-tungsten), var(--k-osd-tungsten-hi)) !important;
+  box-shadow: none !important;
+}
+
+/* ---- 8. Focus: tungsten ring + soft glow + scale (keyboard / D-pad) ---- */
+html.v9 .player .player-chrome.my-osd .player-top.my-osd-top .player-back.my-osd-icon:focus-visible,
+html.v9 .player .player-chrome.my-osd .player-center.my-osd-center .player-skip.my-osd-skip:focus-visible,
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .kadr-hooks .kadr-hooks-btn:focus-visible,
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-actions.my-osd-actions .player-label-btn.my-osd-pill:focus-visible,
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-actions.my-osd-actions .player-actions-right .transport-btn.my-osd-btn:focus-visible,
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-actions.my-osd-actions .volume-wrap.my-vol > .transport-btn.my-osd-btn:focus-visible,
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .pe-skip-row .polish-skip-intro:focus-visible,
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-actions.my-osd-actions .player-actions-left .volume-bar.my-vol-bar:focus-visible {
+  outline: 2px solid var(--k-osd-tungsten) !important;
+  outline-offset: 3px !important;
+  box-shadow: 0 0 0 5px rgba(244, 164, 92, 0.2), 0 0 26px rgba(244, 164, 92, 0.4) !important;
+}
+html.v9 .player .player-chrome.my-osd .player-top.my-osd-top .player-back.my-osd-icon:focus-visible,
+html.v9 .player .player-chrome.my-osd .player-center.my-osd-center .player-skip.my-osd-skip:focus-visible,
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .kadr-hooks .kadr-hooks-btn:focus-visible,
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .pe-skip-row .polish-skip-intro:focus-visible {
+  transform: scale(1.06) !important;
+}
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-actions.my-osd-actions .player-label-btn.my-osd-pill:focus-visible,
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-actions.my-osd-actions .player-actions-right .transport-btn.my-osd-btn:focus-visible,
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-actions.my-osd-actions .volume-wrap.my-vol > .transport-btn.my-osd-btn:focus-visible {
+  transform: scale(1.06) !important;
+}
+html.v9 .player .player-chrome.my-osd .player-center.my-osd-center .player-play.my-osd-play:focus-visible {
+  outline: 3px solid #fff6e9 !important;
+  outline-offset: 4px !important;
+  box-shadow: 0 0 0 8px rgba(244, 164, 92, 0.3), 0 0 36px rgba(244, 164, 92, 0.45),
+    0 22px 54px -14px rgba(0, 0, 0, 0.7) !important;
+  transform: scale(1.06) !important;
+}
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-seek.my-seek.pe-seek .seek-track.my-seek-track.pe-seek-track:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+}
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-seek.my-seek.pe-seek .seek-track.my-seek-track.pe-seek-track:focus-visible .seek-rail.my-seek-rail {
+  box-shadow: 0 0 0 2px rgba(244, 164, 92, 0.82), 0 0 18px rgba(244, 164, 92, 0.42) !important;
+}
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-seek.my-seek.pe-seek .seek-track.my-seek-track .seek-rail.my-seek-rail .kadr-seek-mark:focus-visible {
+  outline: 2px solid var(--k-osd-tungsten) !important;
+  outline-offset: 4px !important;
+  box-shadow: 0 0 0 6px rgba(244, 164, 92, 0.22), 0 0 18px rgba(244, 164, 92, 0.5) !important;
+}
+html.v9 .player .pp-panel :is(button, [tabindex]):focus-visible {
+  outline: 2px solid var(--k-osd-tungsten) !important;
+  outline-offset: 2px !important;
+  box-shadow: 0 0 0 5px rgba(244, 164, 92, 0.18), 0 0 22px rgba(244, 164, 92, 0.34) !important;
+  transform: scale(1.02) !important;
+}
+html.v9 .player .pp-panel .pp-row:focus-visible {
+  background: rgba(244, 164, 92, 0.16) !important;
+  border-color: rgba(244, 164, 92, 0.3) !important;
+  color: var(--k-osd-ink-soft) !important;
+  outline: 2px solid var(--k-osd-tungsten) !important;
+  outline-offset: -2px !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+html.v9 .player .kadr-bm :is(button, [tabindex]):focus-visible {
+  outline: 2px solid var(--k-osd-tungsten) !important;
+  outline-offset: -2px !important;
+  box-shadow: 0 0 0 4px rgba(244, 164, 92, 0.18), 0 0 20px rgba(244, 164, 92, 0.32) !important;
+}
+html.v9 .player .kadr-stats .kadr-stats-close:focus-visible {
+  outline: 2px solid var(--k-osd-tungsten) !important;
+  outline-offset: 2px !important;
+  box-shadow: 0 0 0 5px rgba(244, 164, 92, 0.2), 0 0 22px rgba(244, 164, 92, 0.36) !important;
+  transform: scale(1.06) !important;
+}
+html.v9 .player .kadr-next .kadr-next-btn:focus-visible {
+  outline: 2px solid var(--k-osd-tungsten) !important;
+  outline-offset: 3px !important;
+  box-shadow: 0 0 0 5px rgba(244, 164, 92, 0.2), 0 0 24px rgba(244, 164, 92, 0.38) !important;
+  transform: scale(1.03) !important;
+}
+html.v9 .player .kadr-next .kadr-next-btn.kadr-next-watch:focus-visible {
+  outline-color: #fff6e9 !important;
+}
+
+/* ---- 9. Motion, transparency, contrast preferences --------------------- */
+@media (prefers-reduced-motion: reduce) {
+  html.v9 .player *,
+  html.v9 .player *::before,
+  html.v9 .player *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+  html.v9 .player .player-loading::before {
+    animation: none !important;
+  }
+}
+html.kadr-reduced-motion .player *,
+html.kadr-reduced-motion .player *::before,
+html.kadr-reduced-motion .player *::after {
+  transition-duration: 0.01ms !important;
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  scroll-behavior: auto !important;
+}
+html.kadr-reduced-motion .player .player-loading::before {
+  animation: none !important;
+}
+@media (prefers-reduced-transparency: reduce) {
+  html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom,
+  html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .kadr-hooks,
+  html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .pe-skip-row .polish-skip-intro,
+  html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .pe-skip-row .polish-skip-notice,
+  html.v9 .player .player-chrome.my-osd .player-top.my-osd-top .player-back.my-osd-icon,
+  html.v9 .player .player-chrome.my-osd .player-top.my-osd-top .player-badge,
+  html.v9 .player .player-chrome.my-osd .player-center.my-osd-center .player-skip.my-osd-skip,
+  html.v9 .player .pp-scrim .pp-panel,
+  html.v9 .player .kadr-bm,
+  html.v9 .player .kadr-stats,
+  html.v9 .player .kadr-next.pe-next-banner,
+  html.v9 .player .player-loading,
+  html.v9 .player .pe-hud,
+  html.v9 .player .pe-chapter-hud,
+  html.v9 .player .kadr-ab-chip {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    background-color: #0e1116 !important;
+    background-image: none !important;
+  }
+  html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .pe-skip-row .polish-skip-intro,
+  html.v9 .player .player-chrome.my-osd .player-top.my-osd-top .player-back.my-osd-icon,
+  html.v9 .player .player-chrome.my-osd .player-center.my-osd-center .player-skip.my-osd-skip {
+    background-color: rgba(14, 17, 22, 0.96) !important;
+  }
+}
+@media (prefers-contrast: more) {
+  html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom,
+  html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .kadr-hooks,
+  html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .pe-skip-row .polish-skip-intro,
+  html.v9 .player .player-chrome.my-osd .player-top.my-osd-top .player-back.my-osd-icon,
+  html.v9 .player .player-chrome.my-osd .player-center.my-osd-center .player-skip.my-osd-skip,
+  html.v9 .player .pp-scrim .pp-panel,
+  html.v9 .player .kadr-bm,
+  html.v9 .player .kadr-stats,
+  html.v9 .player .kadr-next.pe-next-banner {
+    border-color: rgba(255, 255, 255, 0.38) !important;
+  }
+  html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .kadr-hooks .kadr-hooks-btn,
+  html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-seek.my-seek.pe-seek > .my-seek-time,
+  html.v9 .player .pe-hud,
+  html.v9 .player .pe-chapter-hud {
+    color: #ffffff !important;
+  }
+  html.v9 .player .player-chrome.my-osd .player-top.my-osd-top .player-title-top {
+    color: #ffffff !important;
+    text-shadow: 0 2px 18px rgba(0, 0, 0, 0.9) !important;
+  }
+}
+
+/* ---- 10. Responsive ------------------------------------------------------ */
+@media (max-width: 1100px) {
+  html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom {
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px)) !important;
+    padding: 12px 14px 9px !important;
+    border-radius: 24px !important;
+  }
+  html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .kadr-hooks {
+    bottom: calc(100% + 8px) !important;
+  }
+  html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .pe-skip-row.polish-osd-row {
+    bottom: calc(100% + 8px) !important;
+  }
+  html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-seek.my-seek.pe-seek {
+    gap: 10px !important;
+  }
+  html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-seek.my-seek.pe-seek > .my-seek-time {
+    min-width: 42px !important;
+  }
+  html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-actions.my-osd-actions .player-actions-left .volume-bar.my-vol-bar {
+    width: 96px !important;
+  }
+  html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-actions.my-osd-actions .player-actions-right .player-label-btn.my-osd-pill {
+    padding: 0 11px 0 9px !important;
+    font-size: 12px !important;
+  }
+  html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .kadr-hooks .kadr-hooks-btn {
+    padding: 0 8px !important;
+  }
+}
+
+@media (max-width: 900px) {
+  html.v9 .player .player-top.my-osd-top {
+    gap: 12px !important;
+  }
+  html.v9 .player .player-top.my-osd-top .player-title-top {
+    font-size: clamp(17px, 2vw, 21px) !important;
+  }
+  html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-actions.my-osd-actions .player-actions-right .player-label-btn.my-osd-pill {
+    width: 40px !important;
+    padding: 0 !important;
+    gap: 0 !important;
+  }
+  html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-actions.my-osd-actions .player-actions-right .player-label-btn.my-osd-pill > span {
+    display: none !important;
+  }
+  html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .kadr-hooks .kadr-hooks-label {
+    display: none !important;
+  }
+  html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-actions.my-osd-actions .player-actions-left .volume-bar.my-vol-bar {
+    width: 88px !important;
+  }
+  html.v9 .player .kadr-stats {
+    top: calc(120px + env(safe-area-inset-top, 0px)) !important;
+    width: min(320px, calc(100vw - 24px)) !important;
+  }
+}
+
+@media (max-width: 760px) {
+  html.v9 .player {
+    --k-osd-edge: 12px;
+  }
+  html.v9 .player .player-top.my-osd-top {
+    gap: 10px !important;
+    padding: calc(14px + env(safe-area-inset-top, 0px)) calc(var(--k-osd-edge) + env(safe-area-inset-right, 0px)) 48px
+      calc(var(--k-osd-edge) + env(safe-area-inset-left, 0px)) !important;
+  }
+  html.v9 .player .player-top.my-osd-top .player-back.my-osd-icon {
+    width: 42px !important;
+    height: 42px !important;
+    min-width: 42px !important;
+    min-height: 42px !important;
+  }
+  html.v9 .player .player-top.my-osd-top .player-back.my-osd-icon svg {
+    width: 19px !important;
+    height: 19px !important;
+  }
+  html.v9 .player .player-top.my-osd-top .player-title-top {
+    gap: 4px !important;
+    font-size: clamp(16px, 4.2vw, 20px) !important;
+  }
+  html.v9 .player .player-top.my-osd-top .player-title-top .my-osd-sub {
+    font-size: 9px !important;
+    letter-spacing: 0.13em !important;
+    gap: 6px !important;
+  }
+  html.v9 .player .player-top.my-osd-top .player-title-top .my-osd-sub::before {
+    width: 10px !important;
+  }
+  html.v9 .player .player-top.my-osd-top .player-badge {
+    height: 24px !important;
+    min-height: 24px !important;
+    padding: 0 9px 0 8px !important;
+    font-size: 9px !important;
+    gap: 6px !important;
+  }
+  html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom {
+    bottom: calc(10px + env(safe-area-inset-bottom, 0px)) !important;
+    padding: 10px 12px 8px !important;
+    border-radius: 22px !important;
+  }
+  html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-seek.my-seek.pe-seek {
+    height: 32px !important;
+    min-height: 32px !important;
+    gap: 8px !important;
+    margin-bottom: 2px !important;
+  }
+  html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-seek.my-seek.pe-seek > .my-seek-time {
+    min-width: 36px !important;
+    font-size: 10.5px !important;
+  }
+  html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-seek.my-seek.pe-seek .seek-track.my-seek-track.pe-seek-track {
+    height: 32px !important;
+    min-height: 32px !important;
+  }
+  html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-seek.my-seek.pe-seek .seek-track.my-seek-track.pe-seek-track .seek-rail.my-seek-rail {
+    height: 5px !important;
+    margin-top: -2.5px !important;
+  }
+  html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-seek.my-seek.pe-seek .seek-track.my-seek-track.pe-seek-track .pe-buffer-layer {
+    height: 5px !important;
+    margin-top: -2.5px !important;
+  }
+  html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .kadr-hooks {
+    left: 0 !important;
+    bottom: calc(100% + 8px) !important;
+    height: 42px !important;
+    padding: 4px 5px !important;
+    gap: 1px !important;
+    max-width: 100% !important;
+  }
+  html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .kadr-hooks .kadr-hooks-group {
+    gap: 1px !important;
+  }
+  html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .kadr-hooks .kadr-hooks-btn,
+  html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .kadr-hooks .kadr-hooks-group .kadr-hooks-btn {
+    height: 32px !important;
+    min-height: 32px !important;
+    padding: 0 7px !important;
+    gap: 4px !important;
+    font-size: 11px !important;
+  }
+  html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .kadr-hooks .kadr-hooks-btn.is-reset {
+    width: 28px !important;
+  }
+  html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .kadr-hooks .kadr-hooks-btn.is-accent {
+    width: 32px !important;
+  }
+  html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .kadr-hooks .kadr-hooks-btn[data-hook="stats-toggle"] {
+    width: 32px !important;
+  }
+  html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .kadr-hooks .kadr-hooks-sep {
+    height: 16px !important;
+    margin: 0 2px !important;
+  }
+  html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .kadr-hooks .kadr-hooks-loop {
+    height: 22px !important;
+    padding: 0 6px !important;
+    font-size: 9.5px !important;
+  }
+  html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .pe-skip-row.polish-osd-row {
+    right: 0 !important;
+    bottom: calc(100% + 58px) !important;
+  }
+  html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .pe-skip-row .polish-skip-intro {
+    height: 42px !important;
+    min-height: 42px !important;
+    gap: 8px !important;
+    padding: 0 8px 0 28px !important;
+    font-size: 12px !important;
+  }
+  html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .pe-skip-row .polish-skip-intro::before {
+    left: 12px !important;
+    width: 6px !important;
+    height: 6px !important;
+    margin-top: -3px !important;
+  }
+  html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .pe-skip-row .polish-skip-intro kbd {
+    height: 22px !important;
+    padding: 0 7px !important;
+    font-size: 10px !important;
+  }
+  html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .pe-skip-row .polish-skip-notice {
+    height: 32px !important;
+    padding: 0 11px !important;
+    font-size: 11.5px !important;
+  }
+  html.v9 .player .player-chrome.my-osd .player-center.my-osd-center {
+    gap: 22px !important;
+    padding-bottom: 24px !important;
+  }
+  html.v9 .player .player-chrome.my-osd .player-center.my-osd-center .player-play.my-osd-play {
+    width: 80px !important;
+    height: 80px !important;
+    min-width: 80px !important;
+    min-height: 80px !important;
+  }
+  html.v9 .player .player-chrome.my-osd .player-center.my-osd-center .player-play.my-osd-play svg {
+    width: 28px !important;
+    height: 28px !important;
+  }
+  html.v9 .player .player-chrome.my-osd .player-center.my-osd-center .player-skip.my-osd-skip {
+    width: 54px !important;
+    height: 54px !important;
+    min-width: 54px !important;
+    min-height: 54px !important;
+  }
+  html.v9 .player .player-chrome.my-osd .player-center.my-osd-center .player-skip.my-osd-skip svg {
+    width: 31px !important;
+    height: 31px !important;
+  }
+  html.v9 .player .player-chrome.my-osd .player-center.my-osd-center .player-skip.my-osd-skip span {
+    font-size: 9.5px !important;
+  }
+  html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-actions.my-osd-actions {
+    min-height: 44px !important;
+    gap: 6px !important;
+  }
+  html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-actions.my-osd-actions .volume-wrap.my-vol {
+    height: 38px !important;
+    padding: 0 5px 0 2px !important;
+  }
+  html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-actions.my-osd-actions .volume-wrap.my-vol > .transport-btn.my-osd-btn {
+    width: 32px !important;
+    height: 32px !important;
+    min-width: 32px !important;
+    min-height: 32px !important;
+  }
+  html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-actions.my-osd-actions .volume-wrap.my-vol > .transport-btn.my-osd-btn svg {
+    width: 17px !important;
+    height: 17px !important;
+  }
+  html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-actions.my-osd-actions .player-actions-left .volume-bar.my-vol-bar {
+    width: 64px !important;
+    height: 36px !important;
+  }
+  html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-actions.my-osd-actions .player-actions-right.my-osd-right {
+    gap: 2px !important;
+  }
+  html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-actions.my-osd-actions .player-actions-right .player-label-btn.my-osd-pill,
+  html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-actions.my-osd-actions .player-actions-right .transport-btn.my-osd-btn {
+    width: 36px !important;
+    height: 36px !important;
+    min-width: 36px !important;
+    min-height: 36px !important;
+  }
+  html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-actions.my-osd-actions .player-actions-right .player-label-btn.my-osd-pill svg {
+    width: 16px !important;
+    height: 16px !important;
+  }
+  html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-actions.my-osd-actions .player-actions-right .transport-btn.my-osd-btn svg {
+    width: 17px !important;
+    height: 17px !important;
+  }
+  html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-actions.my-osd-actions .player-actions-right .kadr-subs-offset-chip {
+    height: 22px !important;
+    padding: 0 7px !important;
+    font-size: 9.5px !important;
+  }
+  html.v9 .player .pe-hud {
+    min-height: 46px !important;
+    gap: 8px !important;
+    padding: 8px 16px !important;
+    font-size: 16px !important;
+  }
+  html.v9 .player .pe-hud svg {
+    width: 18px !important;
+    height: 18px !important;
+  }
+  html.v9 .player .pe-hud .pe-hud-sub {
+    font-size: 10.5px !important;
+    padding-left: 8px !important;
+  }
+  html.v9 .player .pe-chapter-hud {
+    top: calc(68px + env(safe-area-inset-top, 0px)) !important;
+    height: 30px !important;
+    min-height: 30px !important;
+    max-width: 58vw !important;
+    padding: 0 11px 0 9px !important;
+    font-size: 10px !important;
+    letter-spacing: 0.1em !important;
+  }
+  html.v9 .player .kadr-ab-chip {
+    top: calc(68px + env(safe-area-inset-top, 0px)) !important;
+    height: 24px !important;
+    padding: 0 9px !important;
+    gap: 5px !important;
+    font-size: 9.5px !important;
+  }
+  html.v9 .player .pp-scrim {
+    padding: 10px !important;
+    gap: 0 !important;
+  }
+  html.v9 .player .pp-scrim .pp-panel {
+    width: 100% !important;
+    max-height: 72vh !important;
+    border-radius: 24px !important;
+  }
+  html.v9 .player .kadr-bm {
+    right: 10px !important;
+    left: 10px !important;
+    width: auto !important;
+    bottom: calc(172px + env(safe-area-inset-bottom, 0px)) !important;
+    max-height: 56vh !important;
+    border-radius: 22px !important;
+  }
+  html.v9 .player .kadr-stats {
+    left: 10px !important;
+    top: calc(108px + env(safe-area-inset-top, 0px)) !important;
+    width: min(320px, calc(100vw - 20px)) !important;
+    max-height: calc(100% - 250px) !important;
+  }
+  html.v9 .player .kadr-next.pe-next-banner {
+    right: calc(var(--k-osd-edge) + env(safe-area-inset-right, 0px)) !important;
+    left: calc(var(--k-osd-edge) + env(safe-area-inset-left, 0px)) !important;
+    width: auto !important;
+    max-width: none !important;
+    flex-wrap: wrap !important;
+    gap: 12px !important;
+    padding: 14px 14px 18px !important;
+    border-radius: 22px !important;
+  }
+  html.v9 .player .kadr-next .kadr-next-actions {
+    flex-direction: row !important;
+    width: 100% !important;
+  }
+  html.v9 .player .kadr-next .kadr-next-actions .kadr-next-btn {
+    flex: 1 1 0 !important;
+    height: 40px !important;
+    min-height: 40px !important;
+  }
+  html.v9 .player .kadr-next .kadr-next-timer {
+    left: 16px !important;
+    right: 16px !important;
+  }
+}
+
+@media (max-width: 600px) {
+  html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom {
+    bottom: calc(8px + env(safe-area-inset-bottom, 0px)) !important;
+    padding: 10px 9px 7px !important;
+    border-radius: 20px !important;
+  }
+  html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-seek.my-seek.pe-seek {
+    gap: 6px !important;
+  }
+  html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-seek.my-seek.pe-seek > .my-seek-time {
+    min-width: 34px !important;
+    font-size: 10px !important;
+  }
+  html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .kadr-hooks {
+    bottom: calc(100% + 7px) !important;
+    height: 40px !important;
+    padding: 4px 4px !important;
+  }
+  html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .kadr-hooks .kadr-hooks-btn,
+  html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .kadr-hooks .kadr-hooks-group .kadr-hooks-btn {
+    height: 32px !important;
+    min-height: 32px !important;
+    padding: 0 6px !important;
+    gap: 3px !important;
+    font-size: 10.5px !important;
+  }
+  html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .kadr-hooks .kadr-hooks-btn .kadr-hooks-btn-val {
+    font-size: 9.5px !important;
+  }
+  html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .kadr-hooks .kadr-hooks-btn.is-reset {
+    width: 26px !important;
+  }
+  html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .kadr-hooks .kadr-hooks-btn.is-accent {
+    width: 30px !important;
+  }
+  html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .kadr-hooks .kadr-hooks-btn[data-hook="stats-toggle"] {
+    width: 30px !important;
+  }
+  html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .kadr-hooks .kadr-hooks-btn[data-hook="bookmarks-toggle"] {
+    padding: 0 6px 0 5px !important;
+    gap: 4px !important;
+  }
+  html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .kadr-hooks .kadr-hooks-count {
+    min-width: 17px !important;
+    height: 17px !important;
+    padding: 0 4px !important;
+    font-size: 9px !important;
+  }
+  html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .kadr-hooks .kadr-hooks-btn > svg {
+    width: 13px !important;
+    height: 13px !important;
+  }
+  html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .pe-skip-row.polish-osd-row {
+    bottom: calc(100% + 56px) !important;
+  }
+  html.v9 .player .player-chrome.my-osd .player-center.my-osd-center {
+    gap: 18px !important;
+    padding-bottom: 22px !important;
+  }
+  html.v9 .player .player-chrome.my-osd .player-center.my-osd-center .player-play.my-osd-play {
+    width: 74px !important;
+    height: 74px !important;
+    min-width: 74px !important;
+    min-height: 74px !important;
+  }
+  html.v9 .player .player-chrome.my-osd .player-center.my-osd-center .player-play.my-osd-play svg {
+    width: 26px !important;
+    height: 26px !important;
+  }
+  html.v9 .player .player-chrome.my-osd .player-center.my-osd-center .player-skip.my-osd-skip {
+    width: 50px !important;
+    height: 50px !important;
+    min-width: 50px !important;
+    min-height: 50px !important;
+  }
+  html.v9 .player .player-chrome.my-osd .player-center.my-osd-center .player-skip.my-osd-skip svg {
+    width: 28px !important;
+    height: 28px !important;
+  }
+  html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-actions.my-osd-actions {
+    min-height: 42px !important;
+    gap: 4px !important;
+  }
+  html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-actions.my-osd-actions .player-actions-left .volume-bar.my-vol-bar {
+    width: 56px !important;
+    height: 34px !important;
+  }
+  html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-actions.my-osd-actions .volume-wrap.my-vol {
+    height: 36px !important;
+  }
+  html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-actions.my-osd-actions .player-actions-right.my-osd-right {
+    gap: 1px !important;
+  }
+  html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-actions.my-osd-actions .player-actions-right .player-label-btn.my-osd-pill,
+  html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-actions.my-osd-actions .player-actions-right .transport-btn.my-osd-btn {
+    width: 34px !important;
+    height: 34px !important;
+    min-width: 34px !important;
+    min-height: 34px !important;
+  }
+  html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-actions.my-osd-actions .player-actions-right .player-label-btn.my-osd-pill svg {
+    width: 15px !important;
+    height: 15px !important;
+  }
+  html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-actions.my-osd-actions .player-actions-right .transport-btn.my-osd-btn svg {
+    width: 16px !important;
+    height: 16px !important;
+  }
+  html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-actions.my-osd-actions .player-actions-right .kadr-subs-offset-chip {
+    display: none !important;
+  }
+  html.v9 .player .pe-chapter-hud {
+    top: calc(62px + env(safe-area-inset-top, 0px)) !important;
+    height: 28px !important;
+    min-height: 28px !important;
+    font-size: 9.5px !important;
+  }
+  html.v9 .player .kadr-ab-chip {
+    top: calc(62px + env(safe-area-inset-top, 0px)) !important;
+    height: 24px !important;
+    padding: 0 8px !important;
+    font-size: 9px !important;
+  }
+  html.v9 .player .kadr-stats {
+    top: calc(100px + env(safe-area-inset-top, 0px)) !important;
+    width: min(300px, calc(100vw - 20px)) !important;
+    max-height: calc(100% - 230px) !important;
+  }
+  html.v9 .player .kadr-bm {
+    bottom: calc(158px + env(safe-area-inset-bottom, 0px)) !important;
+    max-height: 54vh !important;
+  }
+  html.v9 .player .kadr-next .kadr-next-title,
+  html.v9 .player .kadr-next .pe-next-title {
+    font-size: 14px !important;
+  }
+  html.v9 .player .kadr-next .kadr-next-actions .kadr-next-btn {
+    height: 38px !important;
+    min-height: 38px !important;
+    padding: 0 12px !important;
+  }
+}
+
+@media (max-width: 520px) {
+  html.v9 .player .player-top.my-osd-top .player-badge {
+    display: none !important;
+  }
+}
+
+@media (max-width: 420px) {
+  html.v9 .player .player-top.my-osd-top {
+    padding-top: calc(12px + env(safe-area-inset-top, 0px)) !important;
+    padding-bottom: 36px !important;
+  }
+  html.v9 .player .player-top.my-osd-top .player-back.my-osd-icon {
+    width: 40px !important;
+    height: 40px !important;
+    min-width: 40px !important;
+    min-height: 40px !important;
+  }
+  html.v9 .player .player-top.my-osd-top .player-title-top {
+    font-size: 17px !important;
+  }
+  html.v9 .player .player-top.my-osd-top .player-title-top .my-osd-sub {
+    font-size: 8.5px !important;
+    letter-spacing: 0.11em !important;
+  }
+  html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom {
+    padding: 10px 8px 7px !important;
+  }
+  html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-seek.my-seek.pe-seek {
+    gap: 5px !important;
+  }
+  html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-seek.my-seek.pe-seek > .my-seek-time {
+    min-width: 31px !important;
+    font-size: 9.5px !important;
+  }
+  html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .kadr-hooks {
+    padding: 4px 3px !important;
+  }
+  html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .kadr-hooks .kadr-hooks-btn,
+  html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .kadr-hooks .kadr-hooks-group .kadr-hooks-btn {
+    padding: 0 5px !important;
+  }
+  html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .kadr-hooks .kadr-hooks-btn.is-reset {
+    width: 24px !important;
+  }
+  html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .kadr-hooks .kadr-hooks-btn.is-accent {
+    width: 28px !important;
+  }
+  html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .kadr-hooks .kadr-hooks-btn[data-hook="stats-toggle"] {
+    width: 28px !important;
+  }
+  html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .kadr-hooks .kadr-hooks-sep {
+    margin: 0 1px !important;
+  }
+  html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .kadr-hooks .kadr-hooks-loop {
+    display: none !important;
+  }
+  html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .pe-skip-row .polish-skip-intro {
+    padding: 0 8px 0 26px !important;
+    font-size: 11.5px !important;
+  }
+  html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-actions.my-osd-actions .player-actions-left .volume-bar.my-vol-bar {
+    width: 48px !important;
+  }
+  html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-actions.my-osd-actions .volume-wrap.my-vol {
+    padding: 0 4px 0 2px !important;
+  }
+  html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-actions.my-osd-actions .player-actions-right .player-label-btn.my-osd-pill,
+  html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .player-actions.my-osd-actions .player-actions-right .transport-btn.my-osd-btn {
+    width: 32px !important;
+    height: 32px !important;
+    min-width: 32px !important;
+    min-height: 32px !important;
+  }
+  html.v9 .player .kadr-next.pe-next-banner {
+    gap: 10px !important;
+    padding: 12px 12px 16px !important;
+    border-radius: 20px !important;
+  }
+  html.v9 .player .kadr-next .kadr-next-timer {
+    left: 14px !important;
+    right: 14px !important;
+    bottom: 6px !important;
+  }
+  html.v9 .player .pe-hud {
+    min-height: 42px !important;
+    padding: 7px 14px !important;
+    font-size: 15px !important;
+  }
+}
+
+/* ---- 11. Short viewports ------------------------------------------------ */
+@media (max-height: 520px) {
+  html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom {
+    bottom: calc(10px + env(safe-area-inset-bottom, 0px)) !important;
+    padding: 9px 12px 7px !important;
+    border-radius: 20px !important;
+  }
+  html.v9 .player .player-chrome.my-osd .player-center.my-osd-center {
+    padding-bottom: 94px !important;
+  }
+  html.v9 .player .player-chrome.my-osd .player-center.my-osd-center .player-play.my-osd-play {
+    width: 68px !important;
+    height: 68px !important;
+    min-width: 68px !important;
+    min-height: 68px !important;
+  }
+  html.v9 .player .player-chrome.my-osd .player-center.my-osd-center .player-play.my-osd-play svg {
+    width: 24px !important;
+    height: 24px !important;
+  }
+  html.v9 .player .player-chrome.my-osd .player-center.my-osd-center .player-skip.my-osd-skip {
+    width: 48px !important;
+    height: 48px !important;
+    min-width: 48px !important;
+    min-height: 48px !important;
+  }
+  html.v9 .player .player-chrome.my-osd .player-center.my-osd-center .player-skip.my-osd-skip svg {
+    width: 27px !important;
+    height: 27px !important;
+  }
+  html.v9 .player .kadr-stats {
+    max-height: calc(100% - 190px) !important;
+  }
+  html.v9 .player .pp-scrim {
+    padding-bottom: calc(118px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+  html.v9 .player .pp-scrim .pp-panel {
+    max-height: 62vh !important;
+  }
+}
+
+/* Keep the reset glyph-only at every width (later media rules raise the
+   button font-size; the word stays in the DOM for labels/tooltips). */
+html.v9 .player .player-chrome.my-osd .player-bottom.my-osd-bottom .kadr-hooks .kadr-hooks-btn.is-reset {
+  font-size: 0 !important;
+  overflow: hidden !important;
+}

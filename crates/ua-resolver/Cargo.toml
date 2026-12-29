@@ -1,0 +1,19 @@
+[package]
+name = "ua-resolver"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "ua-resolver"
+path = "src/main.rs"
+
+[dependencies]
+axum = "0.8"
+futures-util = "0.3"
+regex.workspace = true
+reqwest = { workspace = true, features = ["stream"] }
+serde_json = { workspace = true, features = ["preserve_order"] }
+tokio.workspace = true
+url.workspace = true

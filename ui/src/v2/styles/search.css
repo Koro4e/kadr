@@ -1,0 +1,577 @@
+/* KADR v2 · Поиск — «Тихий кадр» */
+
+.search-page {
+  padding-bottom: 72px;
+}
+
+/* ── hero + large search field ───────────────────────────── */
+
+.search-hero {
+  max-width: 960px;
+  padding-top: 6px;
+  padding-bottom: 38px;
+}
+
+.search-hero__eyebrow {
+  margin-bottom: 14px;
+}
+
+.search-title {
+  font-family: var(--font-display);
+  font-size: clamp(40px, 4.6vw, 66px);
+  font-weight: 400;
+  line-height: 1.02;
+  letter-spacing: -0.022em;
+  color: var(--text);
+}
+
+.search-title__dot {
+  color: var(--accent);
+}
+
+.search-lead {
+  max-width: 520px;
+  margin-top: 16px;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--text-2);
+}
+
+.search-form {
+  max-width: 920px;
+  margin-top: 30px;
+}
+
+.search-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  min-height: 80px;
+  padding: 0 12px 0 2px;
+  border-bottom: 1px solid var(--line-strong);
+  transition: border-color var(--dur-base) var(--ease-soft);
+}
+
+.search-field::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform var(--dur-base) var(--ease-out);
+  pointer-events: none;
+}
+
+.search-field:hover {
+  border-color: var(--text-3);
+}
+
+.search-field:focus-within::after {
+  transform: scaleX(1);
+}
+
+.search-field__icon {
+  flex: none;
+  color: var(--text-3);
+  transition: color var(--dur-base) var(--ease-soft);
+}
+
+.search-field:focus-within .search-field__icon {
+  color: var(--accent);
+}
+
+.search-field__input {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  height: 78px;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: clamp(23px, 2.5vw, 33px);
+  font-weight: 400;
+  line-height: 1.15;
+  letter-spacing: -0.012em;
+  caret-color: var(--accent);
+}
+
+.search-field__input:focus-visible {
+  outline: none;
+}
+
+.search-field__input::placeholder {
+  color: var(--text-2);
+  opacity: 0.82;
+}
+
+.search-field__input::-webkit-search-cancel-button,
+.search-field__input::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+  display: none;
+}
+
+.search-field__clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: var(--text-2);
+  transition: background var(--dur-fast) var(--ease-soft), color var(--dur-fast) var(--ease-soft);
+}
+
+.search-field__clear:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+/* ── discovery: recent / genres / picks ──────────────────── */
+
+.search-body {
+  padding-top: 30px;
+  border-top: 1px solid var(--line);
+}
+
+.search-discovery {
+  min-height: 280px;
+}
+
+.search-suggest {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  gap: 38px 56px;
+  padding-bottom: 34px;
+  margin-bottom: 42px;
+  border-bottom: 1px solid var(--line);
+}
+
+.search-suggest--single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.search-block {
+  min-width: 0;
+}
+
+.search-block__title {
+  margin: 0 0 15px;
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+.search-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  min-width: 0;
+}
+
+.search-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 0 17px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--text-2);
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  transition: background var(--dur-fast) var(--ease-soft), color var(--dur-fast) var(--ease-soft),
+    border-color var(--dur-fast) var(--ease-soft), transform var(--dur-fast) var(--ease-soft);
+}
+
+.search-chip:hover {
+  color: var(--text);
+  border-color: var(--line-strong);
+  background: var(--surface);
+  transform: translateY(-1px);
+}
+
+.search-chip:active {
+  transform: scale(0.985);
+}
+
+.search-chip > svg {
+  flex: none;
+  color: var(--text-3);
+  transition: color var(--dur-fast) var(--ease-soft);
+}
+
+.search-chip:hover > svg {
+  color: var(--text-2);
+}
+
+.search-chip--recent {
+  border-color: transparent;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.search-chip--recent:hover {
+  background: var(--surface-2);
+  border-color: var(--line);
+}
+
+.search-chip__text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.search-section-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px 40px;
+  margin-bottom: 24px;
+}
+
+.search-section-head__eyebrow {
+  margin-bottom: 10px;
+  color: var(--accent);
+}
+
+.search-section-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(27px, 2.7vw, 38px);
+  font-weight: 400;
+  line-height: 1.1;
+  letter-spacing: -0.015em;
+  color: var(--text);
+}
+
+.search-section-note {
+  max-width: 310px;
+  padding-bottom: 4px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--text-3);
+  text-align: right;
+}
+
+.search-quiet {
+  padding: 40px 0;
+  font-size: 14px;
+  color: var(--text-2);
+}
+
+/* ── results ─────────────────────────────────────────────── */
+
+.search-results {
+  min-height: 300px;
+}
+
+.search-status {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 5px 12px;
+  min-height: 28px;
+  margin-bottom: 24px;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--text-2);
+}
+
+.search-status__count {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  color: var(--text-2);
+  letter-spacing: 0.005em;
+}
+
+.search-status__count strong {
+  font-family: var(--font-display);
+  font-size: 25px;
+  font-weight: 400;
+  line-height: 0.9;
+  letter-spacing: -0.01em;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.search-status__query {
+  color: var(--text-3);
+}
+
+.search-status__split {
+  font-size: 12.5px;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.search-status__note {
+  font-size: 12.5px;
+  color: var(--text-3);
+}
+
+.search-status__busy {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--text-3);
+}
+
+.search-status__spinner {
+  width: 14px;
+  height: 14px;
+  border-width: 1.5px;
+  color: var(--accent);
+}
+
+/* ── poster grid (aligned with the catalogue) ────────────── */
+
+.search-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(158px, 1fr));
+  gap: 32px 20px;
+  transition: opacity var(--dur-fast) var(--ease-soft);
+}
+
+.search-grid.is-pending {
+  opacity: 0.42;
+}
+
+.search-item {
+  min-width: 0;
+  animation: v2-rise var(--dur-base) var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 22ms);
+}
+
+.search-item .title-card__name {
+  margin-top: 12px;
+  font-size: 14.5px;
+}
+
+.search-item .title-card__meta {
+  margin-top: 5px;
+  font-size: 12.5px;
+}
+
+/* skeletons */
+
+.search-skel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.search-skel__poster {
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  border-radius: var(--r-md);
+}
+
+.search-skel__line {
+  width: 76%;
+  height: 13px;
+  border-radius: 6px;
+}
+
+.search-skel__line--short {
+  width: 42%;
+  height: 10px;
+  margin-top: 1px;
+}
+
+/* empty state */
+
+.search-results .empty {
+  padding: 74px 20px 84px;
+}
+
+.search-results .empty__icon {
+  width: 64px;
+  height: 64px;
+  margin-bottom: 10px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.search-results .empty__title {
+  font-size: 28px;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+
+.search-results .empty__text {
+  max-width: 360px;
+  color: var(--text-2);
+}
+
+.search-results .empty .btn {
+  margin-top: 12px;
+}
+
+/* ── responsive ──────────────────────────────────────────── */
+
+@media (max-width: 900px) {
+  .search-suggest {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 26px;
+  }
+}
+
+@media (max-width: 767px) {
+  .search-page {
+    padding-bottom: 56px;
+  }
+
+  .search-hero {
+    padding-top: 0;
+    padding-bottom: 28px;
+  }
+
+  .search-hero__eyebrow {
+    margin-bottom: 10px;
+  }
+
+  .search-title {
+    font-size: clamp(36px, 9.2vw, 48px);
+    line-height: 1.04;
+  }
+
+  .search-lead {
+    margin-top: 11px;
+    font-size: 14px;
+  }
+
+  .search-form {
+    margin-top: 22px;
+  }
+
+  .search-field {
+    gap: 11px;
+    min-height: 62px;
+    padding: 0 4px 0 1px;
+  }
+
+  .search-field__icon {
+    width: 21px;
+    height: 21px;
+  }
+
+  .search-field__input {
+    height: 60px;
+    font-size: clamp(20px, 5.5vw, 25px);
+  }
+
+  .search-body {
+    padding-top: 24px;
+  }
+
+  .search-suggest {
+    gap: 26px;
+    padding-bottom: 28px;
+    margin-bottom: 32px;
+  }
+
+  .search-chips {
+    gap: 8px;
+  }
+
+  .search-chip {
+    min-height: 44px;
+    padding: 0 15px;
+    font-size: 13px;
+  }
+
+  .search-section-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+
+  .search-section-note {
+    max-width: 420px;
+    padding-bottom: 0;
+    text-align: left;
+  }
+
+  .search-grid {
+    gap: 26px 16px;
+  }
+
+  .search-status {
+    margin-bottom: 20px;
+    font-size: 13px;
+  }
+
+  .search-results .empty {
+    padding: 56px 8px 64px;
+  }
+
+  .search-results .empty__title {
+    font-size: 25px;
+  }
+}
+
+@media (max-width: 560px) {
+  .search-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 22px 12px;
+  }
+
+  .search-item .title-card__name {
+    margin-top: 9px;
+    font-size: 13px;
+  }
+
+  .search-item .title-card__meta {
+    margin-top: 4px;
+    font-size: 11.5px;
+    gap: 6px;
+  }
+
+  .search-item .title-card__meta .dot::before {
+    margin-right: 6px;
+  }
+
+  .search-section-title {
+    font-size: 28px;
+  }
+}
+
+@media (max-width: 380px) {
+  .search-title {
+    font-size: 35px;
+  }
+
+  .search-field__input {
+    font-size: 19px;
+  }
+
+  .search-chip {
+    padding: 0 13px;
+    font-size: 12.5px;
+  }
+}

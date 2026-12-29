@@ -126,7 +126,9 @@ pub trait SourceProvider: Send + Sync {
             subtitle: None,
             year: None,
             poster: None,
+            kind: None,
         };
         self.resolve(&item, cx).await
     }
+
 }

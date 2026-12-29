@@ -38,7 +38,7 @@
         },
         "timeout_ms": 30000
       },
-      "items_pointer": "/results",
+      "items_pointer": "/items",
       "map": {
         "title": "/title",
         "url": "/id",

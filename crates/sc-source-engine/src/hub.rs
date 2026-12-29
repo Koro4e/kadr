@@ -1,6 +1,6 @@
 //! Source Hub: parallel provider fan-out with per-provider/total budgets,
-//! cooperative cancellation, early return on the first valid candidate,
-//! normalization, dedupe, scoring and a short-TTL search cache.
+//! cooperative cancellation, full aggregation across every eligible provider,
+//! incremental partial results, normalization, dedupe, scoring and a search cache.
 //! (docs/sources-engine.md §4)
 
 use std::collections::{BTreeMap, HashMap};
@@ -8,6 +8,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
+use tokio::sync::mpsc::{self, UnboundedSender};
 use tokio::task::JoinSet;
 use tokio::time::Instant;
 use tokio_util::sync::CancellationToken;
@@ -18,25 +19,27 @@ use crate::models::{
 };
 use crate::policy::{Policy, PolicyError};
 use crate::provider::{CallCtx, Health, ProviderError, SourceProvider};
+use crate::qualify::RejectedItem;
 use crate::scorer::{self, ScoreInputs, UserPrefs};
 
 /// Upper bound of catalog rows resolved per provider during `search`.
 pub const MAX_ITEMS_PER_PROVIDER: usize = 8;
-/// Search cache TTL bounds from §4 (15–60 s).
-pub const CACHE_TTL_MIN_SECS: u64 = 15;
-pub const CACHE_TTL_MAX_SECS: u64 = 60;
+/// Search cache TTL bounds: repeated queries must feel instant, so results live
+/// minutes instead of seconds; UI cache handles stale-while-revalidate.
+pub const CACHE_TTL_MIN_SECS: u64 = 30;
+pub const CACHE_TTL_MAX_SECS: u64 = 900;
 pub const CACHE_MAX_ENTRIES: usize = 256;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Budget {
-    /// Time by which the first candidate is expected; a candidate arriving at
-    /// any time before that is returned immediately.
+    /// Soft target for the first candidate (kept for API compatibility and
+    /// telemetry; the hub no longer returns early when a provider beats it).
     pub first_candidate_ms: u64,
-    /// After the first valid candidate, how long to keep collecting from the
-    /// remaining providers before answering. Providers that beat this window
-    /// are included; slower ones are dropped.
+    /// Minimum useful collection window after the first valid candidate. The
+    /// hub keeps waiting for every remaining provider until `search_total_ms`
+    /// (or until all of them finish), so slower providers are not dropped.
     pub collect_after_first_ms: u64,
-    /// Hard ceiling for a search with no valid candidate.
+    /// Hard ceiling for one search fan-out, with or without candidates.
     pub search_total_ms: u64,
     /// Timeout of one provider call (search + resolve of its items).
     pub per_provider_ms: u64,
@@ -149,6 +152,8 @@ pub struct SearchOutcome {
     pub took_ms: u64,
     pub cached: bool,
     pub failures: Vec<ProviderFailure>,
+    /// Provider rows excluded by title/kind/year qualification before resolve.
+    pub rejected: Vec<RejectedItem>,
     pub cancelled: bool,
 }
 
@@ -354,6 +359,7 @@ impl Hub {
                 took_ms: 0,
                 cached: false,
                 failures: Vec::new(),
+                rejected: Vec::new(),
                 cancelled: false,
             };
         }
@@ -377,6 +383,7 @@ impl Hub {
                 took_ms: 0,
                 cached: false,
                 failures: Vec::new(),
+                rejected: Vec::new(),
                 cancelled: false,
             };
         }
@@ -394,6 +401,7 @@ impl Hub {
                 took_ms: ms,
                 cached: true,
                 failures: Vec::new(),
+                rejected: Vec::new(),
                 cancelled: false,
             };
         }
@@ -403,21 +411,27 @@ impl Hub {
                 took_ms: started.elapsed().as_millis() as u64,
                 cached: false,
                 failures: Vec::new(),
+                rejected: Vec::new(),
                 cancelled: true,
             };
         }
 
         let per_provider = Duration::from_millis(self.budget.per_provider_ms);
         let total = started + Duration::from_millis(self.budget.search_total_ms);
-        let early_deadline = started + Duration::from_millis(self.budget.first_candidate_ms);
-        let mut set: JoinSet<(String, Result<Vec<StreamCandidate>, ProviderError>)> = JoinSet::new();
+        // Providers stream progress over this channel instead of handing back
+        // one final tuple. That way slow providers are awaited to completion,
+        // and candidates/rejections already produced survive a total-budget
+        // cutoff or a late per-provider error.
+        let (tx, mut rx) = mpsc::unbounded_channel::<ProviderProgress>();
+        let mut set: JoinSet<(String, Result<(), ProviderError>)> = JoinSet::new();
         for p in &eligible {
             let p = Arc::clone(p);
             let q = q.clone();
             let work_cancel = cancel.child_token();
+            let tx = tx.clone();
             set.spawn(async move {
                 let id = p.descriptor().id.clone();
-                let fut = resolve_search(p, q, per_provider, work_cancel);
+                let fut = resolve_search(p, q, per_provider, work_cancel, tx, id.clone());
                 let res = match tokio::time::timeout(per_provider, fut).await {
                     Ok(r) => r,
                     Err(_) => Err(ProviderError::Timeout),
@@ -425,31 +439,26 @@ impl Hub {
                 (id, res)
             });
         }
+        drop(tx); // only provider tasks keep the channel open
 
         let mut all: Vec<StreamCandidate> = Vec::new();
+        let mut all_rejected: Vec<RejectedItem> = Vec::new();
         let mut failures: Vec<ProviderFailure> = Vec::new();
         let mut policy_rejections: u64 = 0;
         let mut cancelled = false;
         let mut pending = set.len();
-        let mut early_noted = false;
         let mut finished: Vec<String> = Vec::new();
-        let mut first_valid_at: Option<Instant> = None;
-        let mut first_valid_deadline: Option<Instant> = None;
+        let mut progress_open = true;
+        // A partial result cut off by the total budget is not cached; a full
+        // result (all eligible providers finished or failed on their own, even
+        // with zero candidates) is cached for the normal TTL.
+        let mut budget_truncated = false;
         tokio::pin! {
-            let early_sleep = tokio::time::sleep_until(early_deadline);
             let total_sleep = tokio::time::sleep_until(total);
         }
         loop {
             if pending == 0 {
                 break;
-            }
-            // Grace window after the first candidate: once it expires, answer
-            // with everything collected so far.
-            if let Some(deadline) = first_valid_deadline {
-                if Instant::now() >= deadline {
-                    set.abort_all();
-                    break;
-                }
             }
             tokio::select! {
                 biased;
@@ -458,42 +467,19 @@ impl Hub {
                     set.abort_all();
                     break;
                 }
-                joined = set.join_next() => {
+                maybe = rx.recv(), if progress_open => {
+                    match maybe {
+                        Some(ev) => self.apply_progress(ev, &mut all, &mut all_rejected, &mut failures, &mut policy_rejections),
+                        None => progress_open = false,
+                    }
+                }
+                joined = set.join_next(), if pending > 0 => {
                     let Some(joined) = joined else { break };
                     pending -= 1;
-                    if let Ok((id, _)) = &joined { finished.push(id.clone()); }
                     match joined {
-                        Ok((id, Ok(raw))) => {
-                            let policy = self
-                                .provider(&id)
-                                .map(|p| self.policy_for(p.descriptor()))
-                                .unwrap_or_default();
-                            let (valid, rejected) = self.normalize(&id, &policy, raw, &self.prefs);
-                            policy_rejections += rejected.len() as u64;
-                            for (cid, err) in &rejected {
-                                failures.push(ProviderFailure {
-                                    provider: id.clone(),
-                                    code: err.code.clone(),
-                                    reason: format!("{cid}: {}", err.reason),
-                                });
-                            }
-                            let got_valid = !valid.is_empty();
-                            self.merge_dedupe(&mut all, valid);
-                            if got_valid && !all.is_empty() && first_valid_at.is_none() {
-                                // First valid candidate: stop waiting for every
-                                // provider, but keep the rest of the grace
-                                // window so faster-answering peers still land
-                                // in the list. Aborting here made the result
-                                // depend on who answered first: one fast
-                                // provider hid all slower ones entirely.
-                                first_valid_at = Some(Instant::now());
-                                first_valid_deadline = Some(
-                                    Instant::now()
-                                        + Duration::from_millis(self.budget.collect_after_first_ms),
-                                );
-                            }
-                        }
+                        Ok((id, Ok(()))) => finished.push(id),
                         Ok((id, Err(e))) => {
+                            finished.push(id.clone());
                             failures.push(ProviderFailure {
                                 provider: id,
                                 code: provider_error_code(&e).to_string(),
@@ -510,12 +496,8 @@ impl Hub {
                         }
                     }
                 }
-                _ = &mut early_sleep, if !early_noted => {
-                    early_noted = true;
-                    // First-candidate budget elapsed without a candidate: keep
-                    // waiting for the remaining providers until the total budget.
-                }
                 _ = &mut total_sleep => {
+                    budget_truncated = true;
                     set.abort_all();
                     for p in &eligible {
                         let pid = p.descriptor().id.clone();
@@ -527,10 +509,18 @@ impl Hub {
                 }
             }
         }
+        // Drain progress messages that were queued before completion/abort.
+        while let Ok(ev) = rx.try_recv() {
+            self.apply_progress(ev, &mut all, &mut all_rejected, &mut failures, &mut policy_rejections);
+        }
         drop(set); // aborts any still-running provider tasks
         let took_ms = started.elapsed().as_millis() as u64;
         let err_count = failures.iter().filter(|f| f.code != "policy_violation" && f.code != "host_not_allowed").count() as u64;
-        if !cancelled && !all.is_empty() {
+        // Cache only a complete, clean sweep: every eligible provider answered
+        // and none failed/timed out. A transient provider error (bad_response,
+        // upstream, timeout) used to poison the 10-minute cache with a partial
+        // result; such answers are returned once and retried on the next call.
+        if !cancelled && !budget_truncated && err_count == 0 && !all.is_empty() {
             self.cache_put(cache_key, all.clone());
         }
         self.metrics.record_search(took_ms, all.len(), err_count, policy_rejections, false);
@@ -539,6 +529,7 @@ impl Hub {
             took_ms,
             cached: false,
             failures,
+            rejected: all_rejected,
             cancelled,
         }
     }
@@ -609,7 +600,9 @@ impl Hub {
         if cancel.is_cancelled() {
             return Err(EngineError::Cancelled);
         }
-        let per_provider = Duration::from_millis(self.budget.per_provider_ms.min(self.budget.resolve_ms));
+        // Один провайдер ограничен своим per_provider_ms, но не больше общего resolve_ms:
+        // зависший провайдер не должен держать /api/sources/resolve до 15 с.
+        let per_provider = Duration::from_millis(self.budget.resolve_ms.min(self.budget.per_provider_ms));
         let mut set: JoinSet<(ProviderDescriptor, Result<Vec<StreamCandidate>, ProviderError>)> = JoinSet::new();
         for p in &selected {
             let p = Arc::clone(p);
@@ -755,21 +748,75 @@ impl Hub {
     pub fn budget_for_test(&self) -> Budget { self.budget }
 }
 
+/// Incremental output of one provider task. Sent while the task is still
+/// running so the hub can keep partial results if another provider is slow or
+/// the total budget expires.
+enum ProviderProgress {
+    Rejected { items: Vec<RejectedItem> },
+    Candidates { provider: String, items: Vec<StreamCandidate> },
+}
+
+impl Hub {
+    fn apply_progress(
+        &self,
+        ev: ProviderProgress,
+        all: &mut Vec<StreamCandidate>,
+        all_rejected: &mut Vec<RejectedItem>,
+        failures: &mut Vec<ProviderFailure>,
+        policy_rejections: &mut u64,
+    ) {
+        match ev {
+            ProviderProgress::Rejected { items } => all_rejected.extend(items),
+            ProviderProgress::Candidates { provider, items } => {
+                let policy = self
+                    .provider(&provider)
+                    .map(|p| self.policy_for(p.descriptor()))
+                    .unwrap_or_default();
+                let (valid, rejected) = self.normalize(&provider, &policy, items, &self.prefs);
+                *policy_rejections += rejected.len() as u64;
+                for (cid, err) in &rejected {
+                    failures.push(ProviderFailure {
+                        provider: provider.clone(),
+                        code: err.code.clone(),
+                        reason: format!("{cid}: {}", err.reason),
+                    });
+                }
+                self.merge_dedupe(all, valid);
+            }
+        }
+    }
+}
+
 /// Run provider search, then resolve up to `MAX_ITEMS_PER_PROVIDER` items
-/// concurrently inside the same per-provider budget.
+/// concurrently inside the same per-provider budget. Qualified candidates and
+/// rejections are streamed to the hub as soon as they are known.
 async fn resolve_search(
     p: Arc<dyn SourceProvider>,
     q: SearchQuery,
     per_provider: Duration,
     cancel: CancellationToken,
-) -> Result<Vec<StreamCandidate>, ProviderError> {
+    tx: UnboundedSender<ProviderProgress>,
+    provider_id: String,
+) -> Result<(), ProviderError> {
     let cx = CallCtx::new(per_provider, cancel.clone());
-    let items = match cx.guard(p.search(&q, &cx)).await {
+    let mut items = match cx.guard(p.search(&q, &cx)).await {
         Ok(r) => r?,
         Err(e) => return Err(e),
     };
     if items.is_empty() {
-        return Ok(Vec::new());
+        return Ok(());
+    }
+    // Strict qualification before resolving: a wrong film/series must never be
+    // resolved, let alone auto-played. Manual search without qualifiers passes.
+    let mut rejected = crate::qualify::retain_qualified(&q, &mut items);
+    for row in &mut rejected {
+        row.provider = provider_id.clone();
+    }
+    if !rejected.is_empty() {
+        let _ = tx.send(ProviderProgress::Rejected { items: rejected });
+    }
+    if items.is_empty() {
+        return Ok(());
     }
     let mut set = JoinSet::new();
     for item in items.into_iter().take(MAX_ITEMS_PER_PROVIDER) {
@@ -785,14 +832,15 @@ async fn resolve_search(
             cx.guard(p.resolve(&item, &cx)).await?
         });
     }
-    let mut out = Vec::new();
     let mut first_err: Option<ProviderError> = None;
     let mut ok_any = false;
     while let Some(joined) = set.join_next().await {
         match joined {
             Ok(Ok(mut c)) => {
                 ok_any = true;
-                out.append(&mut c);
+                if !c.is_empty() {
+                    let _ = tx.send(ProviderProgress::Candidates { provider: provider_id.clone(), items: std::mem::take(&mut c) });
+                }
             }
             Ok(Err(e)) => {
                 if first_err.is_none() {
@@ -813,7 +861,7 @@ async fn resolve_search(
             }
         }
     }
-    Ok(out)
+    Ok(())
 }
 
 pub fn sort_candidates(list: &mut [StreamCandidate]) {

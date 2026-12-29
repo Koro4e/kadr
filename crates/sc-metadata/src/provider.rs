@@ -204,6 +204,9 @@ pub struct TitleCast {
     pub tmdb_id: u32,
     pub name: String,
     pub character: Option<String>,
+    /// TMDB profile path (`/abc.jpg`) for the actor's headshot, when present.
+    #[serde(default)]
+    pub profile_path: Option<String>,
 }
 
 /// One acting credit in a person's filmography.

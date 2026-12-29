@@ -306,6 +306,13 @@
   padding: 0;
   width: auto;
 }
+/* Phone video search feedback shown under the empty-hero "Find videos" button. */
+.home-view .nx-hero__status {
+  margin: 12px 0 0;
+  max-width: 520px;
+  font-size: 14px;
+  line-height: 1.5;
+}
 .home-view .nx-hero__actions .nx-btn {
   --nx-btn-h: 50px;
   display: inline-flex;
@@ -1309,8 +1316,14 @@
   .home-view .nx-mood .mood-launch-actions .mood-random-wrap { width: 100%; }
   .home-view .nx-mood .mood-btn { min-height: 48px !important; padding: 0 16px !important; font-size: 14.5px !important; }
   .home-view .nx-mood .mood-launch-actions > .mood-btn.is-primary { width: 100%; }
-  .nx-foot__inner { gap: 18px; }
-  .nx-foot__side { justify-content: flex-start; gap: 14px 16px; }
+  /* Compact phone footer: no half-screen of empty air under the home page. */
+  .home-view .nx-foot { margin-top: 28px; }
+  .nx-foot__inner { gap: 12px; padding: 20px var(--n-gutter) 22px; align-items: flex-start; }
+  .nx-foot__brand { flex: 1 1 100%; align-items: flex-start; gap: 8px 14px; }
+  .nx-foot__text { font-size: 13px; line-height: 1.45; }
+  .nx-foot__side { flex: 1 1 100%; justify-content: flex-start; gap: 10px 14px; }
+  .home-view .nx-foot__add.nx-btn { min-height: 42px; padding: 0 15px !important; font-size: 14px; }
+  .home-view .nx-foot .tmdb-credit { flex: 1 1 100%; }
 }
 @media (max-width: 360px) {
   .home-view .nx-hero h1.nx-hero__title { font-size: 31px; }

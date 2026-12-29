@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "id": "org.kadr.lordfilm",
+  "name": "LordFilm — русский дубляж",
+  "version": "1.0.0",
+  "description": {
+    "ru": "Русский каталог с дублированными фильмами и сериалами. Сайт режет обычные HTTP-запросы, поэтому поиск и страница фильма открываются в headless-браузере, а сам поток (HLS) отдаётся через локальный прокси. Проверено: полный фильм, 1005 сегментов.",
+    "en": "Russian catalogue with dubbing. The site blocks plain HTTP, so search and the film page open in headless Chromium; the HLS stream is served through the local proxy. Verified: full film, 1005 segments."
+  },
+  "capabilities": ["search", "stream"],
+  "permissions": {
+    "network": {
+      "hosts": [
+        "lordfilm5.pro",
+        "rg.lordfilm5.pro",
+        "rh.lordfilm5.pro",
+        "gw.lordfilm5.pro",
+        "datavex.ws",
+        "corevia.ws",
+        "interkh.com",
+        "127.0.0.1"
+      ],
+      "local_network": true
+    }
+  },
+  "config": [
+    {
+      "key": "base_url",
+      "type": "url",
+      "label": { "ru": "Адрес ua-resolver", "en": "ua-resolver base URL" },
+      "required": true
+    }
+  ],
+  "rows": [
+    {
+      "id": "search",
+      "title": {
+        "ru": "Поиск на LordFilm",
+        "en": "Search LordFilm"
+      },
+      "request": {
+        "url": "http://127.0.0.1:8790/lf-search?q={query}",
+        "method": "get",
+        "headers": { "accept": "application/json" },
+        "timeout_ms": 60000
+      },
+      "items_pointer": "/items",
+      "map": {
+        "title": "/title",
+        "url": "/page",
+        "kind": "/kind"
+      }
+    }
+  ],
+  "actions": [
+    {
+      "id": "resolve-hls",
+      "title": { "ru": "Воспроизвести (LordFilm)", "en": "Play (LordFilm)" },
+      "request": {
+        "url": "http://127.0.0.1:8790/lf?page={item_id}",
+        "method": "get",
+        "headers": { "accept": "application/json" },
+        "timeout_ms": 60000
+      },
+      "url_pointer": "/url"
+    }
+  ]
+}

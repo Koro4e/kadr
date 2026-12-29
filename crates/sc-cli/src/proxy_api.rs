@@ -54,6 +54,12 @@ const SUBTITLE_TTL_SECS: u64 = 20 * 60;
 const MAX_SUBTITLE_BYTES: usize = 2 * 1024 * 1024;
 /// Max playlists cached (LRU-ish bounded TTL cache).
 pub(crate) const MAX_CACHED_ENTRIES: usize = 256;
+/// Hot media-segment cache: first fragments of pre-warmed episodes / instant replays.
+/// Worst case 16 × 3 МБ = 48 МБ; на практике хранятся 1–2 сегмента на серию.
+const SEGMENT_TTL_SECS: u64 = 90;
+const MAX_SEGMENT_CACHE_BYTES: usize = 3 * 1024 * 1024;
+/// Bounded segment entries (small cache; не вытесняет плейлисты из proxy_cache).
+pub(crate) const MAX_SEGMENT_ENTRIES: usize = 16;
 /// Bound for connect + wait-for-headers in the proxy (per hop).
 const HEAD_TIMEOUT: Duration = Duration::from_secs(15);
 
@@ -270,6 +276,8 @@ struct ProxyParams {
     url_b64: String,
     sid: String,
     plugin: Option<String>,
+    /// `warm=1`: запрос прогрева; только такие ответы сегментов кладутся в горячий кеш.
+    warm: bool,
 }
 
 fn parse_params(q: &HashMap<String, String>) -> Result<ProxyParams, Response> {
@@ -285,6 +293,7 @@ fn parse_params(q: &HashMap<String, String>) -> Result<ProxyParams, Response> {
         url_b64,
         sid,
         plugin: q.get("p").map(|s| s.trim().to_string()).filter(|s| !s.is_empty()),
+        warm: matches!(q.get("warm").map(String::as_str), Some("1") | Some("true")),
     })
 }
 
@@ -314,19 +323,36 @@ pub(crate) async fn proxy_handler(
     if raw_url.len() > 8192 || raw_url.chars().any(|c| c.is_control()) {
         return proxy_error(StatusCode::BAD_REQUEST, "bad_request", "target URL is invalid", origin_ref);
     }
-    // --- session lookup ------------------------------------------------
+    // --- session lookup (sliding TTL) -----------------------------------
+    // Every valid manifest/segment request extends the session, so a film
+    // longer than SESSION_TTL never dies with `404 unknown_session` while the
+    // TV is still pulling segments.
+    let now = Instant::now();
+    let mut expired = false;
     let session = {
-        let g = state.sessions.lock().unwrap_or_else(|e| e.into_inner());
-        g.get(&params.sid).cloned()
+        let mut g = state.sessions.lock().unwrap_or_else(|e| e.into_inner());
+        match g.get_mut(&params.sid) {
+            Some(s) if s.expires_at > now => {
+                s.expires_at = now + SESSION_TTL;
+                Some(s.clone())
+            }
+            Some(_) => {
+                g.remove(&params.sid);
+                expired = true;
+                None
+            }
+            None => None,
+        }
     };
     let Some(session) = session else {
         // UI should react with a fresh resolve. Never fall back to an open proxy.
-        return proxy_error(StatusCode::NOT_FOUND, "unknown_session", "session is not known; call /api/sources/resolve first", origin_ref);
+        let message = if expired {
+            "session expired; re-resolve"
+        } else {
+            "session is not known; call /api/sources/resolve first"
+        };
+        return proxy_error(StatusCode::NOT_FOUND, "unknown_session", message, origin_ref);
     };
-    if session.expires_at <= Instant::now() {
-        state.sessions.lock().unwrap_or_else(|e| e.into_inner()).remove(&params.sid);
-        return proxy_error(StatusCode::NOT_FOUND, "unknown_session", "session expired; re-resolve", origin_ref);
-    }
     if let Some(p) = &params.plugin {
         if p != &session.provider {
             return proxy_error(StatusCode::FORBIDDEN, "host_not_allowed", "plugin id does not match the session", origin_ref);
@@ -353,6 +379,23 @@ pub(crate) async fn proxy_handler(
                 .header(header::CONTENT_TYPE, &hit.content_type)
                 .header(header::CONTENT_LENGTH, hit.body.len())
                 .header(header::CACHE_CONTROL, format!("private, max-age={}", hit.ttl_secs))
+                .header("x-kadr-proxy-cache", "hit")
+                .body(Body::from(hit.body))
+                .unwrap_or_else(|_| StatusCode::INTERNAL_SERVER_ERROR.into_response());
+            resp = add_cors(resp, origin_ref);
+            return resp;
+        }
+    }
+    // --- hot segment cache hit (no upstream round-trip) --------------------
+    let seg_cache_key = format!("seg|{}", cache_key);
+    if !is_head && !range_requested {
+        if let Some(hit) = state.segment_cache.get(&seg_cache_key) {
+            let mut resp = Response::builder()
+                .status(StatusCode::OK)
+                .header(header::CONTENT_TYPE, &hit.content_type)
+                .header(header::CONTENT_LENGTH, hit.body.len())
+                .header(header::CACHE_CONTROL, format!("private, max-age={}", hit.ttl_secs))
+                .header("x-kadr-proxy", "1")
                 .header("x-kadr-proxy-cache", "hit")
                 .body(Body::from(hit.body))
                 .unwrap_or_else(|_| StatusCode::INTERNAL_SERVER_ERROR.into_response());
@@ -389,7 +432,7 @@ pub(crate) async fn proxy_handler(
         }
     }
     let cancel = CancellationToken::new();
-    let sent = match sc_source_engine::UpstreamClient::new()
+    let mut sent = match sc_source_engine::UpstreamClient::new()
         .send(
             if is_head { Method::HEAD } else { Method::GET },
             &parsed,
@@ -441,6 +484,50 @@ pub(crate) async fn proxy_handler(
     if is_subtitle && !range_requested {
         return serve_subtitle(state, cache_key, sent.response, is_head, permit, &content_type, origin_ref).await;
     }
+    // --- hot segment cache fill: только запросы прогрева (warm=1), без Range, до ~4 МБ ---
+    // Обычные сегменты playback сюда не попадают: кеш хранит лишь первые сегменты
+    // соседних серий, иначе они вытесняли бы друг друга при обычном воспроизведении.
+    if params.warm && !is_head && !range_requested {
+        if let Some(len) = sent.response.content_length() {
+            if len > 0 && len <= MAX_SEGMENT_CACHE_BYTES as u64 {
+                match read_limited_ref(&mut sent.response, MAX_SEGMENT_CACHE_BYTES).await {
+                    Ok(buf) => {
+                        let ct = if content_type.is_empty() {
+                            "application/octet-stream".to_string()
+                        } else {
+                            content_type.clone()
+                        };
+                        let cached = CachedProxy {
+                            body: Bytes::from(buf),
+                            content_type: ct,
+                            ttl_secs: SEGMENT_TTL_SECS,
+                        };
+                        state
+                            .segment_cache
+                            .insert(seg_cache_key, cached.clone(), Duration::from_secs(SEGMENT_TTL_SECS));
+                        drop(permit);
+                        let mut resp = Response::builder()
+                            .status(StatusCode::OK)
+                            .header(header::CONTENT_TYPE, &cached.content_type)
+                            .header(header::CONTENT_LENGTH, cached.body.len())
+                            .header(header::CACHE_CONTROL, format!("private, max-age={SEGMENT_TTL_SECS}"))
+                            .header("x-kadr-proxy", "1")
+                            .header("x-kadr-proxy-cache", "miss")
+                            .body(Body::from(cached.body))
+                            .unwrap_or_else(|_| StatusCode::INTERNAL_SERVER_ERROR.into_response());
+                        resp = add_cors(resp, origin_ref);
+                        return resp;
+                    }
+                    // Тело уже частично прочитано — отдавать его как passthrough нельзя
+                    // (Content-Length не сойдётся); для warm-запроса просто сообщаем об ошибке.
+                    Err(_) => {
+                        drop(permit);
+                        return proxy_error(StatusCode::BAD_GATEWAY, "upstream_error", "upstream body read failed", origin_ref);
+                    }
+                }
+            }
+        }
+    }
     // --- plain passthrough (segments, MP4, keys, init segments, ranges) ------
     pass_through(sent.response, status, is_head, permit, origin_ref)
 }
@@ -469,6 +556,12 @@ fn upstream_error(e: UpstreamError, origin: Option<&str>) -> Response {
 
 /// Read at most `limit` bytes of a response body.
 async fn read_limited(mut resp: reqwest::Response, limit: usize) -> Result<Vec<u8>, &'static str> {
+    read_limited_ref(&mut resp, limit).await
+}
+
+/// Same as [`read_limited`], but borrows the response so the caller can still
+/// stream it through when the cache fill is rejected.
+async fn read_limited_ref(resp: &mut reqwest::Response, limit: usize) -> Result<Vec<u8>, &'static str> {
     let mut buf: Vec<u8> = Vec::new();
     loop {
         match resp.chunk().await {

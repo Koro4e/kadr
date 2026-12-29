@@ -1,0 +1,15 @@
+/* Phone-remote D-pad focus: programmatic focus does not match :focus-visible,
+   so mirror the «Тихий зал» focus ring on the element the D-pad landed on. */
+html.v9 .v9-remote-focus {
+  outline: 2px solid rgba(238, 242, 246, 0.9) !important;
+  outline-offset: 3px !important;
+  border-radius: 14px;
+}
+html.v9 .nx-card.v9-remote-focus,
+html.v9 .nx-hero__pick.v9-remote-focus,
+html.v9 .nx-btn.v9-remote-focus {
+  outline-offset: 4px !important;
+}
+html.v9 .nx-card.v9-remote-focus {
+  border-radius: var(--k-r-img, 14px) !important;
+}

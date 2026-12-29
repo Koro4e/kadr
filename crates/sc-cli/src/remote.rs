@@ -23,6 +23,8 @@
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
+use crate::cast::CastHub;
+use futures_util::StreamExt;
 use std::collections::{HashMap, VecDeque};
 use std::net::{IpAddr, Ipv4Addr, SocketAddr};
 use std::sync::{Arc, Mutex};
@@ -312,7 +314,7 @@ pub fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
     diff == 0
 }
 
-fn random_bytes(len: usize) -> Result<Vec<u8>, String> {
+pub(crate) fn random_bytes(len: usize) -> Result<Vec<u8>, String> {
     let mut buf = vec![0u8; len];
     getrandom::fill(&mut buf).map_err(|error| format!("no system randomness: {error}"))?;
     Ok(buf)
@@ -456,6 +458,14 @@ struct Inner {
     last_state_post: Option<Instant>,
 }
 
+/// Optional LAN gateway configuration (Android/TV direction). When present the
+/// LAN listener also serves the TV page `/tv`, the cast hub routes and an
+/// allow-listed reverse proxy to the loopback main server on `upstream_port`.
+#[derive(Debug, Clone)]
+pub struct GatewayConfig {
+    pub upstream_port: u16,
+}
+
 pub struct RemoteHub {
     config: RemoteConfig,
     inner: Mutex<Inner>,
@@ -467,6 +477,10 @@ pub struct RemoteHub {
     control_tx: broadcast::Sender<(String, Value)>,
     pub pair_url: String,
     pub lan_url: bool,
+    /// Cast hub: receivers (TV) and controllers (phone) вЂ” always present, so
+    /// the loopback API `/api/cast/*` exists even when the LAN remote is off.
+    cast_hub: Arc<CastHub>,
+    gateway: Option<GatewayConfig>,
 }
 
 impl RemoteHub {
@@ -475,6 +489,10 @@ impl RemoteHub {
     }
 
     pub fn new(config: RemoteConfig) -> Self {
+        Self::new_with_gateway(config, None)
+    }
+
+    pub fn new_with_gateway(config: RemoteConfig, gateway: Option<GatewayConfig>) -> Self {
         let (state_tx, _) = broadcast::channel(32);
         let (control_tx, _) = broadcast::channel(32);
         let (pair_url, lan_url) = resolve_pair_url(&config);
@@ -495,7 +513,17 @@ impl RemoteHub {
             control_tx,
             pair_url,
             lan_url,
+            cast_hub: CastHub::new(),
+            gateway,
         }
+    }
+
+    pub fn cast_hub(&self) -> Arc<CastHub> {
+        Arc::clone(&self.cast_hub)
+    }
+
+    pub fn gateway(&self) -> Option<&GatewayConfig> {
+        self.gateway.as_ref()
     }
 
     pub fn config(&self) -> &RemoteConfig {
@@ -543,8 +571,9 @@ impl RemoteHub {
         })
     }
 
-    /// LAN side: exchanges the one-time code for a device token. The token is
-    /// returned once and only its SHA-256 is kept in memory.
+    /// LAN side: exchanges the one-time host pairing code (or the code shown on
+    /// an unclaimed TV) for a device token. The token is returned once and only
+    /// its SHA-256 is kept in memory.
     pub fn pair(&self, code: &str, name: &str, peer: IpAddr, now: DateTime<Utc>) -> Result<PairingGrant, PairError> {
         if !self.config.enabled {
             return Err(PairError::Invalid);
@@ -554,7 +583,7 @@ impl RemoteHub {
             let trimmed = name.trim();
             let cleaned: String = trimmed.chars().filter(|c| !c.is_control()).take(40).collect();
             if cleaned.is_empty() {
-                "Пульт".to_owned()
+                "РџСѓР»СЊС‚".to_owned()
             } else {
                 cleaned
             }
@@ -578,12 +607,20 @@ impl RemoteHub {
                 && submitted.len() == PAIRING_CODE_LEN
                 && constant_time_eq(pairing.code.as_bytes(), submitted.as_bytes())
         });
-        if !matches {
+        // A phone that has never been paired can also be paired with the 6-digit
+        // code shown on a TV that is still waiting for a controller (the legacy
+        // `/remote` page posts that code here). The same per-IP attempt budget
+        // applies, only an unclaimed TV is accepted, and the new device becomes
+        // that TV's owner right away.
+        let tv_code = !matches && self.cast_hub().has_unclaimed_code(&submitted);
+        if !matches && !tv_code {
             inner.attempts.entry(peer).or_default().push(Instant::now());
             return Err(PairError::Invalid);
         }
-        // One-time: consume before creating the device.
-        inner.pairing = None;
+        if matches {
+            // One-time: consume before creating the device.
+            inner.pairing = None;
+        }
         inner.attempts.remove(&peer);
         if inner.devices.len() >= self.config.max_devices {
             return Err(PairError::Full);
@@ -600,6 +637,9 @@ impl RemoteHub {
                 last_seen: now,
             },
         );
+        if tv_code {
+            let _ = self.cast_hub().claim_unclaimed(&device_id, &device_name, &submitted, now);
+        }
         Ok(PairingGrant {
             ok: true,
             device_id,
@@ -692,11 +732,50 @@ impl RemoteHub {
             .player_last_seen
             .is_some_and(|at| at.elapsed() < PLAYER_ACTIVE_WINDOW);
         let latest_seq = inner.next_seq;
+        let lan_ip = if self.lan_url {
+            self.pair_url
+                .trim_start_matches("http://")
+                .split(':')
+                .next()
+                .map(str::to_owned)
+        } else {
+            None
+        };
+        let lan_host = if self.lan_url {
+            lan_ip.as_deref().and_then(|_| resolve_lan_dns_name(None))
+        } else {
+            None
+        };
+        // Optional convenience alias: each gateway answers mDNS `kadr.local`
+        // with its own IP. It is never advertised as the primary TV address
+        // because phones, TVs and routers may fail to resolve `.local`.
+        let lan_ip_text = lan_ip.clone();
+        let mdns_on = if self.config.enabled && self.lan_url {
+            lan_ip_text
+                .as_deref()
+                .and_then(|ip| ip.parse::<Ipv4Addr>().ok())
+                .map(|ip| crate::mdns::start(ip))
+                .unwrap_or(false)
+        } else {
+            false
+        };
+        let (tv_url, tv_ip_url) = tv_urls(
+            self.config.enabled && self.lan_url,
+            lan_ip_text.as_deref(),
+            self.config.port,
+        );
         json!({
             "enabled": self.config.enabled,
             "port": if self.config.enabled { Some(self.config.port) } else { None },
             "pair_url": if self.config.enabled { Some(self.pair_url.clone()) } else { None },
             "lan_url": self.config.enabled && self.lan_url,
+            "lan_ip": lan_ip,
+            "lan_host": lan_host,
+            "mdns": mdns_on,
+            // Working KADR-TV address for the TV browser: the direct LAN IP URL.
+            // `tv_ip_url` is kept as an explicit alias for older UI builds.
+            "tv_url": tv_url,
+            "tv_ip_url": tv_ip_url,
             "max_devices": self.config.max_devices,
             "pairing": pairing,
             "devices": devices.iter().map(|device| DeviceInfo {
@@ -725,7 +804,7 @@ impl RemoteHub {
         self.build_command_with_text(device, action, position, delta, None, now)
     }
 
-    /// v9: как `build_command`, но с необязательным текстом (для команды `text`).
+    /// v9: РєР°Рє `build_command`, РЅРѕ СЃ РЅРµРѕР±СЏР·Р°С‚РµР»СЊРЅС‹Рј С‚РµРєСЃС‚РѕРј (РґР»СЏ РєРѕРјР°РЅРґС‹ `text`).
     pub fn build_command_with_text(
         &self,
         device: &DeviceInfo,
@@ -771,7 +850,7 @@ impl RemoteHub {
             "seek_by" => {
                 let delta = delta.ok_or_else(|| "seek_by needs a numeric 'delta'".to_owned())?;
                 if !delta.is_finite() || delta.abs() > 300.0 || delta.abs() < f64::EPSILON {
-                    return Err("seek_by delta must be a finite, non-zero number within ±300 seconds".into());
+                    return Err("seek_by delta must be a finite, non-zero number within В±300 seconds".into());
                 }
                 record.delta = Some(delta);
             }
@@ -906,6 +985,25 @@ impl RemoteHub {
     }
 }
 
+/// Advertised KADR-TV URLs: always the direct numeric LAN IP URL, which works
+/// without mDNS/`.local` or router/NetBIOS name resolution. A machine hostname
+/// (even one ending in `.local`, e.g. `koro4e.local`) is never used here.
+/// Returns `(tv_url, tv_ip_url)`; both are `None` when the LAN gateway is off
+/// or no LAN IPv4 is known.
+fn tv_urls(
+    lan_available: bool,
+    lan_ip: Option<&str>,
+    port: u16,
+) -> (Option<String>, Option<String>) {
+    match (lan_available, lan_ip) {
+        (true, Some(ip)) => {
+            let url = format!("http://{ip}:{port}/tv");
+            (Some(url.clone()), Some(url))
+        }
+        _ => (None, None),
+    }
+}
+
 /// Picks the URL shown to the phone. An explicit private bind address wins;
 /// otherwise the machine's outbound LAN IPv4 (routing-table lookup only, no
 /// packet is sent). Falls back to localhost with `lan_url:false`.
@@ -933,6 +1031,21 @@ pub fn detect_lan_ip() -> Option<Ipv4Addr> {
         IpAddr::V4(ip) if ip.is_private() || ip.is_link_local() => Some(ip),
         _ => None,
     }
+}
+
+/// The machine's short DNS hostname (for example `host`): home routers register
+/// it in local DNS and LLMNR/NetBIOS resolves it, so a bookmarkable TV URL
+/// survives DHCP lease changes. Computed once and cached.
+pub fn resolve_lan_dns_name(_ip: Option<&str>) -> Option<String> {
+    static HOST: std::sync::OnceLock<Option<String>> = std::sync::OnceLock::new();
+    HOST.get_or_init(|| {
+        let host = std::env::var("COMPUTERNAME")
+            .or_else(|_| std::env::var("HOSTNAME"))
+            .ok()?;
+        let host = host.trim().trim_end_matches('.').to_lowercase();
+        if host.is_empty() { None } else { Some(host) }
+    })
+    .clone()
 }
 
 // ---------------------------------------------------------------------------
@@ -1117,6 +1230,22 @@ const MAX_PAIR_BODY_BYTES: usize = 2 * 1024;
 /// for in tests) and the accept task. The caller keeps the server running
 /// without LAN remote on any error.
 pub async fn start(config: RemoteConfig) -> Result<(Arc<RemoteHub>, SocketAddr, JoinHandle<()>), String> {
+    start_with_gateway(config, None).await
+}
+
+/// Like [`start`], but the LAN listener also becomes the authorized gateway
+/// (`/tv`, cast routes, allow-listed reverse proxy to the loopback server).
+///
+/// # Security note (LAN transport)
+/// The gateway speaks plain HTTP/1.1 and WebSocket (`ws://`) only: it is meant
+/// for a trusted home LAN. Device/TV tokens, pairing codes and stream URLs are
+/// therefore not encrypted on the wire. Do not expose this listener to untrusted
+/// networks; terminating TLS in front of it (or pinning in a native client) is
+/// the deployment-level mitigation and is intentionally not implemented here.
+pub async fn start_with_gateway(
+    config: RemoteConfig,
+    gateway: Option<GatewayConfig>,
+) -> Result<(Arc<RemoteHub>, SocketAddr, JoinHandle<()>), String> {
     if !config.enabled {
         return Err("remote is disabled".into());
     }
@@ -1132,7 +1261,7 @@ pub async fn start(config: RemoteConfig) -> Result<(Arc<RemoteHub>, SocketAddr, 
     if config.port == 0 {
         config.port = bound.port();
     }
-    let hub = Arc::new(RemoteHub::new(config.clone()));
+    let hub = Arc::new(RemoteHub::new_with_gateway(config.clone(), gateway));
     let accept_hub = Arc::clone(&hub);
     let handle = tokio::spawn(async move {
         loop {
@@ -1154,6 +1283,8 @@ pub async fn start(config: RemoteConfig) -> Result<(Arc<RemoteHub>, SocketAddr, 
 struct HttpRequest {
     method: String,
     path: String,
+    /// Raw request target (path + query) for transparent proxying.
+    target: String,
     query: HashMap<String, String>,
     headers: HashMap<String, String>,
     body: Vec<u8>,
@@ -1240,7 +1371,11 @@ async fn read_request(
         .map(|value| value.trim().parse::<usize>().map_err(|_| 400u16))
         .transpose()?
         .unwrap_or(0);
-    if content_length > body_limit {
+    // Large bodies are accepted only on the gateway API paths (load payloads);
+    // everything else keeps the small pairing-page cap.
+    let big_path = path_raw.starts_with("/api/") && !path_raw.starts_with("/api/remote/");
+    let limit = if big_path || path_raw == "/tv/api/register" { body_limit } else { body_limit.min(MAX_PAIR_BODY_BYTES) };
+    if content_length > limit {
         return Err(413);
     }
     let mut body: Vec<u8> = buffer[head_end + 4..].to_vec();
@@ -1253,7 +1388,7 @@ async fn read_request(
             return Err(400);
         }
         body.extend_from_slice(&scratch[..read]);
-        if body.len() > body_limit + 8192 {
+        if body.len() > limit + 8192 {
             return Err(413);
         }
     }
@@ -1261,6 +1396,7 @@ async fn read_request(
     Ok(HttpRequest {
         method,
         path: path_raw.to_owned(),
+        target: target.to_owned(),
         query,
         headers,
         body,
@@ -1272,15 +1408,21 @@ fn status_text(code: u16) -> &'static str {
         101 => "Switching Protocols",
         200 => "OK",
         204 => "No Content",
+        302 => "Found",
         400 => "Bad Request",
         401 => "Unauthorized",
+        403 => "Forbidden",
         404 => "Not Found",
         405 => "Method Not Allowed",
         408 => "Request Timeout",
+        409 => "Conflict",
+        410 => "Gone",
         413 => "Payload Too Large",
         429 => "Too Many Requests",
         431 => "Request Header Fields Too Large",
         500 => "Internal Server Error",
+        502 => "Bad Gateway",
+        503 => "Service Unavailable",
         _ => "Error",
     }
 }
@@ -1318,13 +1460,753 @@ fn allowed_methods(path: &str) -> Option<&'static str> {
     }
 }
 
+// ---------------------------------------------------------------------------
+// LAN gateway (Android/TV direction): /tv page, cast routes, allow-listed
+// reverse proxy to the loopback API. Only reachable when GatewayConfig is set.
+// ---------------------------------------------------------------------------
+
+const MAX_GATEWAY_BODY_BYTES: usize = 2 * 1024 * 1024;
+const TV_PAGE_HTML: &str = include_str!("../assets/tv_page.html");
+const QUICK_PAGE_HTML: &str = include_str!("../assets/quick_remote.html");
+const QUICK_EXPIRED_HTML: &str = "<!doctype html><html lang=\"ru\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><meta name=\"robots\" content=\"noindex,nofollow\"><title>KADR В· QR СѓСЃС‚Р°СЂРµР»</title></head><body style=\"margin:0;background:#07080a;color:#f4f6f8;font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;text-align:center\"><div style=\"max-width:320px;padding:24px\"><div style=\"font-weight:700;font-size:20px\">QR-РєРѕРґ СѓСЃС‚Р°СЂРµР»</div><div style=\"margin-top:10px;font-size:14px;line-height:1.55;color:rgba(238,242,246,.62)\">РћС‚РєСЂРѕР№С‚Рµ РЅР° СЌРєСЂР°РЅРµ С‚РµР»РµРІРёР·РѕСЂР° СЃРІРµР¶РёР№ QR-РєРѕРґ Рё РЅР°РІРµРґРёС‚Рµ РєР°РјРµСЂСѓ РµС‰С‘ СЂР°Р·.</div></div></body></html>";
+
+fn cookie_value(headers: &HashMap<String, String>, name: &str) -> Option<String> {
+    let raw = headers.get("cookie")?;
+    for part in raw.split(';') {
+        if let Some((key, value)) = part.split_once('=') {
+            if key.trim() == name {
+                let value = value.trim();
+                if !value.is_empty() {
+                    return Some(value.to_owned());
+                }
+            }
+        }
+    }
+    None
+}
+
+fn bearer_token(req: &HttpRequest) -> Option<String> {
+    req.headers
+        .get("authorization")
+        .and_then(|v| v.strip_prefix("Bearer "))
+        .map(str::trim)
+        .filter(|t| !t.is_empty())
+        .map(str::to_owned)
+}
+
+/// Controller (phone) authentication on the LAN gateway: cookie set by pairing,
+/// or an explicit bearer/query token (Android client, WebSocket clients).
+fn controller_device(hub: &RemoteHub, req: &HttpRequest) -> Option<DeviceInfo> {
+    let token = cookie_value(&req.headers, "kadr_token")
+        .or_else(|| bearer_token(req))
+        .or_else(|| req.query.get("token").cloned())?;
+    hub.authenticate(&token, Utc::now())
+}
+
+/// Receiver (TV) authentication: cookie set at registration or `?token=`.
+fn receiver_identity(hub: &RemoteHub, req: &HttpRequest) -> Option<String> {
+    let token = cookie_value(&req.headers, "kadr_tv")
+        .or_else(|| req.query.get("token").cloned())
+        .or_else(|| bearer_token(req))?;
+    hub.cast_hub().authenticate_receiver(&token, Utc::now())
+}
+
+fn ws_headers_ok(req: &HttpRequest, key: &str) -> bool {
+    let upgrade_ok = req
+        .headers
+        .get("upgrade")
+        .is_some_and(|v| v.eq_ignore_ascii_case("websocket"));
+    let version_ok = req.headers.get("sec-websocket-version").map(String::as_str) == Some("13");
+    let origin_ok = match req.headers.get("origin") {
+        None => true,
+        Some(origin) => {
+            let host = origin
+                .strip_prefix("http://")
+                .or_else(|| origin.strip_prefix("https://"))
+                .map(|rest| rest.trim_end_matches('/'));
+            let host_header = req.headers.get("host").map(String::as_str).unwrap_or("");
+            host.is_some_and(|h| !host_header.is_empty() && h.eq_ignore_ascii_case(host_header))
+        }
+    };
+    upgrade_ok && version_ok && !key.is_empty() && origin_ok
+}
+
+async fn ws_write_101(stream: &mut tokio::net::TcpStream, key: &str) -> std::io::Result<()> {
+    let accept = ws_accept_key(key);
+    let response = format!(
+        "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: {accept}\r\n\r\n"
+    );
+    stream.write_all(response.as_bytes()).await
+}
+
+async fn send_json(
+    stream: &mut tokio::net::TcpStream,
+    code: u16,
+    value: &Value,
+) -> std::io::Result<()> {
+    let bytes = json_response(code, value, &[]);
+    stream.write_all(&bytes).await
+}
+
+/// Which `/api/...` paths the LAN gateway may proxy for an authenticated
+/// phone controller. Deny-list first: host-only remote control, data reset,
+/// backups/import, library filesystem scans, plugin rescan, cast (handled by
+/// its own routes) and v1 helpers never leave loopback. Mutating metadata/match
+/// calls are also blocked.
+fn lan_api_allowed(method: &str, path: &str) -> bool {
+    if !path.starts_with("/api/") {
+        return false;
+    }
+    let lower = path.to_ascii_lowercase();
+    if lower.contains("..") || lower.contains("%2e") || lower.contains("//") || path.contains('\\') {
+        return false;
+    }
+    const DENY: [&str; 9] = [
+        "/api/remote",
+        "/api/cast",
+        "/api/data",
+        "/api/export",
+        "/api/import",
+        "/api/library",
+        "/api/plugins/rescan",
+        "/api/v1",
+        "/api/reset",
+    ];
+    for deny in DENY {
+        if path == deny || path.starts_with(&format!("{deny}/")) {
+            return false;
+        }
+    }
+    let read_only = matches!(method, "GET" | "HEAD" | "OPTIONS");
+    if !read_only && (path.contains("/metadata") || path.ends_with("/match")) {
+        return false;
+    }
+    matches!(
+        method,
+        "GET" | "HEAD" | "POST" | "PUT" | "PATCH" | "DELETE" | "OPTIONS"
+    )
+}
+
+/// The TV (receiver) may only pull its own media through the gateway:
+/// `/api/play/...` (local files + subtitles) and `/api/proxy` (online HLS).
+fn receiver_api_allowed(method: &str, path: &str) -> bool {
+    if !matches!(method, "GET" | "HEAD" | "OPTIONS") {
+        return false;
+    }
+    if path.contains("..") || path.contains("//") {
+        return false;
+    }
+    path == "/api/proxy" || (path.starts_with("/api/play/") && !path.contains("/subtitles"))
+}
+
+fn gateway_client() -> &'static reqwest::Client {
+    static CLIENT: std::sync::OnceLock<reqwest::Client> = std::sync::OnceLock::new();
+    CLIENT.get_or_init(|| {
+        reqwest::Client::builder()
+            .no_proxy()
+            .redirect(reqwest::redirect::Policy::none())
+            .connect_timeout(Duration::from_secs(5))
+            .build()
+            .unwrap_or_default()
+    })
+}
+
+/// Streams a request to the loopback main server and relays the response
+/// (status, body, Range headers for video seeking) back to the LAN client.
+async fn proxy_upstream(
+    gw: &GatewayConfig,
+    target: &str,
+    req: &HttpRequest,
+    stream: &mut tokio::net::TcpStream,
+) -> std::io::Result<()> {
+    let lower = target.to_ascii_lowercase();
+    // The single-file UI index (`/`, `/index.html`) and API calls are proxied;
+    // everything else is rejected.
+    let ui_root = target == "/" || target == "/index.html";
+    if !(ui_root || target.starts_with("/api/")) || lower.contains("..") || lower.contains("%2e") || target.contains('\\') || target.contains(' ') {
+        return send_json(stream, 400, &json!({ "error": "bad proxy target" })).await;
+    }
+    let url = format!("http://127.0.0.1:{}{}", gw.upstream_port, target);
+    let Ok(method) = reqwest::Method::from_bytes(req.method.as_bytes()) else {
+        return send_json(stream, 400, &json!({ "error": "bad method" })).await;
+    };
+    let mut builder = gateway_client()
+        .request(method, &url)
+        .header("accept-encoding", "identity");
+    for name in ["content-type", "range", "if-none-match", "if-range"] {
+        if let Some(value) = req.headers.get(name) {
+            builder = builder.header(name, value);
+        }
+    }
+    if !req.body.is_empty() || matches!(req.method.as_str(), "POST" | "PUT" | "PATCH") {
+        builder = builder.body(req.body.clone());
+    }
+    let resp = match builder.send().await {
+        Ok(resp) => resp,
+        Err(error) => {
+            let message = if error.is_connect() { "upstream KADR server is not reachable" } else { "upstream KADR server failed" };
+            return send_json(stream, 502, &json!({ "error": message })).await;
+        }
+    };
+    let status = resp.status().as_u16();
+    let reason = resp.status().canonical_reason().unwrap_or("");
+    let mut head = format!("HTTP/1.1 {status} {reason}\r\n");
+    for name in [
+        "content-type",
+        "content-length",
+        "content-range",
+        "accept-ranges",
+        "etag",
+        "cache-control",
+        "last-modified",
+        "retry-after",
+    ] {
+        if let Some(value) = resp.headers().get(name) {
+            if let Ok(text) = value.to_str() {
+                head.push_str(&format!("{name}: {text}\r\n"));
+            }
+        }
+    }
+    head.push_str("X-Content-Type-Options: nosniff\r\nConnection: close\r\n\r\n");
+    stream.write_all(head.as_bytes()).await?;
+    let no_body = req.method == "HEAD" || status == 204 || status == 304 || (100..200).contains(&status);
+    if no_body {
+        return Ok(());
+    }
+    let mut body = resp.bytes_stream();
+    while let Some(chunk) = body.next().await {
+        match chunk {
+            Ok(bytes) => {
+                if stream.write_all(&bytes).await.is_err() {
+                    break;
+                }
+            }
+            Err(_) => break,
+        }
+    }
+    Ok(())
+}
+
+async fn write_tv_page(stream: &mut tokio::net::TcpStream) -> std::io::Result<()> {
+    let body = TV_PAGE_HTML.as_bytes();
+    let head = format!(
+        "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nCache-Control: no-cache\r\nX-Content-Type-Options: nosniff\r\nReferrer-Policy: no-referrer\r\nContent-Security-Policy: default-src 'self'; font-src 'self' data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self' http: https: ws: wss:; img-src 'self' data: http: https:; media-src 'self' blob: data: http: https:; worker-src 'self' blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'\r\nConnection: close\r\n\r\n",
+        body.len()
+    );
+    stream.write_all(head.as_bytes()).await?;
+    stream.write_all(body).await
+}
+
+/// Exchanges the pairing code for a device token and, on the gateway, sets the
+/// HttpOnly `kadr_token` cookie so the phone's browser is authorized for `/` and
+/// allow-listed `/api/*` requests (fetch sends same-origin cookies).
+async fn respond_pair(
+    hub: &Arc<RemoteHub>,
+    body: &[u8],
+    peer: IpAddr,
+    set_cookie: bool,
+    stream: &mut tokio::net::TcpStream,
+) -> std::io::Result<()> {
+    let parsed: Result<Value, _> = serde_json::from_slice(body);
+    let Ok(body) = parsed else {
+        return stream
+            .write_all(&json_response(400, &json!({ "error": "invalid JSON body" }), &[]))
+            .await;
+    };
+    let code = body.get("code").and_then(Value::as_str).unwrap_or("");
+    let name = body.get("name").and_then(Value::as_str).unwrap_or("");
+    match hub.pair(code, name, peer, Utc::now()) {
+        Ok(grant) => {
+            eprintln!("remote: pair ok device={}", grant.device_id);
+            let cookie;
+            let mut extra: Vec<(&str, &str)> = Vec::new();
+            if set_cookie {
+                cookie = format!(
+                    "kadr_token={}; Path=/; HttpOnly; SameSite=Lax; Max-Age={}",
+                    grant.token, grant.expires_in
+                );
+                extra.push(("Set-Cookie", &cookie));
+            }
+            let value = serde_json::to_value(&grant).unwrap_or(Value::Null);
+            stream.write_all(&json_response(200, &value, &extra)).await
+        }
+        Err(PairError::Invalid) => {
+            stream
+                .write_all(&json_response(401, &json!({ "error": "code is invalid or expired" }), &[]))
+                .await
+        }
+        Err(PairError::RateLimited) => {
+            stream
+                .write_all(&json_response(
+                    429,
+                    &json!({ "error": "too many attempts, try again later" }),
+                    &[("Retry-After", "60")],
+                ))
+                .await
+        }
+        Err(PairError::Full) => {
+            stream
+                .write_all(&json_response(
+                    409,
+                    &json!({ "error": "device limit reached: revoke a device on the host first" }),
+                    &[],
+                ))
+                .await
+        }
+        Err(PairError::Internal(_)) => {
+            stream
+                .write_all(&json_response(500, &json!({ "error": "cannot create a device right now" }), &[]))
+                .await
+        }
+    }
+}
+
+/// TV WebSocket session: pushes `load`/`command` frames, receives `state`,
+/// `request` and `episode` reports. Reconnecting with the same receiver token
+/// replays the last load, so a Wi-Fi blip does not lose the movie.
+async fn run_tv_ws(
+    hub: Arc<RemoteHub>,
+    receiver_id: String,
+    stream: &mut tokio::net::TcpStream,
+) -> std::io::Result<()> {
+    let cast = hub.cast_hub();
+    let Some((conn_id, rx, hello)) = cast.tv_connect(&receiver_id) else {
+        let _ = stream.write_all(&close_frame(4001)).await;
+        return Ok(());
+    };
+    let result = run_tv_ws_session(&cast, &receiver_id, stream, rx, hello).await;
+    cast.tv_disconnect(&receiver_id, conn_id);
+    result
+}
+
+async fn run_tv_ws_session(
+    cast: &Arc<crate::cast::CastHub>,
+    receiver_id: &str,
+    stream: &mut tokio::net::TcpStream,
+    mut rx: broadcast::Receiver<Value>,
+    hello: Value,
+) -> std::io::Result<()> {
+    ws_send_text(stream, &hello).await?;
+    let mut reader = FrameReader::default();
+    let mut scratch = [0u8; 4096];
+    let mut last_rx = Instant::now();
+    let mut heartbeat = tokio::time::interval(WS_HEARTBEAT);
+    heartbeat.tick().await;
+    loop {
+        tokio::select! {
+            biased;
+            queued = rx.recv() => {
+                match queued {
+                    Ok(frame) => {
+                        let forget = frame.get("type").and_then(Value::as_str) == Some("forget");
+                        if ws_send_text(stream, &frame).await.is_err() {
+                            break;
+                        }
+                        if forget {
+                            let _ = stream.write_all(&close_frame(4001)).await;
+                            break;
+                        }
+                    }
+                    Err(broadcast::error::RecvError::Lagged(_)) => continue,
+                    Err(broadcast::error::RecvError::Closed) => break,
+                }
+            }
+            _ = heartbeat.tick() => {
+                if last_rx.elapsed() > WS_DEAD_AFTER {
+                    let _ = stream.write_all(&close_frame(1001)).await;
+                    break;
+                }
+                cast.tv_ping(receiver_id);
+                if stream.write_all(&unmasked_frame(0x9, b"kadr")).await.is_err() {
+                    break;
+                }
+            }
+            read = stream.read(&mut scratch) => {
+                let n = match read {
+                    Ok(0) | Err(_) => break,
+                    Ok(n) => n,
+                };
+                last_rx = Instant::now();
+                reader.feed(&scratch[..n]);
+                loop {
+                    let message = match reader.next_message() {
+                        Ok(Some(message)) => message,
+                        Ok(None) => break,
+                        Err(FrameError::Protocol(reason)) => {
+                            let _ = ws_send_text(stream, &json!({"type": "error", "error": reason})).await;
+                            let _ = stream.write_all(&close_frame(1002)).await;
+                            return Ok(());
+                        }
+                        Err(FrameError::TooLarge) => {
+                            let _ = ws_send_text(stream, &json!({"type": "error", "error": "message too large"})).await;
+                            let _ = stream.write_all(&close_frame(1009)).await;
+                            return Ok(());
+                        }
+                    };
+                    match message {
+                        WsMessage::Close(_) => {
+                            let _ = stream.write_all(&close_frame(1000)).await;
+                            return Ok(());
+                        }
+                        WsMessage::Ping(payload) => {
+                            if stream.write_all(&unmasked_frame(0xa, &payload)).await.is_err() {
+                                return Ok(());
+                            }
+                        }
+                        WsMessage::Pong => {}
+                        WsMessage::Text(text) => {
+                            let Ok(parsed) = serde_json::from_str::<Value>(&text) else {
+                                let _ = ws_send_text(stream, &json!({"type": "error", "error": "message must be JSON"})).await;
+                                continue;
+                            };
+                            match parsed.get("type").and_then(Value::as_str) {
+                                Some("ping") => {
+                                    let _ = ws_send_text(stream, &json!({"type": "pong"})).await;
+                                }
+                                Some("state") => {
+                                    if let Err(error) = cast.update_state_for_load(receiver_id, &parsed, parsed.get("load_seq").and_then(Value::as_u64)) {
+                                        let _ = ws_send_text(stream, &json!({"type": "error", "error": error})).await;
+                                    }
+                                }
+                                Some("request") => {
+                                    if let Err(error) = cast.set_request(receiver_id, parsed.clone()) {
+                                        let _ = ws_send_text(stream, &json!({"type": "error", "error": error})).await;
+                                    }
+                                }
+                                Some("episode") => {
+                                    if let Err(error) = cast.note_episode(receiver_id, &parsed) {
+                                        let _ = ws_send_text(stream, &json!({"type": "error", "error": error})).await;
+                                    }
+                                }
+                                _ => {}
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Quick-remote (QR) WebSocket session: forwards `command` frames into the cast
+/// hub (key capability checked per command) and pushes state/now/status/revoked
+/// updates for the receiver the key belongs to.
+async fn run_quick_ws_session(
+    cast: &Arc<crate::cast::CastHub>,
+    receiver_id: &str,
+    stream: &mut tokio::net::TcpStream,
+    mut rx: broadcast::Receiver<Value>,
+    hello: Value,
+) -> std::io::Result<()> {
+    ws_send_text(stream, &hello).await?;
+    let mut reader = FrameReader::default();
+    let mut scratch = [0u8; 4096];
+    let mut last_rx = Instant::now();
+    let mut heartbeat = tokio::time::interval(WS_HEARTBEAT);
+    heartbeat.tick().await;
+    loop {
+        tokio::select! {
+            biased;
+            queued = rx.recv() => {
+                match queued {
+                    Ok(frame) => {
+                        if frame.get("receiver_id").and_then(Value::as_str) != Some(receiver_id) {
+                            continue;
+                        }
+                        let revoked = frame.get("type").and_then(Value::as_str) == Some("revoked");
+                        let mut out = frame;
+                        if let Some(obj) = out.as_object_mut() {
+                            obj.remove("receiver_id");
+                        }
+                        if ws_send_text(stream, &out).await.is_err() {
+                            break;
+                        }
+                        if revoked {
+                            let _ = stream.write_all(&close_frame(4001)).await;
+                            break;
+                        }
+                    }
+                    Err(broadcast::error::RecvError::Lagged(_)) => continue,
+                    Err(broadcast::error::RecvError::Closed) => break,
+                }
+            }
+            _ = heartbeat.tick() => {
+                if last_rx.elapsed() > WS_DEAD_AFTER {
+                    let _ = stream.write_all(&close_frame(1001)).await;
+                    break;
+                }
+                if stream.write_all(&unmasked_frame(0x9, b"kadr")).await.is_err() {
+                    break;
+                }
+            }
+            read = stream.read(&mut scratch) => {
+                let n = match read {
+                    Ok(0) | Err(_) => break,
+                    Ok(n) => n,
+                };
+                last_rx = Instant::now();
+                reader.feed(&scratch[..n]);
+                loop {
+                    let message = match reader.next_message() {
+                        Ok(Some(message)) => message,
+                        Ok(None) => break,
+                        Err(FrameError::Protocol(reason)) => {
+                            let _ = ws_send_text(stream, &json!({"type": "error", "error": reason})).await;
+                            let _ = stream.write_all(&close_frame(1002)).await;
+                            return Ok(());
+                        }
+                        Err(FrameError::TooLarge) => {
+                            let _ = ws_send_text(stream, &json!({"type": "error", "error": "message too large"})).await;
+                            let _ = stream.write_all(&close_frame(1009)).await;
+                            return Ok(());
+                        }
+                    };
+                    match message {
+                        WsMessage::Close(_) => {
+                            let _ = stream.write_all(&close_frame(1000)).await;
+                            return Ok(());
+                        }
+                        WsMessage::Ping(payload) => {
+                            if stream.write_all(&unmasked_frame(0xa, &payload)).await.is_err() {
+                                return Ok(());
+                            }
+                        }
+                        WsMessage::Pong => {}
+                        WsMessage::Text(text) => {
+                            let Ok(parsed) = serde_json::from_str::<Value>(&text) else {
+                                let _ = ws_send_text(stream, &json!({"type": "error", "error": "message must be JSON"})).await;
+                                continue;
+                            };
+                            match parsed.get("type").and_then(Value::as_str) {
+                                Some("ping") => {
+                                    let _ = ws_send_text(stream, &json!({"type": "pong"})).await;
+                                }
+                                Some("command") => {
+                                    match cast.quick_command_for(receiver_id, &parsed) {
+                                        Ok(result) => {
+                                            let _ = ws_send_text(stream, &result).await;
+                                        }
+                                        Err(error) => {
+                                            let revoked = error.contains("expired or revoked");
+                                            let _ = ws_send_text(stream, &json!({"type": "error", "error": error})).await;
+                                            if revoked {
+                                                let _ = stream.write_all(&close_frame(4001)).await;
+                                                return Ok(());
+                                            }
+                                        }
+                                    }
+                                }
+                                _ => {}
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Gateway routes. Returns `Ok(true)` when the request was handled here, and
+/// `Ok(false)` to let the legacy remote routes (`/remote*`, `/favicon.ico`) run.
+async fn handle_gateway(
+    hub: &Arc<RemoteHub>,
+    gw: &GatewayConfig,
+    req: &HttpRequest,
+    stream: &mut tokio::net::TcpStream,
+    peer: SocketAddr,
+) -> std::io::Result<bool> {
+    let cast = hub.cast_hub();
+    let method = req.method.as_str();
+    let path = req.path.as_str();
+    // QR quick remote: GET /r/<key> (light page) and GET /r/<key>/ws (its socket).
+    if let Some(rest) = path.strip_prefix("/r/") {
+        if method != "GET" && method != "HEAD" {
+            let bytes = json_response(405, &json!({ "error": "method not allowed" }), &[("Allow", "GET")]);
+            stream.write_all(&bytes).await?;
+            return Ok(true);
+        }
+        let (key, is_ws) = match rest.strip_suffix("/ws") {
+            Some(k) => (k, true),
+            None => (rest.trim_end_matches('/'), false),
+        };
+        if is_ws {
+            let ws_key = req.headers.get("sec-websocket-key").cloned().unwrap_or_default();
+            if !ws_headers_ok(req, &ws_key) {
+                send_json(stream, 400, &json!({ "error": "invalid WebSocket handshake" })).await?;
+                return Ok(true);
+            }
+            let Some((receiver_id, rx, hello)) = cast.quick_subscribe(key, Utc::now()) else {
+                send_json(stream, 401, &json!({ "error": "quick key is invalid or expired" })).await?;
+                return Ok(true);
+            };
+            ws_write_101(stream, &ws_key).await?;
+            run_quick_ws_session(&cast, &receiver_id, stream, rx, hello).await?;
+            return Ok(true);
+        }
+        let valid = cast.quick_valid(key, Utc::now());
+        let body = if valid { QUICK_PAGE_HTML } else { QUICK_EXPIRED_HTML };
+        let code = if valid { 200 } else { 410 };
+        let head = format!(
+            "HTTP/1.1 {} {}\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nCache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nX-Content-Type-Options: nosniff\r\nContent-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self' ws:; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'\r\nConnection: close\r\n\r\n",
+            code,
+            status_text(code),
+            body.len()
+        );
+        stream.write_all(head.as_bytes()).await?;
+        if method == "GET" {
+            stream.write_all(body.as_bytes()).await?;
+        }
+        return Ok(true);
+    }
+    match (method, path) {
+        ("GET", "/tv") => {
+            write_tv_page(stream).await?;
+            return Ok(true);
+        }
+        ("GET", "/tv/health") => {
+            send_json(stream, 200, &json!({ "ok": true, "service": "kadr-tv" })).await?;
+            return Ok(true);
+        }
+        ("POST", "/tv/api/register") => {
+            // Anonymous registration creates (or resumes) a receiver in a table
+            // bounded by MAX_RECEIVERS. Throttle per peer so a single device
+            // cannot churn the table and evict legitimate offline TVs.
+            if !cast.register_allowed(&peer.ip().to_string()) {
+                send_json(stream, 429, &json!({ "error": "too many TV registrations, try again later" })).await?;
+                return Ok(true);
+            }
+            let body: Value = if req.body.iter().all(|b| b.is_ascii_whitespace()) {
+                json!({})
+            } else {
+                serde_json::from_slice(&req.body).unwrap_or(Value::Null)
+            };
+            let name = body.get("name").and_then(Value::as_str);
+            let token = body
+                .get("token")
+                .and_then(Value::as_str)
+                .map(str::to_owned)
+                .or_else(|| cookie_value(&req.headers, "kadr_tv"));
+            match cast.register_receiver(name, token.as_deref(), Utc::now()) {
+                Ok(grant) => {
+                    // On resume `grant.token` is None, but the token the TV sent
+                    // (body or cookie) is valid: re-set the cookie so `/api/proxy`
+                    // and `/api/play` keep working after cookie loss/expiry.
+                    let cookie_tok = grant.token.as_deref().or(token.as_deref().filter(|t| !t.is_empty()));
+                    let cookie;
+                    let mut extra: Vec<(&str, &str)> = Vec::new();
+                    if let Some(tok) = cookie_tok {
+                        cookie = format!("kadr_tv={tok}; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000");
+                        extra.push(("Set-Cookie", &cookie));
+                    }
+                    let value = serde_json::to_value(&grant).unwrap_or(Value::Null);
+                    let bytes = json_response(200, &value, &extra);
+                    stream.write_all(&bytes).await?;
+                }
+                Err(message) => send_json(stream, 409, &json!({ "error": message })).await?,
+            }
+            return Ok(true);
+        }
+        ("GET", "/tv/ws") => {
+            let key = req.headers.get("sec-websocket-key").cloned().unwrap_or_default();
+            if !ws_headers_ok(req, &key) {
+                send_json(stream, 400, &json!({ "error": "invalid WebSocket handshake" })).await?;
+                return Ok(true);
+            }
+            let token = req
+                .query
+                .get("token")
+                .cloned()
+                .or_else(|| cookie_value(&req.headers, "kadr_tv"))
+                .unwrap_or_default();
+            let Some(receiver_id) = cast.authenticate_receiver(&token, Utc::now()) else {
+                send_json(stream, 401, &json!({ "error": "receiver token is invalid" })).await?;
+                return Ok(true);
+            };
+            ws_write_101(stream, &key).await?;
+            run_tv_ws(Arc::clone(hub), receiver_id, stream).await?;
+            return Ok(true);
+        }
+        ("POST", "/api/remote/pair") => {
+            respond_pair(hub, &req.body, peer.ip(), true, stream).await?;
+            return Ok(true);
+        }
+        ("GET", "/remote") => {
+            // A paired phone goes straight to the full KADR UI; the legacy
+            // D-pad page stays available for unpaired browsers only.
+            if controller_device(hub, req).is_some() {
+                let bytes = http_response(302, "text/plain; charset=utf-8", b"", &[("Location", "/")]);
+                stream.write_all(&bytes).await?;
+                return Ok(true);
+            }
+            return Ok(false);
+        }
+        ("GET", "/") | ("GET", "/index.html") => {
+            if controller_device(hub, req).is_some() {
+                proxy_upstream(gw, "/", req, stream).await?;
+            } else {
+                let bytes = http_response(302, "text/plain; charset=utf-8", b"", &[("Location", "/remote")]);
+                stream.write_all(&bytes).await?;
+            }
+            return Ok(true);
+        }
+        (_, "/tv") | (_, "/tv/health") | (_, "/tv/ws") | (_, "/tv/api/register")
+        | (_, "/api/remote/pair") | (_, "/") | (_, "/index.html") => {
+            let allow = match path {
+                "/tv/api/register" | "/api/remote/pair" => "POST",
+                _ => "GET",
+            };
+            let bytes = json_response(405, &json!({ "error": "method not allowed" }), &[("Allow", allow)]);
+            stream.write_all(&bytes).await?;
+            return Ok(true);
+        }
+        _ => {}
+    }
+    if path.starts_with("/api/cast") {
+        let Some(device) = controller_device(hub, req) else {
+            send_json(stream, 401, &json!({ "error": "pair this phone with KADR first" })).await?;
+            return Ok(true);
+        };
+        let (code, mut value) =
+            crate::cast::handle_api(&cast, &device.id, &device.name, method, path, &req.body)
+                .unwrap_or((404, json!({ "error": "unknown cast endpoint" })));
+        if let Some(obj) = value.as_object_mut() {
+            obj.insert("gateway".into(), json!(true));
+            obj.entry("enabled").or_insert(json!(true));
+        }
+        stream.write_all(&json_response(code, &value, &[])).await?;
+        return Ok(true);
+    }
+    if path.starts_with("/api/") {
+        let controller = controller_device(hub, req);
+        let receiver = if controller.is_none() { receiver_identity(hub, req) } else { None };
+        let allowed = (controller.is_some() && lan_api_allowed(method, path))
+            || (receiver.is_some() && receiver_api_allowed(method, path));
+        if !allowed {
+            let code = if controller.is_none() && receiver.is_none() { 401 } else { 403 };
+            let error = if code == 401 {
+                "authentication required"
+            } else {
+                "this endpoint is not available on the LAN gateway"
+            };
+            send_json(stream, code, &json!({ "error": error })).await?;
+            return Ok(true);
+        }
+        proxy_upstream(gw, &req.target, req, stream).await?;
+        return Ok(true);
+    }
+    Ok(false)
+}
+
 async fn handle_connection(
     hub: Arc<RemoteHub>,
     mut stream: tokio::net::TcpStream,
     peer: SocketAddr,
 ) -> std::io::Result<()> {
     let _ = stream.set_nodelay(true);
-    let request = match read_request(&mut stream, MAX_PAIR_BODY_BYTES).await {
+    let body_limit = if hub.gateway().is_some() { MAX_GATEWAY_BODY_BYTES } else { MAX_PAIR_BODY_BYTES };
+    let request = match read_request(&mut stream, body_limit).await {
         Ok(request) => request,
         Err(code) => {
             let _ = stream.write_all(&json_response(code, &json!({"error": status_text(code)}), &[])).await;
@@ -1332,6 +2214,11 @@ async fn handle_connection(
         }
     };
     let peer_ip = peer.ip();
+    if let Some(gateway) = hub.gateway().cloned() {
+        if handle_gateway(&hub, &gateway, &request, &mut stream, peer).await? {
+            return Ok(());
+        }
+    }
     match (request.method.as_str(), request.path.as_str()) {
         ("GET", "/remote") => {
             let page = include_str!("remote_page.html");
@@ -1346,39 +2233,7 @@ async fn handle_connection(
             let _ = stream.write_all(&json_response(200, &json!({"ok": true, "service": "kadr-remote"}), &[])).await;
         }
         ("POST", "/remote/api/pair") => {
-            let parsed: Result<Value, _> = serde_json::from_slice(&request.body);
-            let Ok(body) = parsed else {
-                let _ = stream.write_all(&json_response(400, &json!({"error": "invalid JSON body"}), &[])).await;
-                return Ok(());
-            };
-            let code = body.get("code").and_then(Value::as_str).unwrap_or("");
-            let name = body.get("name").and_then(Value::as_str).unwrap_or("");
-            match hub.pair(code, name, peer_ip, Utc::now()) {
-                Ok(grant) => {
-                    eprintln!("remote: pair ok device={}", grant.device_id);
-                    let _ = stream.write_all(&json_response(200, &serde_json::to_value(&grant).unwrap_or(Value::Null), &[])).await;
-                }
-                Err(PairError::Invalid) => {
-                    let _ = stream
-                        .write_all(&json_response(401, &json!({"error": "code is invalid or expired"}), &[]))
-                        .await;
-                }
-                Err(PairError::RateLimited) => {
-                    let _ = stream
-                        .write_all(&json_response(429, &json!({"error": "too many attempts, try again later"}), &[("Retry-After", "60")]))
-                        .await;
-                }
-                Err(PairError::Full) => {
-                    let _ = stream
-                        .write_all(&json_response(409, &json!({"error": "device limit reached: revoke a device on the host first"}), &[]))
-                        .await;
-                }
-                Err(PairError::Internal(_)) => {
-                    let _ = stream
-                        .write_all(&json_response(500, &json!({"error": "cannot create a device right now"}), &[]))
-                        .await;
-                }
-            }
+            respond_pair(&hub, &request.body, peer_ip, hub.gateway().is_some(), &mut stream).await?;
         }
         ("GET", "/remote/ws") => {
             // --- handshake validation (before any upgrade)
@@ -1568,7 +2423,7 @@ async fn run_ws_session(
                                 }
                                 Some("command") => {}
                                 _ => {
-                                    let _ = ws_send_text(&mut stream, &json!({"type": "error", "error": "expected {\"type\":\"command\",\"action\":…}"})).await;
+                                    let _ = ws_send_text(&mut stream, &json!({"type": "error", "error": "expected {\"type\":\"command\",\"action\":вЂ¦}"})).await;
                                     continue;
                                 }
                             }
@@ -1650,10 +2505,29 @@ mod tests {
         }
     }
 
+    #[test]
+    fn tv_urls_always_use_direct_lan_ip_and_never_a_hostname_or_local_alias() {
+        // The phone must advertise a numeric LAN URL that works without mDNS,
+        // `.local` or router/NetBIOS name resolution.
+        let (tv_url, tv_ip_url) = tv_urls(true, Some("192.168.178.53"), 8791);
+        assert_eq!(tv_url.as_deref(), Some("http://192.168.178.53:8791/tv"));
+        assert_eq!(tv_ip_url.as_deref(), Some("http://192.168.178.53:8791/tv"));
+        assert!(!tv_url.as_deref().unwrap().contains(".local"));
+        assert!(!tv_url.as_deref().unwrap().contains("koro4e"));
+
+        // No LAN / no IP -> no advertised TV address (never localhost or a name).
+        assert_eq!(tv_urls(false, Some("192.168.178.53"), 8791), (None, None));
+        assert_eq!(tv_urls(true, None, 8791), (None, None));
+
+        // Changing DHCP address changes the advertised URL; no stale alias cache.
+        let (moved, _) = tv_urls(true, Some("192.168.178.77"), 8791);
+        assert_eq!(moved.as_deref(), Some("http://192.168.178.77:8791/tv"));
+    }
+
     fn player_state() -> PlayerState {
         PlayerState {
-            title: Some("Во все тяжкие".into()),
-            subtitle: Some("S01E02 · Кот в мешке".into()),
+            title: Some("Р’Рѕ РІСЃРµ С‚СЏР¶РєРёРµ".into()),
+            subtitle: Some("S01E02 В· РљРѕС‚ РІ РјРµС€РєРµ".into()),
             playing: true,
             position: 312.5,
             duration: 2820.0,
@@ -1792,7 +2666,7 @@ mod tests {
         let grant2 = hub.pair(&info2.code, "", "192.168.1.43".parse().unwrap(), now()).unwrap();
         assert_ne!(grant.token, grant2.token);
         assert_ne!(grant.device_id, grant2.device_id);
-        assert_eq!(grant2.device_name, "Пульт", "empty name gets a default");
+        assert_eq!(grant2.device_name, "РџСѓР»СЊС‚", "empty name gets a default");
         // One-time: the first code cannot be reused even after a new code was issued.
         assert_eq!(hub.pair(&info.code, "again", peer, now()), Err(PairError::Invalid));
         // Two devices fill max_devices=2: the host is told about the limit
@@ -1842,6 +2716,33 @@ mod tests {
         // ...while another peer can still pair.
         let ok = hub.pair(&info.code, "ok", "192.168.1.7".parse().unwrap(), now()).unwrap();
         assert!(ok.ok);
+    }
+
+    #[test]
+    fn fresh_phone_pairs_with_the_unclaimed_tv_code_and_owns_that_tv() {
+        let hub = RemoteHub::new(enabled_config());
+        let tv = hub.cast_hub().register_receiver(Some("РўРµР»РµРІРёР·РѕСЂ"), None, now()).unwrap();
+        let tv_id = tv.id.clone();
+        let tv_code = tv.code.clone();
+        let peer: IpAddr = "192.168.1.20".parse().unwrap();
+        // No host pairing code exists: the 6-digit code shown on the waiting TV is enough.
+        let grant = hub.pair(&tv_code, "РќРѕРІС‹Р№ С‚РµР»РµС„РѕРЅ", peer, now()).unwrap();
+        assert!(grant.ok);
+        let device = hub.authenticate(&grant.token, now()).unwrap();
+        let receivers = hub.cast_hub().list_receivers(Some(&device.id));
+        assert_eq!(receivers[0]["id"], tv_id);
+        assert_eq!(receivers[0]["claimed"], true);
+        assert_eq!(receivers[0]["mine"], true);
+        // A TV that already has an owner cannot be paired with again by its code.
+        let devices_before = hub.status()["devices"].as_array().unwrap().len();
+        let other: IpAddr = "192.168.1.21".parse().unwrap();
+        assert_eq!(hub.pair(&tv_code, "Р§СѓР¶РѕР№", other, now()), Err(PairError::Invalid));
+        assert_eq!(hub.status()["devices"].as_array().unwrap().len(), devices_before);
+        // The original owner keeps the TV and can still drive it.
+        let owned = hub.cast_hub().list_receivers(Some(&grant.device_id));
+        assert_eq!(owned[0]["id"], tv_id);
+        assert_eq!(owned[0]["mine"], true);
+        assert_eq!(owned[0]["claimed"], true);
     }
 
     #[test]
@@ -1915,7 +2816,7 @@ mod tests {
         assert!(hub.build_command(&device, "seek", Some(-1.0), None, now()).is_err());
         assert!(hub.build_command(&device, "seek", Some(f64::NAN), None, now()).is_err());
         assert!(hub.build_command(&device, "seek", Some(f64::INFINITY), None, now()).is_err());
-        // seek_by: relative within ±300s, non-zero.
+        // seek_by: relative within В±300s, non-zero.
         let back = hub.build_command(&device, "seek_by", None, Some(-10.0), now()).unwrap();
         assert_eq!(back.delta, Some(-10.0));
         assert!(hub.build_command(&device, "seek_by", None, Some(300.0), now()).is_ok());
@@ -1989,7 +2890,7 @@ mod tests {
         }
         // Only accepted updates count: the first valid post right after the storm succeeds.
         let stored = hub.set_state(player_state(), now()).unwrap();
-        assert_eq!(stored["title"], "Во все тяжкие");
+        assert_eq!(stored["title"], "Р’Рѕ РІСЃРµ С‚СЏР¶РєРёРµ");
         // The next one within 250 ms is limited (regardless of whether it is valid or not).
         assert!(hub.set_state(player_state(), now()).unwrap_err().contains("4 per second"));
         // After the window a new update is accepted again.
@@ -2007,9 +2908,9 @@ mod tests {
         assert!(hub.set_state(PlayerState { title: Some("x".repeat(201)), ..player_state() }, now()).is_err());
 
         let mut rx = hub.subscribe_state();
-        let stored = hub.set_state(PlayerState { title: Some("  Во все тяжкие  ".into()), subtitle: None, ..player_state() }, now()).unwrap();
+        let stored = hub.set_state(PlayerState { title: Some("  Р’Рѕ РІСЃРµ С‚СЏР¶РєРёРµ  ".into()), subtitle: None, ..player_state() }, now()).unwrap();
         assert_eq!(stored["type"], "state");
-        assert_eq!(stored["title"], "Во все тяжкие", "trimmed");
+        assert_eq!(stored["title"], "Р’Рѕ РІСЃРµ С‚СЏР¶РєРёРµ", "trimmed");
         assert_eq!(stored["subtitle"], Value::Null);
         assert_eq!(stored["playing"], true);
         assert_eq!(stored["position"], 312.5);
@@ -2125,7 +3026,7 @@ mod tests {
         assert_eq!(status, 200);
         assert!(head.contains("text/html; charset=utf-8"), "{head}");
         assert!(head.to_ascii_lowercase().contains("content-security-policy"), "{head}");
-        assert!(body.contains("Пульт") && body.contains("/remote/api/pair") && !body.contains("http://cdn"), "page is self-contained");
+        assert!(body.contains("РџСѓР»СЊС‚") && body.contains("/remote/api/pair") && !body.contains("http://cdn"), "page is self-contained");
         for path in ["/", "/api/health", "/api/catalog", "/api/titles/x", "/api/play/x", "/remote/../api/catalog", "/remote/ws/extra"] {
             let (status, _, _) = http_exchange(bound, &format!("GET {path} HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n")).await;
             assert_eq!(status, 404, "{path} must not be reachable on the LAN listener");
@@ -2235,7 +3136,7 @@ mod tests {
         let (_, payload) = read_server_frame(&mut stream, &mut raw).await.expect("broadcast state");
         let frame: Value = serde_json::from_slice(&payload).unwrap();
         assert_eq!(frame["type"], "state");
-        assert_eq!(frame["title"], "Во все тяжкие");
+        assert_eq!(frame["title"], "Р’Рѕ РІСЃРµ С‚СЏР¶РєРёРµ");
         assert_eq!(frame["playing"], true);
         assert_eq!(frame["position"], 312.5);
         assert_eq!(stored["type"], "state");
@@ -2337,15 +3238,15 @@ mod tests {
         reader.feed(&masked_frame(0x8, true, &[0x0f, 0xa0], [9, 9, 9, 9]));
         assert_eq!(reader.next_message().unwrap(), Some(WsMessage::Close(Some(4000))));
 
-        // Fragmented text: "Привет, " + "мир" in two frames, plus an interleaved ping.
+        // Fragmented text: "РџСЂРёРІРµС‚, " + "РјРёСЂ" in two frames, plus an interleaved ping.
         let mut reader = FrameReader::default();
-        let first = "Привет, ".as_bytes();
+        let first = "РџСЂРёРІРµС‚, ".as_bytes();
         reader.feed(&masked_frame(0x1, false, first, [7, 1, 2, 3]));
         assert_eq!(reader.next_message().unwrap(), None, "partial message waits for the continuation");
         reader.feed(&masked_frame(0x9, true, b"", [7, 1, 2, 3]));
         assert_eq!(reader.next_message().unwrap(), Some(WsMessage::Ping(Vec::new())));
-        reader.feed(&masked_frame(0x0, true, "мир".as_bytes(), [7, 1, 2, 3]));
-        assert_eq!(reader.next_message().unwrap(), Some(WsMessage::Text("Привет, мир".into())));
+        reader.feed(&masked_frame(0x0, true, "РјРёСЂ".as_bytes(), [7, 1, 2, 3]));
+        assert_eq!(reader.next_message().unwrap(), Some(WsMessage::Text("РџСЂРёРІРµС‚, РјРёСЂ".into())));
 
         // 16-bit length payload (300 bytes).
         let big = vec![b'x'; 300];
@@ -2394,5 +3295,88 @@ mod tests {
         // Unmasked_frame output: FIN+text, short length.
         assert_eq!(unmasked_frame(0x1, b"hi"), vec![0x81, 0x02, b'h', b'i']);
         assert_eq!(close_frame(1000), vec![0x88, 0x02, 0x03, 0xe8]);
+    }
+
+    #[tokio::test]
+    async fn gateway_cast_auto_claim_requires_auth_and_respects_owner() {
+        let config = RemoteConfig { enabled: true, port: 0, bind: Ipv4Addr::LOCALHOST, ..RemoteConfig::default() };
+        let (hub, bound, handle) = start_with_gateway(config, Some(GatewayConfig { upstream_port: 9 })).await.unwrap();
+        assert!(hub.gateway().is_some(), "gateway mode enabled");
+        let grant = hub.cast_hub().register_receiver(Some("РљСѓС…РЅСЏ"), None, Utc::now()).unwrap();
+        let path = format!("/api/cast/receivers/{}/auto-claim", grant.id);
+
+        // No credentials -> 401 before any cast handling; the receiver stays unclaimed.
+        let anonymous = format!("POST {path} HTTP/1.1\r\nHost: x\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+        let (status, _, _) = http_exchange(bound, &anonymous).await;
+        assert_eq!(status, 401);
+        assert_eq!(hub.cast_hub().receiver_info(&grant.id, None).unwrap()["claimed"], false);
+        // Garbage bearer is not a paired controller either.
+        let forged = format!("POST {path} HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer not-a-real-token\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+        let (status, _, _) = http_exchange(bound, &forged).await;
+        assert_eq!(status, 401);
+
+        // A paired controller claims an unclaimed TV with an empty body.
+        let pairing = hub.begin_pairing().unwrap();
+        let first = hub.pair(&pairing.code, "Phone A", IpAddr::V4(Ipv4Addr::LOCALHOST), Utc::now()).unwrap();
+        let request = format!(
+            "POST {path} HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer {}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
+            first.token
+        );
+        let (status, _, body) = http_exchange(bound, &request).await;
+        assert_eq!(status, 200, "{body}");
+        let response: Value = serde_json::from_str(&body).unwrap();
+        assert_eq!(response["ok"], true);
+        assert_eq!(response["gateway"], true);
+        assert_eq!(response["enabled"], true);
+        let receiver = &response["receiver"];
+        assert_eq!(receiver["id"], grant.id);
+        assert_eq!(receiver["claimed"], true);
+        assert_eq!(receiver["mine"], true);
+        assert_eq!(receiver["owner_name"], "Phone A");
+
+        // Idempotent repeat by the same controller.
+        let (status, _, body) = http_exchange(bound, &request).await;
+        assert_eq!(status, 200, "{body}");
+        let response: Value = serde_json::from_str(&body).unwrap();
+        assert_eq!(response["receiver"]["mine"], true);
+
+        // A second paired controller cannot steal the TV and never learns its code.
+        let pairing = hub.begin_pairing().unwrap();
+        let second = hub.pair(&pairing.code, "Phone B", IpAddr::V4(Ipv4Addr::LOCALHOST), Utc::now()).unwrap();
+        let request = format!(
+            "POST {path} HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer {}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
+            second.token
+        );
+        let (status, _, body) = http_exchange(bound, &request).await;
+        assert_eq!(status, 403, "{body}");
+        let response: Value = serde_json::from_str(&body).unwrap();
+        assert_eq!(response["error"], "receiver is already linked to another controller");
+        let info = hub.cast_hub().receiver_info(&grant.id, Some(&second.device_id)).unwrap();
+        assert_eq!(info["claimed"], true);
+        assert_eq!(info["mine"], false);
+        assert_eq!(info["owner_name"], "Phone A");
+        assert!(info["code"].is_null());
+
+        // Unknown receiver with valid auth -> 404.
+        let missing = "POST /api/cast/receivers/missing/auto-claim HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer ".to_owned() + &first.token + "\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";
+        let (status, _, body) = http_exchange(bound, &missing).await;
+        assert_eq!(status, 404, "{body}");
+        let response: Value = serde_json::from_str(&body).unwrap();
+        assert_eq!(response["error"], "unknown receiver");
+
+        // The owner still drives the receiver through the gateway: offline `play` is queued.
+        let body = "{\"command\":\"play\"}";
+        let command = format!(
+            "POST /api/cast/receivers/{}/command HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer {}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+            grant.id, first.token, body.len()
+        );
+        let (status, _, response_body) = http_exchange(bound, &command).await;
+        assert_eq!(status, 200, "{response_body}");
+        let response: Value = serde_json::from_str(&response_body).unwrap();
+        assert_eq!(response["delivered"], false);
+        assert_eq!(response["queued"], true);
+        assert_eq!(response["pending_commands"], 1);
+        assert_eq!(response["command"]["command"], "play");
+        handle.abort();
     }
 }

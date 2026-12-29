@@ -152,6 +152,93 @@ export function useDiscovery(): DiscoveryState {
   return state;
 }
 
+export type ForYouState = {
+  items: ApiTitle[];
+  basedOn: { id: string; title: string }[];
+  /** Recent search queries that shaped the shelf («вы искали …»). */
+  queries: string[];
+  /** Strongest taste genres (canonical EN + RU display names). */
+  genres: { en: string; ru: string }[];
+  /** False until the first response (or failure) lands, so the shelf can wait instead of guessing. */
+  settled: boolean;
+};
+
+/**
+ * `GET /api/recommendations/for-you` — TMDB recommendations blended from the
+ * viewer's own signals (ratings, favourites, watchlist, search history, watch
+ * history) and re-ranked by genre/people affinity.
+ */
+export function useForYou(refreshToken: string | number): ForYouState {
+  const [state, setState] = useState<ForYouState>({
+    items: [],
+    basedOn: [],
+    queries: [],
+    genres: [],
+    settled: false,
+  });
+
+  useEffect(() => {
+    const controller = new AbortController();
+    let alive = true;
+    const load = async () => {
+      try {
+        const response = await fetch("/api/recommendations/for-you?limit=20", {
+          signal: controller.signal,
+          cache: "no-store",
+          headers: { Accept: "application/json" },
+        });
+        if (!response.ok) {
+          if (alive) setState((old) => (old.settled ? old : { ...old, settled: true }));
+          return;
+        }
+        const data = (await response.json().catch(() => null)) as {
+          items?: unknown;
+          based_on?: unknown;
+          queries?: unknown;
+          genres?: unknown;
+        } | null;
+        if (!alive) return;
+        if (!data) {
+          setState((old) => (old.settled ? old : { ...old, settled: true }));
+          return;
+        }
+        const items = Array.isArray(data.items) ? data.items.filter(validTitle) : [];
+        const basedOn = Array.isArray(data.based_on)
+          ? (data.based_on as { id?: unknown; title?: unknown }[])
+              .filter((row) => row && typeof row.title === "string" && row.title.length > 0)
+              .map((row) => ({ id: String(row.id ?? ""), title: String(row.title) }))
+          : [];
+        const queries = Array.isArray(data.queries)
+          ? (data.queries as unknown[])
+              .filter((q): q is string => typeof q === "string" && q.trim().length > 0)
+              .map((q) => q.trim())
+              .slice(0, 4)
+          : [];
+        const genres = Array.isArray(data.genres)
+          ? (data.genres as { en?: unknown; ru?: unknown }[])
+              .filter((row) => row && (typeof row.en === "string" || typeof row.ru === "string"))
+              .map((row) => ({
+                en: typeof row.en === "string" ? row.en : String(row.ru ?? ""),
+                ru: typeof row.ru === "string" && row.ru ? row.ru : String(row.en ?? ""),
+              }))
+              .slice(0, 4)
+          : [];
+        setState({ items, basedOn, queries, genres, settled: true });
+      } catch {
+        /* keep the previous shelf on network errors */
+        if (alive) setState((old) => (old.settled ? old : { ...old, settled: true }));
+      }
+    };
+    void load();
+    return () => {
+      alive = false;
+      controller.abort();
+    };
+  }, [refreshToken]);
+
+  return state;
+}
+
 export type RecommendationsState = {
   status: "idle" | "loading" | "ready" | "unavailable";
   items: ApiTitle[];

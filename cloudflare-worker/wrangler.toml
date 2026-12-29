@@ -1,0 +1,20 @@
+name = "kadr-cloud"
+main = "src/index.js"
+compatibility_date = "2025-01-15"
+workers_dev = true
+
+routes = [
+  { pattern = "koro4e.eu.cc/api/cloud/*", zone_name = "koro4e.eu.cc" },
+  { pattern = "koro4e.eu.cc/ws/cloud*", zone_name = "koro4e.eu.cc" },
+  { pattern = "koro4e.eu.cc/r/*", zone_name = "koro4e.eu.cc" }
+]
+
+[durable_objects]
+bindings = [{ name = "HUB", class_name = "Hub" }]
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Hub"]
+
+[vars]
+PUBLIC_ORIGIN = "https://koro4e.eu.cc"

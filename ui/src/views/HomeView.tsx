@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowRight, ArrowUpRight, Check, FolderPlus, Info, Play, Plus } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Check, FolderPlus, Info, Play, Plus, Tv } from "lucide-react";
 import { formatRuntime, formatSeasons, type ApiTitle, type Lang } from "../data";
 import type { RailCard } from "../model";
 import { HeroBackdrop, PosterArt } from "../Artwork";
@@ -29,6 +29,7 @@ type HomeViewProps = {
   heroPickIndex: number;
   onPickHero: (index: number) => void;
   onHeroPlay: () => void;
+  onHeroTv?: () => void;
   onHeroInfo: () => void;
   onHeroSave: () => void;
   heroSaved: boolean;
@@ -39,6 +40,8 @@ type HomeViewProps = {
   /** Строка-причина для «Продолжить просмотр» (последний просмотренный тайтл). */
   continueReason?: string;
   recommend: RecommendBlock | null;
+  /** Источник рекомендаций ещё не определён: на месте полки стоят неинтерактивные заглушки. */
+  recommendLoading?: boolean;
   /** Полка «Новое в библиотеке»: последние добавленные локальные тайтлы (до 12). */
   newTitles?: RailCard[];
   /** Умные полки (task-61): GET /api/home/rails — «Следующая серия», «Досмотреть», «Начать сериал», «Давно не смотрели». */
@@ -51,6 +54,12 @@ type HomeViewProps = {
   onOpen: (card: RailCard) => void;
   onResume?: (card: RailCard) => void;
   onOpenSettings: () => void;
+  /** KADR Android app: show phone video search instead of desktop folder copy. */
+  androidHost?: boolean;
+  onAndroidRescan?: () => void;
+  scanBusy?: boolean;
+  scanError?: string;
+  scanMessage?: string;
   addTile: boolean;
   footerNote?: ReactNode;
   /** task-64 (F5): открыть модалку «Что посмотреть вечером». */
@@ -60,6 +69,17 @@ type HomeViewProps = {
 };
 
 const pad2 = (n: number) => String(n).padStart(2, "0");
+
+/** Non-interactive placeholders shaped like PosterCard: reserve the picks shelf while its source loads. */
+const GHOST_CARDS = Array.from({ length: 8 }, (_, index) => (
+  <span key={index} className="nx-pcard nx-ghost" aria-hidden="true">
+    <span className="pcard-art nx-pcard__art" />
+    <span className="pcard-info nx-stub">
+      <span className="nx-ghost__bar" />
+      <span className="nx-ghost__bar nx-ghost__bar--short" />
+    </span>
+  </span>
+));
 
 export function HomeView(props: HomeViewProps) {
   const { t, lang, ru, hero, onOpen, onResume } = props;
@@ -235,8 +255,15 @@ export function HomeView(props: HomeViewProps) {
   })();
 
   // i18n-хелпер для кикеров глав.
-  const hasMood = Boolean(props.onOpenMood && props.onRandomTitle);
+  // In the Android app an empty library should stay clean: the "evening" picker
+  // only makes sense once there is something to pick from.
   const hasSmart = Boolean(props.rails && props.rails.length > 0 && props.onRailActivate);
+  const hasLocalLibrary = Boolean(
+    props.hero || props.newTitles?.length || props.libraryMovies.length || props.librarySeries.length || hasSmart,
+  );
+  const hasMood = Boolean(props.onOpenMood && props.onRandomTitle && (!props.androidHost || hasLocalLibrary));
+  const showRecSkeleton =
+    Boolean(props.recommendLoading) && !(props.recommend && props.recommend.items.length > 0);
 
   return (
     <div className="home-view">
@@ -262,7 +289,7 @@ export function HomeView(props: HomeViewProps) {
             <div className="nx-hero__copy" key={hero.key + ":copy"}>
               <div className="nx-hero__kicker nx-rise" style={{ ["--i" as string]: 0 }}>
                 <i aria-hidden="true" />
-                <span>{t("Featured tonight", "Выбор редакции")}</span>
+                <span>{t("Tonight at KADR", "Сегодня в зале")}</span>
               </div>
               <h1 className="nx-hero__title nx-rise" id="hero-title" style={{ ["--i" as string]: 1 }}>
                 {hero.title}
@@ -302,6 +329,19 @@ export function HomeView(props: HomeViewProps) {
                   <span>{props.heroPlayLabel}</span>
                   <ArrowRight className="nx-hero__play-arrow" size={18} aria-hidden="true" />
                 </button>
+                {props.onHeroTv && (
+                  <button
+                    type="button"
+                    id="heroTvBtn"
+                    data-row={1}
+                    className="nx-btn nx-btn--ghost"
+                    onClick={props.onHeroTv}
+                    aria-label={t("Watch on TV", "Смотреть на ТВ")}
+                  >
+                    <Tv size={17} aria-hidden="true" />
+                    <span>{t("On TV", "На ТВ")}</span>
+                  </button>
+                )}
                 <button
                   type="button"
                   data-row={1}
@@ -354,7 +394,7 @@ export function HomeView(props: HomeViewProps) {
                 style={{ ["--i" as string]: 6 }}
               >
                 <div className="nx-hero__picks-head">
-                  <span>{t("In this issue", "В этом выпуске")}</span>
+                  <span>{t("Programme", "Программа")}</span>
                   <span className="nx-hero__picks-count" aria-hidden="true">
                     {pad2(props.heroPicks.length)}
                   </span>
@@ -400,10 +440,15 @@ export function HomeView(props: HomeViewProps) {
                 {t("Your cinema starts here", "Ваш кинотеатр начинается здесь")}
               </h1>
               <p className="nx-hero__synopsis nx-rise" style={{ ["--i" as string]: 2 }}>
-                {t(
-                  "Point KADR at a folder of films and series. It will scan the files, collect posters and keep your place.",
-                  "Укажите KADR папку с фильмами и сериалами. Он просканирует файлы, соберёт постеры и сохранит ваш прогресс.",
-                )}
+                {props.androidHost
+                  ? t(
+                      "KADR finds videos on this phone by itself. Tap the button and the catalog fills up.",
+                      "KADR сам находит видео на этом телефоне. Нажмите кнопку — и каталог наполнится.",
+                    )
+                  : t(
+                      "Point KADR at a folder of films and series. It will scan the files, collect posters and keep your place.",
+                      "Укажите KADR папку с фильмами и сериалами. Он просканирует файлы, соберёт постеры и сохранит ваш прогресс.",
+                    )}
               </p>
               <div className="nx-hero__actions nx-rise" data-row={1} style={{ ["--i" as string]: 3 }}>
                 <button
@@ -411,13 +456,26 @@ export function HomeView(props: HomeViewProps) {
                   data-row={1}
                   className="nx-btn nx-btn--solid nx-hero__play"
                   id="homePrimary"
-                  onClick={props.onOpenSettings}
+                  disabled={Boolean(props.androidHost && props.scanBusy)}
+                  onClick={props.androidHost && props.onAndroidRescan ? props.onAndroidRescan : props.onOpenSettings}
                 >
                   <FolderPlus size={17} aria-hidden="true" />
-                  <span>{t("Add a folder", "Добавить папку")}</span>
+                  <span>
+                    {props.androidHost
+                      ? props.scanBusy
+                        ? t("Searching…", "Ищем…")
+                        : t("Find videos", "Найти видео")
+                      : t("Add a folder", "Добавить папку")}
+                  </span>
                   <ArrowRight className="nx-hero__play-arrow" size={18} aria-hidden="true" />
                 </button>
               </div>
+              {props.androidHost && props.scanError && (
+                <p className="scan-error nx-hero__status" role="alert">{props.scanError}</p>
+              )}
+              {props.androidHost && props.scanMessage && (
+                <p className="scan-ok nx-hero__status" role="status" aria-live="polite">{props.scanMessage}</p>
+              )}
             </div>
           </div>
         </section>
@@ -488,7 +546,21 @@ export function HomeView(props: HomeViewProps) {
           </div>
         )}
 
-        {props.recommend && props.recommend.items.length > 0 && (
+        {showRecSkeleton && (
+          <div className="nx-chapter nx-chapter--recommend nx-chapter--pending" aria-busy="true">
+            <Rail
+              id="recommend"
+              title={t("Recommended for you", "Рекомендуем для вас")}
+              reason={t("Picking titles that fit your taste…", "Подбираем тайтлы под ваш вкус…")}
+              prevLabel={prevLabel}
+              nextLabel={nextLabel}
+            >
+              {GHOST_CARDS}
+            </Rail>
+          </div>
+        )}
+
+        {!showRecSkeleton && props.recommend && props.recommend.items.length > 0 && (
           <div className="nx-chapter nx-chapter--recommend" data-nx-chapter>
             <Rail
               id="recommend"
@@ -655,18 +727,36 @@ export function HomeView(props: HomeViewProps) {
               KA<span>D</span>R
             </span>
             <p className="nx-foot__text">
-              {t(
-                "A local-first cinema. Your files, your progress, your library — kept on this computer.",
-                "Локальный кинотеатр. Ваши файлы, ваш прогресс и ваша медиатека — на этом компьютере.",
-              )}
+              {props.androidHost
+                ? t(
+                    "A local-first cinema. Your files, your progress, your library — kept on this phone.",
+                    "Локальный кинотеатр. Ваши файлы, ваш прогресс и ваша медиатека — на этом телефоне.",
+                  )
+                : t(
+                    "A local-first cinema. Your files, your progress, your library — kept on this computer.",
+                    "Локальный кинотеатр. Ваши файлы, ваш прогресс и ваша медиатека — на этом компьютере.",
+                  )}
             </p>
           </div>
           <div className="nx-foot__side">
-            {props.addTile && (
-              <button type="button" className="nx-btn nx-btn--solid nx-foot__add" data-row={footRow} onClick={props.onOpenSettings}>
+            {props.androidHost ? (
+              <button
+                type="button"
+                className="nx-btn nx-btn--solid nx-foot__add"
+                data-row={footRow}
+                disabled={Boolean(props.scanBusy)}
+                onClick={props.onAndroidRescan}
+              >
                 <FolderPlus size={17} aria-hidden="true" />
-                <span>{t("Add films", "Добавить фильмы")}</span>
+                <span>{props.scanBusy ? t("Searching…", "Ищем…") : t("Find videos", "Найти видео")}</span>
               </button>
+            ) : (
+              props.addTile && (
+                <button type="button" className="nx-btn nx-btn--solid nx-foot__add" data-row={footRow} onClick={props.onOpenSettings}>
+                  <FolderPlus size={17} aria-hidden="true" />
+                  <span>{t("Add films", "Добавить фильмы")}</span>
+                </button>
+              )
             )}
             <TmdbCredit lang={lang} />
           </div>

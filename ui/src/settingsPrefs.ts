@@ -5,6 +5,8 @@
 export type SubtitleSize = "small" | "medium" | "large";
 export type SubtitleBackground = "none" | "translucent" | "solid";
 export type PlaybackSpeed = 0.25 | 0.5 | 0.75 | 1 | 1.25 | 1.5 | 1.75 | 2;
+/** Navigation layout: fixed masthead ("top") or TV-friendly left rail ("side"). */
+export type NavLayout = "top" | "side";
 /** Full player speed scale (task-67 / R02): 0.25× … 2×, ascending. */
 export const PLAYBACK_SPEEDS: PlaybackSpeed[] = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
 /** Speeds the current server (`sc-core` PlaybackSpeed) accepts in PATCH /api/settings.
@@ -26,6 +28,8 @@ export type KadrPrefs = {
   subtitleOffsetMs: number;
   /** task-65 (F6): локальные напоминания о новых сериях, пока KADR открыт. По умолчанию выключены. */
   calendarReminders: boolean;
+  /** Раскладка навигации: локальная настройка (на сервер не уходит), по умолчанию — боковой рельс под ТВ. */
+  navLayout: NavLayout;
 };
 
 export const PREFS_KEY = "kadr.prefs";
@@ -41,7 +45,12 @@ export const PREFS_DEFAULTS: KadrPrefs = {
   subtitleBackground: "translucent",
   subtitleOffsetMs: 0,
   calendarReminders: false,
+  navLayout: "side",
 };
+
+export function normalizeNavLayout(value: unknown, fallback: NavLayout = PREFS_DEFAULTS.navLayout): NavLayout {
+  return value === "top" || value === "side" ? value : fallback;
+}
 
 /** Clamp an arbitrary offset to ±5000 ms and snap it to whole milliseconds (NaN → 0). */
 export function normalizeSubtitleOffsetMs(value: unknown): number {
@@ -105,6 +114,7 @@ export function prefsFromServer(settings: ServerSettings | null | undefined, bas
       s.subtitle_offset_ms != null ? normalizeSubtitleOffsetMs(s.subtitle_offset_ms) : base.subtitleOffsetMs,
     calendarReminders:
       typeof s.calendar_reminders === "boolean" ? s.calendar_reminders : base.calendarReminders,
+    navLayout: normalizeNavLayout(base.navLayout),
   };
 }
 
@@ -122,6 +132,7 @@ export function loadPrefs(): KadrPrefs {
       subtitleBackground: normalizeBackground(p.subtitleBackground, PREFS_DEFAULTS.subtitleBackground),
       subtitleOffsetMs: normalizeSubtitleOffsetMs(p.subtitleOffsetMs),
       calendarReminders: typeof p.calendarReminders === "boolean" ? p.calendarReminders : PREFS_DEFAULTS.calendarReminders,
+      navLayout: normalizeNavLayout(p.navLayout),
     };
   } catch {
     return { ...PREFS_DEFAULTS };
@@ -197,6 +208,8 @@ export function importSettingsPatch(value: unknown): Record<string, unknown> {
 export function applyPrefsToDocument(prefs: KadrPrefs) {
   const root = document.documentElement;
   root.classList.toggle("kadr-reduced-motion", prefs.reducedMotion);
+  root.classList.toggle("kadr-nav-side", prefs.navLayout === "side");
+  root.dataset.navLayout = prefs.navLayout;
   root.dataset.speed = String(prefs.playbackSpeed);
   root.dataset.subtitleSize = prefs.subtitleSize;
   root.dataset.subtitleBg = prefs.subtitleBackground;

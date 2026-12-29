@@ -11,6 +11,7 @@ members = [
     "crates/sc-cli",
     "crates/sc-source-engine",
     "crates/sc-plugin-host",
+    "crates/ua-resolver",
 ]
 
 [workspace.package]

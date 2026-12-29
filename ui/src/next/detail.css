@@ -910,6 +910,21 @@
   padding-bottom: 18px;
   border-bottom: 1px solid rgba(244, 238, 227, 0.10);
 }
+/* Season switcher in the episodes tab */
+.detail-layer.nx-dv-layer .nx-dv-season-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 clamp(14px, 1.8vw, 22px); }
+.detail-layer.nx-dv-layer .nx-dv-season-tab {
+  display: inline-flex; align-items: center; gap: 8px;
+  min-height: 36px; padding: 6px 14px;
+  border: 1px solid rgba(244, 238, 227, 0.14); border-radius: 999px;
+  background: transparent; color: var(--n-on-hall-soft);
+  font-family: var(--n-mono); font-size: 12.5px; font-weight: 500; letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: background-color var(--n-dur-fast) var(--n-ease-standard), color var(--n-dur-fast) var(--n-ease-standard), border-color var(--n-dur-fast) var(--n-ease-standard);
+}
+.detail-layer.nx-dv-layer .nx-dv-season-tab:hover { color: var(--n-on-hall); border-color: rgba(244, 238, 227, 0.28); background: rgba(244, 238, 227, 0.05); }
+.detail-layer.nx-dv-layer .nx-dv-season-tab:focus-visible { outline: 2px solid var(--n-signal-hall); outline-offset: 2px; }
+.detail-layer.nx-dv-layer .nx-dv-season-tab.is-on { color: var(--n-hall, #0b0d10); background: var(--n-signal-hall); border-color: var(--n-signal-hall); }
+.detail-layer.nx-dv-layer .nx-dv-season-tab-count { font-size: 11.5px; opacity: 0.7; }
 .detail-layer.nx-dv-layer .nx-dv-season { margin: clamp(24px, 3vw, 40px) 0 0; padding: 0; border: 0; }
 .detail-layer.nx-dv-layer .nx-dv-season:first-of-type { margin-top: 8px; }
 .detail-layer.nx-dv-layer .nx-dv-season-head {
@@ -1184,6 +1199,12 @@
   .detail-layer.nx-dv-layer .nx-dv-about-synopsis { font-size: 16px; }
   .detail-layer.nx-dv-layer .nx-dv-fact { grid-template-columns: minmax(88px, 32%) minmax(0, 1fr); gap: 4px 12px; }
   .detail-layer.nx-dv-layer .nx-dv-meta li + li::before { margin: 0 8px; }
+  /* Phones: the hero hugs its content — no tall empty hall below the buttons. */
+  .detail-layer.nx-dv-layer .nx-dv-hero { min-height: 0; }
+  .detail-layer.nx-dv-layer .nx-dv-hero-inner { padding-top: clamp(32px, 6dvh, 64px); padding-bottom: 20px; }
+  /* Meta line wraps cleanly: items get a gap instead of a dangling dot at line start. */
+  .detail-layer.nx-dv-layer .nx-dv-meta { gap: 4px 12px; }
+  .detail-layer.nx-dv-layer .nx-dv-meta li + li::before { content: none; display: none; }
   .detail-layer.nx-dv-layer .nx-dv-tags .kcol-new .kcol-input { flex-basis: 100%; }
   .detail-layer.nx-dv-layer .nx-dv-top { padding-top: 14px; }
   .detail-layer.nx-dv-layer .nx-dv-back,

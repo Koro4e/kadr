@@ -146,11 +146,20 @@ pub async fn title_media(
     State(state): State<AppState>,
     Path(id): Path<String>,
 ) -> ApiResult<Json<Value>> {
-    let title = state
-        .store
-        .get_title(&id)
-        .map_err(super::internal)?
-        .ok_or_else(|| ApiError::not_found("title not found"))?;
+    // Catalogue-only titles (`tmdb:movie:259695` / `tmdb:tv:224377`) have no
+    // local store row; their trailers and stills come straight from TMDB.
+    let remote_item = super::tmdb_provider_item_id(&id);
+    let title = if remote_item.is_some() {
+        None
+    } else {
+        Some(
+            state
+                .store
+                .get_title(&id)
+                .map_err(super::internal)?
+                .ok_or_else(|| ApiError::not_found("title not found"))?,
+        )
+    };
     let language = state.enrichment_language();
     let mut payload = serde_json::json!({
         "ok": true,
@@ -169,7 +178,7 @@ pub async fn title_media(
     if let Some(provider) = &state.metadata {
         payload["provider"] = serde_json::json!(provider.id());
     }
-    let Some(item_id) = title_item_id(&title) else {
+    let Some(item_id) = remote_item.or_else(|| title.as_ref().and_then(title_item_id)) else {
         payload["reason"] = serde_json::json!("not_matched");
         return Ok(Json(payload));
     };

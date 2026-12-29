@@ -276,6 +276,9 @@ pub struct CatalogItem {
     pub year: Option<String>,
     #[serde(default)]
     pub poster: Option<String>,
+    /// Provider-declared media kind (`movie` / `series`) when the row maps it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
 }
 
 /// Query passed to providers. `q` is already trimmed; empty q = no search.
@@ -290,6 +293,12 @@ pub struct SearchQuery {
     /// Optional per-row override of the manifest row (`rows[].id`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub row: Option<String>,
+    /// Intended release year; enables strict qualification when set.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub year: Option<u16>,
+    /// Original-language title used as an alternative for qualification.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub alt_title: Option<String>,
 }
 
 fn one() -> u32 {
@@ -303,6 +312,8 @@ impl SearchQuery {
             page: 1,
             kind: None,
             row: None,
+            year: None,
+            alt_title: None,
         }
     }
     pub fn is_empty(&self) -> bool {
@@ -310,11 +321,14 @@ impl SearchQuery {
     }
     pub fn cache_key(&self, provider: &str) -> String {
         format!(
-            "{}|{}|{}|{}",
+            "{}|{}|{}|{}|{}|{}|{}",
             provider,
             self.q.trim().to_lowercase(),
             self.page.max(1),
-            self.row.as_deref().unwrap_or("")
+            self.row.as_deref().unwrap_or(""),
+            self.kind.as_deref().unwrap_or("").trim().to_lowercase(),
+            self.year.map(|y| y.to_string()).unwrap_or_default(),
+            self.alt_title.as_deref().unwrap_or("").trim().to_lowercase(),
         )
     }
 }
@@ -392,6 +406,8 @@ mod tests {
             page: 1,
             kind: None,
             row: None,
+            year: None,
+            alt_title: None,
         };
         assert_eq!(a.cache_key("p"), b.cache_key("p"));
         let c = SearchQuery {
@@ -399,5 +415,12 @@ mod tests {
             ..b.clone()
         };
         assert_ne!(a.cache_key("p"), c.cache_key("p"));
+        // Same text with a different qualifier must not reuse the cached list.
+        let series = SearchQuery {
+            kind: Some("series".into()),
+            year: Some(2026),
+            ..b.clone()
+        };
+        assert_ne!(a.cache_key("p"), series.cache_key("p"));
     }
 }

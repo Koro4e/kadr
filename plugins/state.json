@@ -1,11 +1,43 @@
 {
   "version": 1,
   "plugins": {
+    "org.kadr.collaps": {
+      "enabled": true,
+      "quarantined": false
+    },
     "org.kadr.kinobase": {
       "enabled": true,
       "quarantined": false
     },
+    "org.kadr.ua-official": {
+      "enabled": true,
+      "quarantined": false
+    },
+    "org.kadr.lordfilm": {
+      "enabled": true,
+      "quarantined": false
+    },
+    "org.kadr.videohub": {
+      "enabled": true,
+      "quarantined": false
+    },
     "org.kadr.watch-availability.tmdb": {
+      "enabled": false,
+      "quarantined": false
+    },
+    "org.kadr.archive-public-domain": {
+      "enabled": true,
+      "quarantined": false
+    },
+    "org.kadr.rutube": {
+      "enabled": true,
+      "quarantined": false
+    },
+    "org.kadr.dailymotion": {
+      "enabled": false,
+      "quarantined": false
+    },
+    "org.kadr.vidlink": {
       "enabled": false,
       "quarantined": false
     }

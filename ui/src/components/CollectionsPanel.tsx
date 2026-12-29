@@ -353,8 +353,8 @@ export function CollectionsSection({ t, lang, ru, onOpenCard }: Props) {
           </h2>
           <p className="kcol-lead">
             {t(
-              "Group titles by occasion, director or mood. Collections live only on this computer.",
-              "Собирайте фильмы по поводу, режиссёру или настроению. Коллекции хранятся только на этом компьютере.",
+              "Group titles by occasion, director or mood. Collections live only on this device.",
+              "Собирайте фильмы по поводу, режиссёру или настроению. Коллекции хранятся только на этом устройстве.",
             )}
           </p>
         </div>

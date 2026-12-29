@@ -153,7 +153,7 @@ button.ghost:hover { color:#eef2f6; background:rgba(255,255,255,.05); }
   </header>
 
   <section id="pair" class="card" hidden>
-    <div class="muted">Введите код привязки, который показан на экране KADR.</div>
+    <div class="muted">Введите 6-значный код с экрана телевизора KADR — или код привязки из настроек KADR на ПК.</div>
     <form id="pair-form" autocomplete="off">
       <label for="code">Код из 6 цифр</label>
       <input id="code" name="code" inputmode="numeric" pattern="[0-9 ]{6,7}" maxlength="7" placeholder="000000" required autocomplete="one-time-code">
@@ -345,7 +345,11 @@ button.ghost:hover { color:#eef2f6; background:rgba(255,255,255,.05); }
           setToken(res.body.token);
           if (res.body.device_name) { try { $("name").value = res.body.device_name; } catch (e) {} }
           $("auto-note").textContent = "";
-          showGlobal(""); connect();
+          // LAN gateway mode: the same listener serves the full phone UI on `/`.
+          // Legacy loopback-only listener answers 404/401 there and keeps the D-pad.
+          fetch("/api/cast/status", { cache: "no-store", credentials: "same-origin" })
+            .then(function (r) { if (r.status === 200) { window.location.replace("/"); } else { showGlobal(""); connect(); } })
+            .catch(function () { showGlobal(""); connect(); });
         } else {
           $("auto-note").textContent = "";
           showGlobal((res.body && res.body.error) || "Не удалось привязать пульт");

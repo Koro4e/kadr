@@ -21,7 +21,7 @@ use percent_encoding::{percent_decode_str, utf8_percent_encode, AsciiSet, NON_AL
 use reqwest::header::{HeaderMap, HeaderName, HeaderValue};
 use serde_json::Value;
 
-use sc_plugins::{Capability, Manifest, ManifestError, RequestSpec};
+use sc_plugins::{Capability, Manifest, ManifestError, RequestSpec, RowSpec};
 
 use crate::models::{
     CatalogItem, Protocol, ProviderDescriptor, Quality, SearchQuery, SourceAttestation,
@@ -656,6 +656,15 @@ impl DeclarativeProvider {
         let Some(row) = row else {
             return Err(ProviderError::BadResponse("manifest has no rows".into()));
         };
+        self.fetch_catalog_row(row, q, cx).await
+    }
+
+    async fn fetch_catalog_row(
+        &self,
+        row: &RowSpec,
+        q: &SearchQuery,
+        cx: &CallCtx,
+    ) -> Result<Vec<CatalogItem>, ProviderError> {
         let base = if row.request.url.contains("{base}") {
             self.base()?
         } else {
@@ -693,6 +702,7 @@ impl DeclarativeProvider {
                 .unwrap_or_else(|| item_id.clone());
             let subtitle = row.map.subtitle.as_deref().and_then(|p| pointer(it, p)).and_then(value_to_string);
             let year = row.map.year.as_deref().and_then(|p| pointer(it, p)).and_then(value_to_string);
+            let kind = row.map.kind.as_deref().and_then(|p| pointer(it, p)).and_then(value_to_string);
             let poster = row.map.poster.as_deref().and_then(|p| pointer(it, p)).and_then(|v| {
                 let raw = value_to_string(v)?;
                 if raw.starts_with("http://") || raw.starts_with("https://") {
@@ -708,6 +718,7 @@ impl DeclarativeProvider {
                 subtitle,
                 year,
                 poster,
+                kind,
             });
         }
         Ok(out)
@@ -998,6 +1009,7 @@ impl SourceProvider for DeclarativeProvider {
             subtitle: None,
             year: None,
             poster: None,
+            kind: None,
         };
         let mut out = self.resolve(&item, cx).await?;
         // Best-effort title from `/metadata/title` when the response carries it:

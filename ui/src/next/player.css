@@ -1390,6 +1390,438 @@
   box-shadow: inset 2px 0 0 var(--n-signal-hall, #ec5a42) !important;
 }
 
+/* --- Панели плеера «Источник» и «Серии»: та же тёплая поверхность .pp-* --- */
+.player .pp-panel--list,
+.player .pp-panel--episodes {
+  width: min(400px, 100%);
+}
+.player .pp-refresh {
+  width: 36px;
+  height: 36px;
+  margin-left: auto;
+}
+.player .pp-group {
+  padding: 10px 4px 4px;
+  color: var(--nxp-soft, #bfb5a5);
+  font-family: var(--n-mono, "JetBrains Mono", ui-monospace, Consolas, monospace);
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.player .pp-src-row {
+  justify-content: flex-start;
+  gap: 10px;
+}
+.player .pp-src-icon {
+  flex: none;
+  display: inline-flex;
+  color: var(--nxp-soft, #bfb5a5);
+}
+.player .pp-src-row.is-on .pp-src-icon {
+  color: var(--n-signal-hall, #ec5a42);
+}
+.player .pp-src-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+.player .pp-src-sub {
+  max-width: 100%;
+  color: var(--nxp-soft, #bfb5a5);
+  font-family: var(--n-mono, "JetBrains Mono", ui-monospace, Consolas, monospace);
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.player .pp-row:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.player .pp-row:disabled:hover {
+  background: transparent;
+}
+.player .pp-spin {
+  animation: pp-spin 0.9s linear infinite;
+}
+@keyframes pp-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.player .pp-error,
+.player .pp-error svg {
+  color: var(--n-signal-hall, #ec5a42);
+}
+/* --- «Серии»: минималистичная панель выбора серии в плеере --- */
+/* Селектор с #root и !important перебивает старые html.v9-правила для .pp-panel/.pp-head/.pp-title/.pp-hint. */
+html body #root .player .pp-panel.pp-panel--episodes {
+  display: flex !important;
+  flex-direction: column !important;
+  width: min(360px, 100%) !important;
+  max-height: min(70vh, calc(100dvh - 192px), 560px) !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  overscroll-behavior: contain !important;
+  border: 1px solid rgba(244, 238, 227, 0.12) !important;
+  border-radius: 12px !important;
+  background: #171614 !important;
+  background-image: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  box-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.8) !important;
+  color: #f4eee3 !important;
+}
+html body #root .player .pp-panel.pp-panel--episodes .pp-head {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  flex: none !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 14px 12px 10px 16px !important;
+  border: 0 !important;
+  border-bottom: 0 !important;
+}
+html body #root .player .pp-panel.pp-panel--episodes .pp-head-main {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+}
+html body #root .player .pp-panel.pp-panel--episodes .pp-title {
+  margin: 0 !important;
+  padding: 0 !important;
+  font-family: var(--n-sans, "Golos Text", system-ui, sans-serif) !important;
+  font-size: 15px !important;
+  font-weight: 600 !important;
+  line-height: 1.25 !important;
+  letter-spacing: -0.01em !important;
+  text-transform: none !important;
+  color: #f4eee3 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+html body #root .player .pp-panel.pp-panel--episodes .pp-sub {
+  margin: 2px 0 0 !important;
+  padding: 0 !important;
+  font-family: var(--n-sans, "Golos Text", system-ui, sans-serif) !important;
+  font-size: 12px !important;
+  font-weight: 400 !important;
+  line-height: 1.3 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+  color: rgba(244, 238, 227, 0.48) !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+html body #root .player .pp-panel.pp-panel--episodes .pp-hint {
+  flex: none !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  height: 22px !important;
+  margin: 0 !important;
+  padding: 0 8px !important;
+  border: 0 !important;
+  border-radius: 6px !important;
+  background: rgba(244, 238, 227, 0.07) !important;
+  color: rgba(244, 238, 227, 0.7) !important;
+  font-family: var(--n-mono, "JetBrains Mono", ui-monospace, Consolas, monospace) !important;
+  font-size: 10.5px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0.03em !important;
+  line-height: 1 !important;
+}
+html body #root .player .pp-panel.pp-panel--episodes .pp-close {
+  flex: none !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 30px !important;
+  height: 30px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 8px !important;
+  background: transparent !important;
+  color: rgba(244, 238, 227, 0.55) !important;
+  cursor: pointer !important;
+  transition: background-color 140ms ease, color 140ms ease !important;
+}
+html body #root .player .pp-panel.pp-panel--episodes .pp-close:hover {
+  background: rgba(244, 238, 227, 0.08) !important;
+  color: #f4eee3 !important;
+}
+html body #root .player .pp-panel.pp-panel--episodes .pp-chips {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  padding: 0 12px 10px;
+}
+html body #root .player .pp-panel.pp-panel--episodes .pp-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  margin: 0;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: rgba(244, 238, 227, 0.55);
+  font-family: var(--n-sans, "Golos Text", system-ui, sans-serif);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+html body #root .player .pp-panel.pp-panel--episodes .pp-chip:hover {
+  background: rgba(244, 238, 227, 0.06);
+  color: #f4eee3;
+}
+html body #root .player .pp-panel.pp-panel--episodes .pp-chip.is-on {
+  background: rgba(244, 238, 227, 0.11);
+  color: #f4eee3;
+  font-weight: 600;
+}
+html body #root .player .pp-panel.pp-panel--episodes .pp-chip:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+html body #root .player .pp-panel.pp-panel--episodes .pp-ep-grid {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin: 0;
+  padding: 2px 8px 8px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(244, 238, 227, 0.16) transparent;
+  scroll-padding-block: 8px;
+}
+html body #root .player .pp-panel.pp-panel--episodes .pp-ep {
+  position: relative;
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 10px;
+  width: 100%;
+  min-height: 42px;
+  margin: 0;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #f4eee3;
+  font-family: var(--n-sans, "Golos Text", system-ui, sans-serif);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.25;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+html body #root .player .pp-panel.pp-panel--episodes .pp-ep:hover {
+  background: rgba(244, 238, 227, 0.055);
+}
+html body #root .player .pp-panel.pp-panel--episodes .pp-ep.is-on {
+  background: rgba(244, 164, 92, 0.11);
+  box-shadow: inset 2px 0 0 #f4a45c;
+}
+html body #root .player .pp-panel.pp-panel--episodes .pp-ep-num {
+  font-family: var(--n-mono, "JetBrains Mono", ui-monospace, Consolas, monospace);
+  font-size: 11.5px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: rgba(244, 238, 227, 0.4);
+}
+html body #root .player .pp-panel.pp-panel--episodes .pp-ep.is-on .pp-ep-num {
+  color: #ffbe85;
+}
+html body #root .player .pp-panel.pp-panel--episodes .pp-ep-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: rgba(244, 238, 227, 0.86);
+}
+html body #root .player .pp-panel.pp-panel--episodes .pp-ep.is-on .pp-ep-title {
+  color: #fff;
+  font-weight: 600;
+}
+html body #root .player .pp-panel.pp-panel--episodes .pp-ep.is-on .pp-ep-title::after {
+  content: "";
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin-left: 8px;
+  border-radius: 50%;
+  background: #f4a45c;
+  vertical-align: 2px;
+}
+html body #root .player .pp-panel.pp-panel--episodes .pp-ep-meta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 16px;
+  font-family: var(--n-mono, "JetBrains Mono", ui-monospace, Consolas, monospace);
+  font-size: 10.5px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+  color: rgba(244, 238, 227, 0.38);
+  white-space: nowrap;
+}
+html body #root .player .pp-panel.pp-panel--episodes .pp-ep.is-busy .pp-ep-meta {
+  color: #ffbe85;
+}
+html body #root .player .pp-panel.pp-panel--episodes .pp-ep:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+html body #root .player .pp-panel.pp-panel--episodes .pp-note {
+  margin: 8px 16px 12px !important;
+  padding: 0 !important;
+}
+html body #root .player .pp-panel.pp-panel--episodes .pp-ep-skel {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 2px 8px 10px;
+}
+html body #root .player .pp-panel.pp-panel--episodes .pp-ep-skel-row {
+  display: flex;
+  align-items: center;
+  height: 42px;
+  padding: 0 10px;
+}
+html body #root .player .pp-panel.pp-panel--episodes .pp-ep-skel-row i {
+  display: block;
+  width: 58%;
+  height: 11px;
+  border-radius: 5px;
+  background: linear-gradient(90deg, rgba(244, 238, 227, 0.05) 25%, rgba(244, 238, 227, 0.1) 37%, rgba(244, 238, 227, 0.05) 63%);
+  background-size: 400% 100%;
+  animation: pp-ep-shimmer 1.4s ease infinite;
+}
+html body #root .player .pp-panel.pp-panel--episodes .pp-ep-skel-row:nth-child(even) i {
+  width: 42%;
+}
+@keyframes pp-ep-shimmer {
+  0% { background-position: 100% 0; }
+  100% { background-position: 0 0; }
+}
+html body #root .player .pp-panel.pp-panel--episodes .pp-ep-nav {
+  flex: none;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  margin: 0;
+  padding: 6px 8px 8px;
+  border-top: 1px solid rgba(244, 238, 227, 0.08);
+}
+html body #root .player .pp-panel.pp-panel--episodes .pp-ep-navbtn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  margin: 0;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #f4eee3;
+  font-family: var(--n-sans, "Golos Text", system-ui, sans-serif);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+html body #root .player .pp-panel.pp-panel--episodes .pp-ep-navbtn.is-next {
+  justify-content: flex-end;
+  text-align: right;
+}
+html body #root .player .pp-panel.pp-panel--episodes .pp-ep-navbtn:hover:not(:disabled) {
+  background: rgba(244, 238, 227, 0.06);
+}
+html body #root .player .pp-panel.pp-panel--episodes .pp-ep-navbtn:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+html body #root .player .pp-panel.pp-panel--episodes .pp-ep-navbtn > svg {
+  flex: none;
+  color: rgba(244, 238, 227, 0.5);
+}
+html body #root .player .pp-panel.pp-panel--episodes .pp-ep-navtext {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+html body #root .player .pp-panel.pp-panel--episodes .pp-ep-navtext small {
+  font-family: var(--n-mono, "JetBrains Mono", ui-monospace, Consolas, monospace);
+  font-size: 9.5px;
+  font-weight: 500;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: rgba(244, 238, 227, 0.4);
+}
+html body #root .player .pp-panel.pp-panel--episodes .pp-ep-navtext strong {
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+html body #root .player .pp-panel.pp-panel--episodes .pp-sr {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  clip: rect(0 0 0 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+html body #root .player .pp-panel.pp-panel--episodes .pp-ep:focus-visible,
+html body #root .player .pp-panel.pp-panel--episodes .pp-chip:focus-visible,
+html body #root .player .pp-panel.pp-panel--episodes .pp-close:focus-visible,
+html body #root .player .pp-panel.pp-panel--episodes .pp-ep-navbtn:focus-visible {
+  outline: 2px solid #f3ecdd !important;
+  outline-offset: -2px !important;
+  box-shadow: none !important;
+  background-color: rgba(244, 238, 227, 0.06) !important;
+  border-color: transparent !important;
+  color: #f4eee3 !important;
+}
+html body #root .player .pp-panel.pp-panel--episodes .pp-ep.is-on:focus-visible {
+  background-color: rgba(244, 164, 92, 0.14) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  html body #root .player .pp-panel.pp-panel--episodes .pp-spin,
+  html body #root .player .pp-panel.pp-panel--episodes .pp-ep-skel-row i { animation: none !important; }
+}
+html.kadr-reduced-motion html body #root .player .pp-panel.pp-panel--episodes .pp-spin,
+html.kadr-reduced-motion html body #root .player .pp-panel.pp-panel--episodes .pp-ep-skel-row i { animation: none !important; }
+html.kadr-reduced-motion html body #root .player .pp-panel.pp-panel--episodes .pp-ep,
+html.kadr-reduced-motion html body #root .player .pp-panel.pp-panel--episodes .pp-chip,
+html.kadr-reduced-motion html body #root .player .pp-panel.pp-panel--episodes .pp-close,
+html.kadr-reduced-motion html body #root .player .pp-panel.pp-panel--episodes .pp-ep-navbtn { transition: none !important; }
+
 /* --- Меню субтитров и транскрипт: те же тёплые поверхности и пол 12.5px --- */
 .player .kadr-subs-menu,
 .player .kadr-transcript {

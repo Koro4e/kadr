@@ -98,6 +98,9 @@ pub struct RowMap {
     pub poster: Option<String>,
     #[serde(default)]
     pub year: Option<String>,
+    /// Optional JSON pointer to the provider's media kind (`movie` / `series`).
+    #[serde(default)]
+    pub kind: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

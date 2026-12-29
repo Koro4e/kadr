@@ -44,7 +44,8 @@
       "items_pointer": "/items",
       "map": {
         "title": "/title",
-        "url": "/page"
+        "url": "/page",
+        "kind": "/kind"
       }
     }
   ],
