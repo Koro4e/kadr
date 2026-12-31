@@ -583,7 +583,7 @@ impl RemoteHub {
             let trimmed = name.trim();
             let cleaned: String = trimmed.chars().filter(|c| !c.is_control()).take(40).collect();
             if cleaned.is_empty() {
-                "РџСѓР»СЊС‚".to_owned()
+                "Пульт".to_owned()
             } else {
                 cleaned
             }
@@ -1434,7 +1434,7 @@ fn http_response(code: u16, content_type: &str, body: &[u8], extra_headers: &[(&
         body.len()
     );
     if content_type == "text/html; charset=utf-8" {
-        head.push_str("Content-Security-Policy: default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self' ws: wss:; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'\r\n");
+        head.push_str("Content-Security-Policy: default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self' ws: wss:; img-src 'self' data:; font-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'\r\n");
     }
     for (name, value) in extra_headers {
         head.push_str(&format!("{name}: {value}\r\n"));
@@ -1468,7 +1468,7 @@ fn allowed_methods(path: &str) -> Option<&'static str> {
 const MAX_GATEWAY_BODY_BYTES: usize = 2 * 1024 * 1024;
 const TV_PAGE_HTML: &str = include_str!("../assets/tv_page.html");
 const QUICK_PAGE_HTML: &str = include_str!("../assets/quick_remote.html");
-const QUICK_EXPIRED_HTML: &str = "<!doctype html><html lang=\"ru\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><meta name=\"robots\" content=\"noindex,nofollow\"><title>KADR В· QR СѓСЃС‚Р°СЂРµР»</title></head><body style=\"margin:0;background:#07080a;color:#f4f6f8;font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;text-align:center\"><div style=\"max-width:320px;padding:24px\"><div style=\"font-weight:700;font-size:20px\">QR-РєРѕРґ СѓСЃС‚Р°СЂРµР»</div><div style=\"margin-top:10px;font-size:14px;line-height:1.55;color:rgba(238,242,246,.62)\">РћС‚РєСЂРѕР№С‚Рµ РЅР° СЌРєСЂР°РЅРµ С‚РµР»РµРІРёР·РѕСЂР° СЃРІРµР¶РёР№ QR-РєРѕРґ Рё РЅР°РІРµРґРёС‚Рµ РєР°РјРµСЂСѓ РµС‰С‘ СЂР°Р·.</div></div></body></html>";
+const QUICK_EXPIRED_HTML: &str = "<!doctype html><html lang=\"ru\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><meta name=\"robots\" content=\"noindex,nofollow\"><title>KADR · QR устарел</title><style>body{margin:0;min-height:100vh;box-sizing:border-box;padding:32px 24px;display:flex;flex-direction:column;justify-content:flex-end;background:#0a0a0b;color:#f5f5f4;font-family:system-ui,sans-serif}h1{margin:0;font-size:44px;line-height:1;letter-spacing:-.02em}p{margin:16px 0 0;max-width:340px;font-size:17px;line-height:1.5;color:#b5b5b2}@media(prefers-color-scheme:light){body{background:#f4f4f2;color:#0a0a0b}p{color:#55554f}}</style></head><body><h1>QR-код устарел</h1><p>Откройте на экране телевизора свежий QR-код и наведите камеру ещё раз.</p></body></html>";
 
 fn cookie_value(headers: &HashMap<String, String>, name: &str) -> Option<String> {
     let raw = headers.get("cookie")?;
@@ -2049,7 +2049,7 @@ async fn handle_gateway(
         let body = if valid { QUICK_PAGE_HTML } else { QUICK_EXPIRED_HTML };
         let code = if valid { 200 } else { 410 };
         let head = format!(
-            "HTTP/1.1 {} {}\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nCache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nX-Content-Type-Options: nosniff\r\nContent-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self' ws:; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'\r\nConnection: close\r\n\r\n",
+            "HTTP/1.1 {} {}\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nCache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nX-Content-Type-Options: nosniff\r\nContent-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self' ws:; img-src data:; font-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'\r\nConnection: close\r\n\r\n",
             code,
             status_text(code),
             body.len()
@@ -2666,7 +2666,7 @@ mod tests {
         let grant2 = hub.pair(&info2.code, "", "192.168.1.43".parse().unwrap(), now()).unwrap();
         assert_ne!(grant.token, grant2.token);
         assert_ne!(grant.device_id, grant2.device_id);
-        assert_eq!(grant2.device_name, "РџСѓР»СЊС‚", "empty name gets a default");
+        assert_eq!(grant2.device_name, "Пульт", "empty name gets a default");
         // One-time: the first code cannot be reused even after a new code was issued.
         assert_eq!(hub.pair(&info.code, "again", peer, now()), Err(PairError::Invalid));
         // Two devices fill max_devices=2: the host is told about the limit
@@ -3026,7 +3026,7 @@ mod tests {
         assert_eq!(status, 200);
         assert!(head.contains("text/html; charset=utf-8"), "{head}");
         assert!(head.to_ascii_lowercase().contains("content-security-policy"), "{head}");
-        assert!(body.contains("РџСѓР»СЊС‚") && body.contains("/remote/api/pair") && !body.contains("http://cdn"), "page is self-contained");
+        assert!(body.contains("Пульт") && body.contains("/remote/api/pair") && !body.contains("http://cdn"), "page is self-contained");
         for path in ["/", "/api/health", "/api/catalog", "/api/titles/x", "/api/play/x", "/remote/../api/catalog", "/remote/ws/extra"] {
             let (status, _, _) = http_exchange(bound, &format!("GET {path} HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n")).await;
             assert_eq!(status, 404, "{path} must not be reachable on the LAN listener");

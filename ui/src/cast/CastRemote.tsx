@@ -2,8 +2,9 @@
 // полноэкранном слое TvCastLayer — одни и те же контролы, состояния и ошибки.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  Check, ChevronLeft, ChevronRight, CircleAlert, Cloud, ListVideo, Loader2, Pause, Play,
-  RefreshCw, RotateCcw, RotateCw, SkipBack, SkipForward, Square, Subtitles, Tv, Unplug,
+  AudioLines, Check, ChevronDown, ChevronRight, ChevronUp, CircleAlert, Cloud, Layers, ListVideo,
+  Loader2, Minus, Pause, Play, Plus, RefreshCw, RotateCcw, RotateCw, SkipBack, SkipForward, Square,
+  Tv, Unplug,
   Volume1, Volume2, VolumeX, Wifi, WifiOff, X,
 } from "lucide-react";
 import {
@@ -20,6 +21,8 @@ export type CastRemoteProps = {
   cloud?: boolean;
   /** Последний load, отправленный с этого телефона: серии, дорожки, постер. */
   load?: CastLoad | null;
+  /** Широкий кадр фильма из каталога; без него на экране пульта живёт постер. */
+  backdrop?: string | null;
   pendingRequest?: string | null;
   /** Внешняя подготовка потока (AppContext.startTvPlay). */
   externalBusy?: boolean;
@@ -78,7 +81,7 @@ function remoteErrorText(raw: string | undefined, ru: boolean, fallback: string)
 
 export function CastRemote(props: CastRemoteProps) {
   const {
-    ru, receiver, cloud, load, pendingRequest, externalBusy, externalBusyText,
+    ru, receiver, cloud, load, backdrop, pendingRequest, externalBusy, externalBusyText,
     externalError, queuedTitle, onRetry, onDismissError, onCommand, onStop, onRelease,
     onRefresh, onToast, onClearPending, onPlayIdle, onPickEpisode, onOpenEpisodes, onOpenSources,
     idPrefix = "tvCast", className,
@@ -98,6 +101,7 @@ export function CastRemote(props: CastRemoteProps) {
   const pendingRef = useRef("");
   const [cmdError, setCmdError] = useState("");
   const [notice, setNotice] = useState("");
+  const [brokenArt, setBrokenArt] = useState<Record<string, boolean>>({});
   const [panel, setPanel] = useState<"episodes" | "audio" | null>(null);
   const [optimisticPlay, setOptimisticPlayState] = useState<boolean | null>(null);
   const [seekTarget, setSeekTargetState] = useState<number | null>(null);
@@ -294,7 +298,7 @@ export function CastRemote(props: CastRemoteProps) {
   const title = now?.title || load?.item.title || "";
   const subtitle = now?.subtitle || load?.item.subtitle || "";
   const episodeTag = isSeries && (curEpisodeNo > 0 || (optimisticEpisode?.episode || 0) > 0)
-    ? `${curSeason > 0 ? `S${String(curSeason).padStart(2, "0")}` : ""}${curEpisodeNo > 0 ? `E${String(curEpisodeNo).padStart(2, "0")}` : ""}`
+    ? [curSeason > 0 ? `Сезон ${curSeason}` : "", curEpisodeNo > 0 ? `${curSeason > 0 ? "серия" : "Серия"} ${curEpisodeNo}` : ""].filter(Boolean).join(", ")
     : "";
 
   /* ── play / pause / idle ────────────────────────────────── */
@@ -670,9 +674,19 @@ export function CastRemote(props: CastRemoteProps) {
     return () => window.clearTimeout(t);
   }, [panelOpen, panel, activeSeason]);
 
-  const statusLabel = status === "idle" && hasMedia ? (ru ? "Готово к запуску" : "Ready") : castStatusLabel(status, ru);
-  const StatusIcon = status === "playing" ? Play : starting ? Loader2 : status === "paused" ? Pause : status === "ended" ? Check : CircleAlert;
-  const statusSpin = status === "loading" || status === "buffering";
+  // Список закрывает клавиши на любом экране: фокус переходит в него и возвращается обратно.
+  useEffect(() => {
+    if (!panel || typeof window === "undefined") return;
+    const triggerId = `${idPrefix}${panel === "audio" ? "AudioBtn" : "EpisodesBtn"}`;
+    panelRef.current?.querySelector<HTMLElement>(".tv-panel__close")?.focus({ preventScroll: true });
+    return () => {
+      window.requestAnimationFrame(() => {
+        const active = document.activeElement;
+        if (!active || active === document.body) document.getElementById(triggerId)?.focus({ preventScroll: true });
+      });
+    };
+  }, [idPrefix, panel]);
+
   const primaryLabel = effectivePlaying
     ? ru ? "Пауза" : "Pause"
     : !hasSession && pendingTvLooksQueued(queuedTitle)
@@ -691,6 +705,49 @@ export function CastRemote(props: CastRemoteProps) {
             ? "paused"
             : "idle";
 
+  // Вся строка состояния живёт на кадре: одна, без повторов под кнопками.
+  const stageLabel = !online
+    ? ru ? "Ждём телевизор" : "Waiting for the TV"
+    : pendingAction === "seek"
+      ? ru ? "Перемотка" : "Seeking"
+      : status === "loading" || status === "buffering"
+        ? ru ? "Телевизор загружает поток…" : "TV is loading the stream…"
+        : status === "error"
+          ? ru ? "Ошибка на ТВ — нажмите «Повторить»" : "TV error — press Retry"
+          : pendingAction === "episode"
+            ? ru ? "Запускаем серию на телевизоре…" : "Starting the episode on the TV…"
+            : pendingAction === "cast" || externalBusy
+              ? ru ? "Готовим поток для телевизора…" : "Preparing the stream for the TV…"
+              : status === "paused"
+                ? ru ? "Пауза на телевизоре" : "Paused on TV"
+                : status === "ended" || status === "unsupported" || status === "stopped" || status === "blocked"
+                  ? castStatusLabel(status, ru)
+                  : effectivePlaying
+                    ? ru ? "Играет на телевизоре" : "Playing on TV"
+                    : hasSession ? ru ? "Готово к воспроизведению" : "Ready to play" : ru ? "Телевизор подключён" : "TV connected";
+  const stageBusy = online && (status === "loading" || status === "buffering" || Boolean(externalBusy) || ["seek", "episode", "cast"].includes(pendingAction));
+  const StageIcon = !online
+    ? WifiOff
+    : stageBusy
+      ? Loader2
+      : status === "error" || status === "unsupported"
+        ? CircleAlert
+        : status === "ended"
+          ? Check
+          : status === "paused"
+            ? Pause
+            : hasSession ? Play : Tv;
+
+  const wideArt = backdrop && !brokenArt[backdrop] ? backdrop : "";
+  const posterArt = poster && !brokenArt[poster] ? poster : "";
+  const art = wideArt || posterArt;
+  const breakArt = (url: string) => setBrokenArt((prev) => ({ ...prev, [url]: true }));
+  const meta = [
+    hasMedia ? (isSeries ? (ru ? "Сериал" : "Series") : ru ? "Фильм" : "Film") : "",
+    episodeTag,
+    sourceLabel,
+  ].filter(Boolean);
+
   return (
     <div
       className={`tv-remote cast-remote${online ? "" : " is-offline"}${className ? ` ${className}` : ""}`}
@@ -698,15 +755,15 @@ export function CastRemote(props: CastRemoteProps) {
       data-cast-status={status}
     >
       {!online && (
-        <div className="tv-note tv-note--warn tv-remote__banner" role="status">
-          <WifiOff size={16} aria-hidden="true" />
+        <div className="tv-note tv-note--warn" role="status">
+          <WifiOff size={18} aria-hidden="true" />
           <span>
             {ru
               ? `«${receiver.name || "Телевизор"}» сейчас не в сети. Включите ТВ и откройте KADR‑ТВ — пульт оживёт сам, как только появится связь.`
               : `“${receiver.name || "TV"}” is offline. Turn on the TV and open KADR TV — the remote reconnects automatically.`}
           </span>
           {onRefresh && (
-            <button type="button" className="tv-linkbtn" onClick={onRefresh}>
+            <button type="button" className="btn btn--sm" onClick={onRefresh}>
               <RefreshCw size={14} aria-hidden="true" /> {ru ? "Проверить" : "Check"}
             </button>
           )}
@@ -714,8 +771,8 @@ export function CastRemote(props: CastRemoteProps) {
       )}
 
       {externalBusy && (
-        <div className="tv-note tv-remote__banner" role="status">
-          <Loader2 size={16} className="cast-spin" aria-hidden="true" />
+        <div className="tv-note" role="status">
+          <Loader2 size={18} className="cast-spin" aria-hidden="true" />
           <span>
             {externalBusyText || (ru ? "Готовим поток для телевизора…" : "Preparing the stream for your TV…")}
             {queuedTitle ? ` ${ru ? "Фильм" : "Film"} «${queuedTitle}».` : ""}
@@ -724,74 +781,109 @@ export function CastRemote(props: CastRemoteProps) {
       )}
 
       {externalError && (
-        <div className="tv-error tv-remote__alert" role="alert">
-          <span>
-            {queuedTitle && <strong className="tv-remote__alert-title">{queuedTitle}: </strong>}
+        <div className="tv-error" role="alert">
+          <CircleAlert size={18} aria-hidden="true" />
+          <span className="tv-error__text">
+            {queuedTitle && <strong>{queuedTitle}: </strong>}
             {externalError}
           </span>
-          <span className="tv-remote__alert-actions">
+          <span className="tv-error__actions">
             {onRetry && (
-              <button type="button" onClick={onRetry}>{ru ? "Повторить" : "Retry"}</button>
+              <button type="button" className="btn btn--sm" onClick={onRetry}>{ru ? "Повторить" : "Retry"}</button>
             )}
             {onDismissError && (
-              <button type="button" onClick={onDismissError}>{ru ? "Скрыть" : "Dismiss"}</button>
+              <button type="button" className="btn btn--sm" onClick={onDismissError}>{ru ? "Скрыть" : "Dismiss"}</button>
             )}
           </span>
         </div>
       )}
 
-      {cmdError && (
-        <div className="tv-error tv-remote__alert" role="alert">
-          <span>{cmdError}</span>
-          <span className="tv-remote__alert-actions">
-            <button type="button" onClick={() => setCmdError("")}>{ru ? "Скрыть" : "Dismiss"}</button>
+      {cmdError && panel !== "episodes" && (
+        <div className="tv-error" role="alert">
+          <CircleAlert size={18} aria-hidden="true" />
+          <span className="tv-error__text">{cmdError}</span>
+          <span className="tv-error__actions">
+            <button type="button" className="btn btn--sm" onClick={() => setCmdError("")}>{ru ? "Скрыть" : "Dismiss"}</button>
           </span>
         </div>
       )}
 
       <div className="tv-remote__grid">
-        <section className="tv-now" aria-label={ru ? "Сейчас на телевизоре" : "Now on TV"}>
-          <div className={`tv-now__art${poster ? " has-poster" : ""}`}>
-            {poster ? (
-              <img className="tv-now__img" src={poster} alt="" aria-hidden="true" />
-            ) : (
-              <div className="tv-now__blank" aria-hidden="true"><Tv size={44} strokeWidth={1.1} /></div>
-            )}
-            <div className="tv-now__shade" aria-hidden="true" />
-            <div className="tv-now__caption">
-              <div className="tv-now__eyebrow">
-                <span className={`tv-live${playingNow && online ? " is-live" : ""}`} aria-hidden="true" />
-                {hasMedia ? (isSeries ? (ru ? "Сериал" : "Series") : ru ? "Фильм" : "Film") : ru ? "Телевизор" : "Television"}
-                {episodeTag ? ` · ${episodeTag}` : ""}
-              </div>
-              <h2 className="tv-now__title">{title || (ru ? "Пока ничего не играет" : "Nothing is playing yet")}</h2>
-              {subtitle && <div className="tv-now__subtitle">{subtitle}</div>}
-              {!title && (
-                <p className="tv-now__empty">
-                  {ru
-                    ? "Откройте каталог и нажмите «Смотреть» у любого фильма — он появится здесь и запустится на телевизоре."
-                    : "Open the catalog and press “Watch” on any film — it will appear here and start on your TV."}
-                </p>
-              )}
-              {sourceLabel && <div className="tv-now__provider">{sourceLabel}</div>}
+        <section
+          className={`tv-now${art ? " on-image has-art" : ""}${art && !wideArt ? " has-poster" : ""}`}
+          aria-label={ru ? "Сейчас на телевизоре" : "Now on TV"}
+        >
+          {art && (
+            <div className="tv-now__media" aria-hidden="true">
+              <img key={art} className="tv-now__img" src={art} alt="" onError={() => breakArt(art)} />
+              <div className="tv-now__shade" />
+              {!wideArt && <img className="tv-now__poster" src={art} alt="" />}
             </div>
+          )}
+
+          <div className="tv-now__top">
+            <span className={`tv-now__status is-${tone}`} role="status" aria-live="polite">
+              <StageIcon
+                size={16}
+                className={stageBusy ? "cast-spin" : ""}
+                fill={StageIcon === Play || StageIcon === Pause ? "currentColor" : "none"}
+                aria-hidden="true"
+              />
+              {stageLabel}
+            </span>
+            <span className="tv-now__device">
+              {cloud ? <Cloud size={16} aria-hidden="true" /> : online ? <Wifi size={16} aria-hidden="true" /> : <WifiOff size={16} aria-hidden="true" />}
+              <span className="tv-now__device-name">{receiver.name || (ru ? "Телевизор" : "TV")}</span>
+              <span className="sr-only">
+                {cloud ? (ru ? "облако" : "cloud") : "LAN"}, {online ? (ru ? "в сети" : "online") : ru ? "не в сети" : "offline"}
+              </span>
+            </span>
           </div>
 
-      {hasMedia && (
-          <div className="tv-progress tv-progress--live">
-            <div className="tv-progress__meta">
-              <span className={`tv-progress__status tv-status-pill is-${tone}`} role="status" aria-live="polite">
-                <StatusIcon size={14} className={statusSpin || pendingAction === "seek" ? "cast-spin" : ""} aria-hidden="true" />
-                {online ? statusLabel : ru ? "Не в сети" : "Offline"}
-                {pendingAction === "seek" ? (ru ? " · перемотка" : " · seeking") : ""}
-              </span>
-              <span className="tv-progress__time" aria-label={ru ? "Время воспроизведения" : "Playback time"}>
-                {formatCastClock(shownPos)}{duration > 0.5 ? ` / ${formatCastClock(duration)}` : ""}
-              </span>
-            </div>
+          <div className={`tv-now__notice${notice ? " is-visible" : ""}`} role="status" aria-live="polite">
+            {notice}
+          </div>
 
-            <div className="tv-seek">
-              <input
+          <div className="tv-now__body">
+            {meta.length > 0 && (
+              <div className="tv-now__meta">
+                {meta.map((part) => <span key={part}>{part}</span>)}
+              </div>
+            )}
+            <h2 className={`tv-now__title${title.length > 34 ? " is-long" : title.length > 16 ? " is-medium" : ""}`}>
+              {title || (ru ? "Пока ничего не играет" : "Nothing is playing yet")}
+            </h2>
+            {subtitle && <div className="tv-now__subtitle">{subtitle}</div>}
+            {!title && (
+              <p className="tv-now__empty">
+                {ru
+                  ? "Откройте каталог и нажмите «Смотреть» у любого фильма — он появится здесь и запустится на телевизоре."
+                  : "Open the catalog and press “Watch” on any film — it will appear here and start on your TV."}
+              </p>
+            )}
+
+            {state?.error && (
+              <div className="tv-error" role="alert">
+                <span className="tv-error__text">{castErrorText(state.error, ru)}</span>
+                {canControl && (
+                  <button type="button" className="btn btn--sm" onClick={() => void togglePlayback()} disabled={busy}>{ru ? "Повторить" : "Retry"}</button>
+                )}
+              </div>
+            )}
+            {state?.diag && !state?.error && (
+              <span className="tv-now__diag" role="status" title={ru ? "Телевизор пока не продвинулся — диагностика для поиска причины" : "The TV hasn't made progress yet — diagnostic for troubleshooting"}>
+                {state.diag}
+              </span>
+            )}
+            {status === "unsupported" && !state?.error && (
+              <div className="tv-error" role="alert">
+                <span className="tv-error__text">{ru ? "Телевизор не может открыть этот поток. Выберите другой источник или серию." : "The TV can’t play this stream. Pick another source or episode."}</span>
+              </div>
+            )}
+
+            {hasMedia && (
+              <div className={`tv-seek${dragPos != null ? " is-dragging" : ""}`}>
+                <input
                 id={id("Seek")}
                 data-cast="seek"
                 className="tv-seek__input"
@@ -822,152 +914,18 @@ export function CastRemote(props: CastRemoteProps) {
                   if (/^(Arrow|Home|End|Page)/.test(e.key)) void commitSeek();
                 }}
               />
-              <div className="tv-seek__scale" aria-hidden="true">
-                <span>{formatCastClock(0)}</span>
-                <span>{draggingLabel(dragPos, ru)}{dragPos != null ? ` · ${formatCastClock(shownPos)}` : ""}</span>
-                <span title={seekable ? undefined : ru ? "Телевизор ещё не сообщил длительность" : "The TV hasn’t reported the duration yet"}>{seekable ? formatCastClock(duration) : "—:—"}</span>
-              </div>
-            </div>
-
-            {state?.error && (
-              <div className="tv-error tv-remote__state-error" role="alert">
-                <span>{castErrorText(state.error, ru)}</span>
-                {canControl && (
-                  <button type="button" onClick={() => void togglePlayback()} disabled={busy}>{ru ? "Повторить" : "Retry"}</button>
-                )}
-              </div>
-            )}
-            {state?.diag && !state?.error && (
-              <span className="tv-remote__diag" role="status" title={ru ? "Телевизор пока не продвинулся — диагностика для поиска причины" : "The TV hasn't made progress yet — diagnostic for troubleshooting"}>
-                {state.diag}
-              </span>
-            )}
-            {status === "unsupported" && !state?.error && (
-              <div className="tv-error tv-remote__state-error" role="alert">
-                <span>{ru ? "Телевизор не может открыть этот поток. Выберите другой источник или серию." : "The TV can’t play this stream. Pick another source or episode."}</span>
+                <div className="tv-seek__scale">
+                  <span aria-label={ru ? "Время воспроизведения" : "Playback time"}>{formatCastClock(shownPos)}</span>
+                  <span className="tv-seek__hint" aria-hidden="true">{draggingLabel(dragPos, ru)}</span>
+                  <span aria-hidden="true" title={seekable ? undefined : ru ? "Телевизор ещё не сообщил длительность" : "The TV hasn’t reported the duration yet"}>{seekable ? formatCastClock(duration) : "—:—"}</span>
+                </div>
               </div>
             )}
           </div>
-          )}
         </section>
 
-        <section className="tv-pad" aria-label={ru ? "Пульт телевизора" : "TV remote"}>
-          <div className="tv-pad__transport">
-            <button
-              type="button"
-              id={id("PrevBtn")}
-              data-cast="prev"
-              className="tv-key tv-key--side tv-key--episode"
-              onClick={() => void stepEpisode(-1)}
-              disabled={prevDisabled}
-              aria-label={ru ? "Предыдущая серия" : "Previous episode"}
-              title={ru ? "Предыдущая серия" : "Previous episode"}
-            >
-              <SkipBack size={22} aria-hidden="true" />
-              <span className="tv-key__hint">{ru ? "Серия" : "Prev"}</span>
-            </button>
-            <button
-              type="button"
-              id={id("SeekBack")}
-              data-cast="seek-back"
-              className="tv-key tv-key--side"
-              onClick={() => void nudge(-10)}
-              disabled={!canSeek}
-              aria-label={ru ? "Назад на 10 секунд" : "Back 10 seconds"}
-              title={ru ? "Назад на 10 секунд" : "Back 10 seconds"}
-            >
-              <RotateCcw size={23} strokeWidth={1.7} aria-hidden="true" />
-              <span className="tv-key__hint">10 {ru ? "с" : "s"}</span>
-            </button>
-            <button
-              type="button"
-              id={id("PlayBtn")}
-              data-cast="playpause"
-              className="tv-key tv-key--main"
-              onClick={() => void togglePlayback()}
-              disabled={!online || busy}
-              aria-label={primaryLabel}
-              aria-pressed={effectivePlaying}
-              title={primaryLabel}
-            >
-              {pendingAction === "play" || pendingAction === "pause" || pendingAction === "cast" || pendingAction === "episode" ? (
-                <Loader2 size={32} className="cast-spin" aria-hidden="true" />
-              ) : effectivePlaying ? (
-                <Pause size={34} fill="currentColor" strokeWidth={0} aria-hidden="true" />
-              ) : (
-                <Play size={36} fill="currentColor" strokeWidth={0} style={{ marginLeft: 4 }} aria-hidden="true" />
-              )}
-            </button>
-            <button
-              type="button"
-              id={id("SeekForward")}
-              data-cast="seek-forward"
-              className="tv-key tv-key--side"
-              onClick={() => void nudge(10)}
-              disabled={!canSeek}
-              aria-label={ru ? "Вперёд на 10 секунд" : "Forward 10 seconds"}
-              title={ru ? "Вперёд на 10 секунд" : "Forward 10 seconds"}
-            >
-              <RotateCw size={23} strokeWidth={1.7} aria-hidden="true" />
-              <span className="tv-key__hint">10 {ru ? "с" : "s"}</span>
-            </button>
-            <button
-              type="button"
-              id={id("NextBtn")}
-              data-cast="next"
-              className="tv-key tv-key--side tv-key--episode"
-              onClick={() => void stepEpisode(1)}
-              disabled={nextDisabled}
-              aria-label={ru ? "Следующая серия" : "Next episode"}
-              title={ru ? "Следующая серия" : "Next episode"}
-            >
-              <SkipForward size={22} aria-hidden="true" />
-              <span className="tv-key__hint">{ru ? "Серия" : "Next"}</span>
-            </button>
-          </div>
-
-          <div className="tv-remote__primary-label" aria-live="polite">
-            <span className={`tv-remote__state-dot is-${tone}`} aria-hidden="true" />
-            <span>
-              {!online
-                ? ru ? "Ждём телевизор" : "Waiting for the TV"
-                : status === "loading" || status === "buffering"
-                  ? ru ? "Телевизор загружает поток…" : "TV is loading the stream…"
-                  : status === "error"
-                    ? ru ? "Ошибка на ТВ — нажмите «Повторить»" : "TV error — press Retry"
-                    : pendingAction === "episode"
-                      ? ru ? "Запускаем серию на телевизоре…" : "Starting the episode on the TV…"
-                    : pendingAction === "cast" || externalBusy
-                      ? ru ? "Готовим поток для телевизора…" : "Preparing the stream for the TV…"
-                    : status === "paused"
-                      ? ru ? "Пауза на телевизоре" : "Paused on TV"
-                      : effectivePlaying
-                        ? ru ? "Играет на телевизоре" : "Playing on TV"
-                        : hasSession ? ru ? "Готово к воспроизведению" : "Ready to play" : ru ? "Телевизор подключён" : "TV connected"}
-            </span>
-          </div>
-
-          <div className="tv-pad__secondary tv-remote__tools tv-remote__pickers">
-            <button
-              type="button"
-              id={id("EpisodesBtn")}
-              data-cast="episodes"
-              className={`tv-tool${panel === "episodes" ? " is-active" : ""}`}
-              onClick={openEpisodes}
-              disabled={!canEpisodes}
-              aria-haspopup={onOpenEpisodes ? undefined : "true"}
-              aria-expanded={onOpenEpisodes ? undefined : panel === "episodes"}
-              title={!isSeries ? (ru ? "Фильм — серий нет" : "A film has no episodes") : undefined}
-            >
-              <ListVideo size={18} aria-hidden="true" />
-              <span className="tv-tool__text">
-                <span className="tv-tool__label">{ru ? "Серии" : "Episodes"}</span>
-                <span className="tv-tool__value">
-                  {episodeTag ? episodeTag : episodes.length > 0 ? ru ? `${episodes.length} серий` : `${episodes.length} episodes` : isSeries ? ru ? "Выбрать" : "Pick" : ru ? "Фильм" : "Film"}
-                </span>
-              </span>
-              {panel === "episodes" ? <ChevronLeft size={16} aria-hidden="true" /> : <ChevronRight size={16} aria-hidden="true" />}
-            </button>
+        <section className={`tv-pad${isSeries ? " tv-pad--series" : ""}`} aria-label={ru ? "Пульт телевизора" : "TV remote"}>
+          <div className="tv-pad__tools">
             <button
               type="button"
               id={id("AudioBtn")}
@@ -979,7 +937,7 @@ export function CastRemote(props: CastRemoteProps) {
               aria-expanded={panel === "audio"}
               title={!tracksKnown ? (ru ? "Дорожки появятся, когда телевизор начнёт воспроизведение" : "Tracks appear once the TV starts playback") : undefined}
             >
-              <Subtitles size={18} aria-hidden="true" />
+              <AudioLines size={20} aria-hidden="true" />
               <span className="tv-tool__text">
                 <span className="tv-tool__label">{ru ? "Звук" : "Audio"}</span>
                 <span className="tv-tool__value">
@@ -988,13 +946,105 @@ export function CastRemote(props: CastRemoteProps) {
                     : ru ? "Нет данных" : "No data"}
                 </span>
               </span>
-              {tracksKnown && tracks.length > 1 && <span className="tv-tool__count">{tracks.length}</span>}
-              {panel === "audio" ? <ChevronLeft size={16} aria-hidden="true" /> : <ChevronRight size={16} aria-hidden="true" />}
+              {panel === "audio" ? <ChevronUp size={18} aria-hidden="true" /> : <ChevronDown size={18} aria-hidden="true" />}
+            </button>
+            {onOpenSources && (
+              <button type="button" className="tv-tool" onClick={onOpenSources} disabled={!online}>
+                <Layers size={20} aria-hidden="true" />
+                <span className="tv-tool__text">
+                  <span className="tv-tool__label">{ru ? "Источники" : "Sources"}</span>
+                  <span className="tv-tool__value">{sourceLabel || (ru ? "Выбрать" : "Pick")}</span>
+                </span>
+                <ChevronRight size={18} aria-hidden="true" />
+              </button>
+            )}
+          </div>
+
+          {panel === "audio" && (
+            <section role="dialog" className="tv-panel" ref={panelRef} aria-label={ru ? "Выбор звуковой дорожки" : "Choose audio track"}>
+              <div className="tv-panel__head">
+                <div>
+                  <div className="tv-panel__title">{ru ? "Звук" : "Audio"}</div>
+                  <div className="tv-panel__sub">{ru ? "Дорожки, которые сообщил телевизор." : "Tracks reported by the TV."}</div>
+                </div>
+                <button type="button" className="tv-panel__close" onClick={() => setPanel(null)} aria-label={ru ? "Закрыть выбор звука" : "Close audio picker"}>
+                  <X size={18} aria-hidden="true" />
+                </button>
+              </div>
+              <ul className="tv-tracks">
+                {tracks.map((track) => {
+                  const active = track.index === audioIndex;
+                  return (
+                    <li key={track.index}>
+                      <button
+                        type="button"
+                        data-cast="audio-track"
+                        data-index={track.index}
+                        className={`tv-track${active ? " is-active" : ""}`}
+                        aria-pressed={active}
+                        disabled={!canControl || pendingAction !== ""}
+                        onClick={() => void pickAudio(track.index)}
+                      >
+                        <span className="tv-track__mark" aria-hidden="true">{active ? <Check size={15} /> : null}</span>
+                        <span className="tv-track__label">{track.label || (ru ? `Дорожка ${track.index + 1}` : `Track ${track.index + 1}`)}</span>
+                        {track.lang && <span className="tv-track__lang">{track.lang}</span>}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          )}
+
+          <div className="tv-pad__episodes" hidden={!isSeries}>
+            <button
+              type="button"
+              id={id("PrevBtn")}
+              data-cast="prev"
+              className="tv-key tv-key--episode"
+              onClick={() => void stepEpisode(-1)}
+              disabled={prevDisabled}
+              aria-label={ru ? "Предыдущая серия" : "Previous episode"}
+              title={ru ? "Предыдущая серия" : "Previous episode"}
+            >
+              <SkipBack size={22} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              id={id("EpisodesBtn")}
+              data-cast="episodes"
+              className={`tv-tool${panel === "episodes" ? " is-active" : ""}`}
+              onClick={openEpisodes}
+              disabled={!canEpisodes}
+              aria-haspopup={onOpenEpisodes ? undefined : "true"}
+              aria-expanded={onOpenEpisodes ? undefined : panel === "episodes"}
+              title={!isSeries ? (ru ? "Фильм — серий нет" : "A film has no episodes") : undefined}
+            >
+              <ListVideo size={20} aria-hidden="true" />
+              <span className="tv-tool__text">
+                <span className="tv-tool__label">{ru ? "Серии" : "Episodes"}</span>
+                <span className="tv-tool__value">
+                  {episodeTag ? episodeTag : episodes.length > 0 ? ru ? `${episodes.length} серий` : `${episodes.length} episodes` : isSeries ? ru ? "Выбрать" : "Pick" : ru ? "Фильм" : "Film"}
+                </span>
+              </span>
+              {panel === "episodes" ? <ChevronUp size={18} aria-hidden="true" /> : <ChevronDown size={18} aria-hidden="true" />}
+            </button>
+            <button
+              type="button"
+              id={id("NextBtn")}
+              data-cast="next"
+              className="tv-key tv-key--episode"
+              onClick={() => void stepEpisode(1)}
+              disabled={nextDisabled}
+              aria-label={ru ? "Следующая серия" : "Next episode"}
+              title={ru ? "Следующая серия" : "Next episode"}
+            >
+              <SkipForward size={22} aria-hidden="true" />
             </button>
           </div>
 
           {panel === "episodes" && (
-            <section className="tv-panel" ref={panelRef} aria-label={ru ? "Выбор серии" : "Choose episode"}>
+            <section role="dialog" className="tv-panel" ref={panelRef} aria-label={ru ? "Выбор серии" : "Choose episode"}>
               <div className="tv-panel__head">
                 <div>
                   <div className="tv-panel__title">{ru ? "Серии" : "Episodes"}</div>
@@ -1038,7 +1088,7 @@ export function CastRemote(props: CastRemoteProps) {
                       : "The previous/next buttons still work. To pick from a list, start the film from the phone again."}
                   </p>
                   {onOpenSources && (
-                    <button type="button" className="tv-linkbtn" onClick={() => { setPanel(null); onOpenSources(); }}>
+                    <button type="button" className="btn btn--sm" onClick={() => { setPanel(null); onOpenSources(); }}>
                       {ru ? "Выбрать другой источник" : "Choose another source"}
                     </button>
                   )}
@@ -1053,7 +1103,7 @@ export function CastRemote(props: CastRemoteProps) {
                           type="button"
                           role="tab"
                           aria-selected={s === activeSeason}
-                          className={`tv-chip${s === activeSeason ? " is-active" : ""}`}
+                          className={`chip${s === activeSeason ? " is-active" : ""}`}
                           onClick={() => setPanelSeason(s)}
                         >
                           {ru ? `Сезон ${s}` : `Season ${s}`}
@@ -1091,7 +1141,7 @@ export function CastRemote(props: CastRemoteProps) {
                             </span>
                             <span className="tv-episode__title">{ep.title || `${s} × ${e}`}</span>
                             {requested && !current && <span className="tv-episode__now tv-episode__now--requested"><Tv size={13} aria-hidden="true" /> {ru ? "Запрошено на ТВ" : "Requested on TV"}</span>}
-                            {current && <span className="tv-episode__now"><span className="tv-live is-live" aria-hidden="true" /> {ru ? "Сейчас" : "Now"}</span>}
+                            {current && <span className="tv-episode__now"><Play size={12} fill="currentColor" strokeWidth={0} aria-hidden="true" /> {ru ? "Сейчас" : "Now"}</span>}
                           </button>
                         </li>
                       );
@@ -1102,66 +1152,79 @@ export function CastRemote(props: CastRemoteProps) {
             </section>
           )}
 
-          {panel === "audio" && (
-            <section className="tv-panel" ref={panelRef} aria-label={ru ? "Выбор звуковой дорожки" : "Choose audio track"}>
-              <div className="tv-panel__head">
-                <div>
-                  <div className="tv-panel__title">{ru ? "Звук" : "Audio"}</div>
-                  <div className="tv-panel__sub">{ru ? "Дорожки, которые сообщил телевизор." : "Tracks reported by the TV."}</div>
-                </div>
-                <button type="button" className="tv-panel__close" onClick={() => setPanel(null)} aria-label={ru ? "Закрыть выбор звука" : "Close audio picker"}>
-                  <X size={18} aria-hidden="true" />
-                </button>
-              </div>
-              <ul className="tv-tracks">
-                {tracks.map((track) => {
-                  const active = track.index === audioIndex;
-                  return (
-                    <li key={track.index}>
-                      <button
-                        type="button"
-                        data-cast="audio-track"
-                        data-index={track.index}
-                        className={`tv-track${active ? " is-active" : ""}`}
-                        aria-pressed={active}
-                        disabled={!canControl || pendingAction !== ""}
-                        onClick={() => void pickAudio(track.index)}
-                      >
-                        <span className="tv-track__mark" aria-hidden="true">{active ? <Check size={15} /> : null}</span>
-                        <span className="tv-track__label">{track.label || (ru ? `Дорожка ${track.index + 1}` : `Track ${track.index + 1}`)}</span>
-                        {track.lang && <span className="tv-track__lang">{track.lang}</span>}
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
-          )}
+          <div className="tv-pad__transport">
+            <button
+              type="button"
+              id={id("SeekBack")}
+              data-cast="seek-back"
+              className="tv-key"
+              onClick={() => void nudge(-10)}
+              disabled={!canSeek}
+              aria-label={ru ? "Назад на 10 секунд" : "Back 10 seconds"}
+              title={ru ? "Назад на 10 секунд" : "Back 10 seconds"}
+            >
+              <RotateCcw size={28} strokeWidth={1.9} aria-hidden="true" />
+              <span className="tv-key__hint">10 {ru ? "с" : "s"}</span>
+            </button>
+            <button
+              type="button"
+              id={id("PlayBtn")}
+              data-cast="playpause"
+              className="tv-key tv-key--main"
+              onClick={() => void togglePlayback()}
+              disabled={!online || busy}
+              aria-label={primaryLabel}
+              aria-pressed={effectivePlaying}
+              title={primaryLabel}
+            >
+              {pendingAction === "play" || pendingAction === "pause" || pendingAction === "cast" || pendingAction === "episode" ? (
+                <Loader2 size={38} className="cast-spin" aria-hidden="true" />
+              ) : effectivePlaying ? (
+                <Pause size={44} fill="currentColor" strokeWidth={0} aria-hidden="true" />
+              ) : (
+                <Play size={44} fill="currentColor" strokeWidth={0} aria-hidden="true" />
+              )}
+            </button>
+            <button
+              type="button"
+              id={id("SeekForward")}
+              data-cast="seek-forward"
+              className="tv-key"
+              onClick={() => void nudge(10)}
+              disabled={!canSeek}
+              aria-label={ru ? "Вперёд на 10 секунд" : "Forward 10 seconds"}
+              title={ru ? "Вперёд на 10 секунд" : "Forward 10 seconds"}
+            >
+              <RotateCw size={28} strokeWidth={1.9} aria-hidden="true" />
+              <span className="tv-key__hint">10 {ru ? "с" : "s"}</span>
+            </button>
+          </div>
 
           <div className="tv-volume" role="group" aria-label={ru ? "Громкость телевизора" : "TV volume"}>
             <button
               type="button"
               id={id("MuteBtn")}
               data-cast="mute"
-              className={`tv-volume__mute${effectiveMuted ? " is-on" : ""}`}
+              className={`tv-key tv-volume__mute${effectiveMuted ? " is-on" : ""}`}
               onClick={() => void toggleMute()}
               disabled={!canControl}
               aria-label={effectiveMuted ? (ru ? "Включить звук на ТВ" : "Unmute TV") : ru ? "Выключить звук на ТВ" : "Mute TV"}
               aria-pressed={effectiveMuted}
               title={effectiveMuted ? (ru ? "Включить звук" : "Unmute") : ru ? "Выключить звук" : "Mute"}
             >
-              {effectiveMuted || shownVol <= 0.001 ? <VolumeX size={20} aria-hidden="true" /> : shownVol < 0.5 ? <Volume1 size={20} aria-hidden="true" /> : <Volume2 size={20} aria-hidden="true" />}
+              {effectiveMuted || shownVol <= 0.001 ? <VolumeX size={24} aria-hidden="true" /> : shownVol < 0.5 ? <Volume1 size={24} aria-hidden="true" /> : <Volume2 size={24} aria-hidden="true" />}
             </button>
             <button
               type="button"
               id={id("VolDown")}
               data-cast="volume-down"
-              className="tv-volume__step"
+              className="tv-key tv-volume__step"
               onClick={() => void stepVolume(-0.1)}
               disabled={!canControl}
               aria-label={ru ? "Тише на 10%" : "Volume down 10%"}
-            >−</button>
-            <input
+            ><Minus size={24} strokeWidth={2.2} aria-hidden="true" /></button>
+            <div className={`tv-volume__bar${effectiveMuted ? " is-muted" : ""}`}>
+              <input
               id={id("Volume")}
               data-cast="volume"
               className="tv-volume__input"
@@ -1186,70 +1249,44 @@ export function CastRemote(props: CastRemoteProps) {
                 if (/^(Arrow|Home|End|Page)/.test(e.key)) void commitVolume();
               }}
             />
+              <span className="tv-volume__value" aria-hidden="true">{effectiveMuted ? 0 : Math.round(shownVol * 100)}%</span>
+            </div>
             <button
               type="button"
               id={id("VolUp")}
               data-cast="volume-up"
-              className="tv-volume__step"
+              className="tv-key tv-volume__step"
               onClick={() => void stepVolume(0.1)}
               disabled={!canControl}
               aria-label={ru ? "Громче на 10%" : "Volume up 10%"}
-            >+</button>
-            <span className="tv-volume__value" aria-hidden="true">{effectiveMuted ? 0 : Math.round(shownVol * 100)}%</span>
+            ><Plus size={24} strokeWidth={2.2} aria-hidden="true" /></button>
           </div>
 
-          <div className="tv-remote__actions">
+          <div className="tv-pad__actions">
             <button
               type="button"
               id={id("StopBtn")}
               data-cast="stop"
-              className="tv-actionbtn"
+              className="btn btn--lg"
               onClick={() => void stopPlayback()}
               disabled={busy || !(hasSession || status !== "idle")}
             >
-              {pendingAction === "stop" ? <Loader2 size={16} className="cast-spin" aria-hidden="true" /> : <Square size={15} fill="currentColor" strokeWidth={0} aria-hidden="true" />}
+              {pendingAction === "stop" ? <Loader2 size={18} className="cast-spin" aria-hidden="true" /> : <Square size={15} fill="currentColor" strokeWidth={0} aria-hidden="true" />}
               <span>{ru ? "Остановить" : "Stop"}</span>
             </button>
             <button
               type="button"
               id={id("ReleaseBtn")}
               data-cast="release"
-              className="tv-actionbtn tv-actionbtn--ghost"
+              className="btn btn--lg btn--quiet"
               onClick={() => void releaseTv()}
               disabled={busy}
             >
-              {pendingAction === "release" ? <Loader2 size={16} className="cast-spin" aria-hidden="true" /> : <Unplug size={16} aria-hidden="true" />}
+              {pendingAction === "release" ? <Loader2 size={18} className="cast-spin" aria-hidden="true" /> : <Unplug size={18} aria-hidden="true" />}
               <span>{ru ? "Отключить ТВ" : "Disconnect TV"}</span>
             </button>
           </div>
         </section>
-      </div>
-
-      <div className="tv-remote__foot">
-        <div className="tv-linkstate">
-          <span className={`tv-receiver__dot${online ? " is-online" : ""}`} aria-hidden="true" />
-          <span className="tv-linkstate__name">{receiver.name || (ru ? "Телевизор" : "TV")}</span>
-          <span className="tv-linkstate__mode">
-            {cloud ? <Cloud size={13} aria-hidden="true" /> : <Wifi size={13} aria-hidden="true" />}
-            {cloud ? (ru ? "облако" : "cloud") : "LAN"} · {online ? (ru ? "в сети" : "online") : ru ? "не в сети" : "offline"}
-          </span>
-        </div>
-        <div className="tv-remote__tools">
-          {onOpenSources && (
-            <button type="button" className="tv-linkbtn" onClick={onOpenSources} disabled={!online}>
-              {ru ? "Источники" : "Sources"}
-            </button>
-          )}
-          {onRefresh && (
-            <button type="button" className="tv-linkbtn" onClick={onRefresh}>
-              <RefreshCw size={14} aria-hidden="true" /> {ru ? "Обновить" : "Refresh"}
-            </button>
-          )}
-        </div>
-      </div>
-
-      <div className={`cast-remote__notice${notice ? " is-visible" : ""}`} role="status" aria-live="polite">
-        {notice}
       </div>
     </div>
   );

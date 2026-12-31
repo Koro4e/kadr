@@ -1,9 +1,7 @@
-import { useEffect, useMemo, useState, type FocusEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type FocusEvent, type ReactNode } from "react";
 import {
   ArrowRight,
-  ArrowUpRight,
   Bookmark,
-  BookmarkCheck,
   Clapperboard,
   Play,
   Tv,
@@ -12,7 +10,6 @@ import {
   displayTitle,
   episodeLabel,
   firstSentence,
-  formatTime,
   pick,
   type ApiProgress,
   type ApiTitle,
@@ -22,9 +19,12 @@ import { genreNamesOf, kindWord } from "../../model";
 import { fetchDiscover, fetchForYou } from "../lib/api";
 import { hrefFor, titleHref } from "../lib/router";
 import { cn } from "../lib/cn";
+
+import { useAmbient } from "../lib/ambient";
+import { resolvedTheme, usePrefs } from "../lib/prefs";
 import { useApp } from "../state/AppContext";
 import { openSourcePicker, setPreferredSource } from "../lib/sourcePicker";
-import { Button, EmptyState, Rating, SectionHead, Skeleton, TitleCard } from "../components/ui";
+import { Button, EmptyState, Rating, Rail, Skeleton, TitleCard, WideCard } from "../components/ui";
 
 /* ── constants & pure helpers ─────────────────────────────── */
 
@@ -125,59 +125,65 @@ function usePrefersReducedMotion(): boolean {
 
 type MoreLink = { href: string; label: string };
 
-function Shelf({ title, more, children }: { title: string; more?: MoreLink; children: ReactNode }) {
+function Shelf({
+  title,
+  more,
+  variant,
+  children,
+}: {
+  title: string;
+  more?: MoreLink;
+  variant?: "wide" | "feature";
+  children: ReactNode;
+}) {
   return (
-    <section className="rail home-rail">
-      <SectionHead
-        title={title}
-        action={
-          more ? (
-            <a className="home-rail__more" href={more.href}>
-              {more.label}
-              <ArrowUpRight size={14} strokeWidth={1.8} aria-hidden="true" />
-            </a>
-          ) : undefined
-        }
-      />
-      <div className="rail__track">{children}</div>
-    </section>
+    <Rail
+      title={title}
+      variant={variant}
+      action={
+        more ? (
+          <a className="link-quiet home-more" href={more.href}>
+            {more.label}
+          </a>
+        ) : undefined
+      }
+    >
+      {children}
+    </Rail>
   );
+}
+
+/** «1 ч 19 мин» — столько осталось досмотреть. */
+function formatLeft(seconds: number): string {
+  const minutes = Math.max(1, Math.round(seconds / 60));
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  return [h ? `${h} ч` : "", m || !h ? `${m} мин` : ""].filter(Boolean).join(" ");
 }
 
 function HomeSkeleton() {
   return (
-    <div className="page home" role="status" aria-busy="true" aria-label="Загрузка главной страницы">
+    <div className="home" role="status" aria-busy="true" aria-label="Загрузка главной страницы">
       <div className="hero hero--skeleton" aria-hidden="true">
-        <div className="hero__sk-copy">
-          <Skeleton className="home-sk home-sk--eyebrow" />
-          <Skeleton className="home-sk home-sk--title" />
-          <Skeleton className="home-sk home-sk--title home-sk--title-short" />
+        <div className="hero__content">
           <Skeleton className="home-sk home-sk--meta" />
+          <Skeleton className="home-sk home-sk--title" />
+          <Skeleton className="home-sk home-sk--title home-sk--short" />
           <Skeleton className="home-sk home-sk--line" />
-          <Skeleton className="home-sk home-sk--line home-sk--line-short" />
-          <div className="home-sk__actions">
-            <Skeleton className="home-sk home-sk--btn" />
-            <Skeleton className="home-sk home-sk--btn home-sk--btn-ghost" />
-          </div>
+          <Skeleton className="home-sk home-sk--btn" />
         </div>
       </div>
       <div className="home-rails" aria-hidden="true">
-        {[0, 1].map((row) => (
-          <div className="rail home-rail" key={row}>
-            <div className="rail__head">
-              <Skeleton className="home-sk home-sk--heading" />
-            </div>
-            <div className="rail__track home-sk__track">
-              {Array.from({ length: 6 }).map((_, index) => (
-                <div className="home-rail__item" key={index}>
-                  <Skeleton className="home-sk home-sk--poster" />
-                  <Skeleton className="home-sk home-sk--name" />
-                  <Skeleton className="home-sk home-sk--sub" />
-                </div>
-              ))}
-            </div>
+        <div className="rail">
+          <div className="rail__head">
+            <Skeleton className="home-sk home-sk--heading" />
           </div>
-        ))}
+          <div className="rail__track">
+            {Array.from({ length: 7 }).map((_, index) => (
+              <Skeleton className="home-sk home-sk--poster" key={index} />
+            ))}
+          </div>
+        </div>
       </div>
     </div>
   );
@@ -262,6 +268,7 @@ export default function HomePage() {
   const osReducedMotion = usePrefersReducedMotion();
   const reducedMotion = settings.reduced_motion === true || osReducedMotion;
 
+  const swipe = useRef<{ x: number; y: number } | null>(null);
   const goToHero = (index: number) => setHeroSel({ sig: heroSig, index });
 
   useEffect(() => {
@@ -286,7 +293,15 @@ export default function HomePage() {
   const heroHasBackdrop = Boolean(heroArt.backdrop);
   const heroShowArt = Boolean(heroImage) && brokenHeroArt !== heroImage;
 
+  useAmbient(heroShowArt ? heroImage : null, resolvedTheme(usePrefs().theme));
+
   const heroTitle = hero ? displayTitle(hero, lang) : "";
+  // Scale the wordmark by the longest unbreakable segment as well as total length.
+  const posterTitle = heroTitle.replace(/: (\S+) (\S+)$/, ": $1\u00a0$2");
+  let lineWidth = Math.max(1, posterTitle.length);
+  for (let i = 0; i < posterTitle.length; i++) {
+    if (posterTitle[i] === " ") lineWidth = Math.min(lineWidth, Math.max(i, posterTitle.length - i - 1));
+  }
   const heroGenres = hero ? genreNamesOf(hero, lang).slice(0, 3) : [];
   const heroSynopsis = hero ? firstSentence(pick(hero.synopsis, lang), 260) : "";
   const heroRating = hero && typeof hero.rating === "number" && hero.rating > 0 ? hero.rating : null;
@@ -375,9 +390,7 @@ export default function HomePage() {
     discovery.topSeries.length > 0;
 
   const renderCard = (title: ApiTitle) => (
-    <div className="home-rail__item" key={title.id}>
-      <TitleCard title={title} lang={lang} />
-    </div>
+    <TitleCard key={title.id} title={title} lang={lang} />
   );
 
   /* ── loading / empty states ───────────────────────────── */
@@ -388,9 +401,9 @@ export default function HomePage() {
 
   if (!hero && !hasDiscovery) {
     return (
-      <div className="page home">
+      <div className="page">
         <h1 className="sr-only">Главная</h1>
-        <div className="home-empty">
+        <div>
           <EmptyState
             icon={<Clapperboard size={26} strokeWidth={1.4} aria-hidden="true" />}
             title="Каталог пока пуст"
@@ -407,18 +420,32 @@ export default function HomePage() {
   }
 
   return (
-    <div className="page home">
+    <div className="home">
       {hero ? (
         <section
-          className="hero"
+          className="hero on-image"
           aria-label="В центре внимания"
           onMouseEnter={() => setHeroPaused(true)}
-          onMouseLeave={() => setHeroPaused(false)}
+          onMouseLeave={e => setHeroPaused(e.currentTarget.contains(document.activeElement))}
           onFocus={() => setHeroPaused(true)}
           onBlur={handleHeroBlur}
+          onTouchStart={e => {
+            const t = e.touches[0];
+            swipe.current = e.touches.length === 1 ? { x: t.clientX, y: t.clientY } : null;
+          }}
+          onTouchEnd={e => {
+            const start = swipe.current;
+            swipe.current = null;
+            if (!start || heroCount < 2) return;
+            const dx = e.changedTouches[0].clientX - start.x;
+            const dy = e.changedTouches[0].clientY - start.y;
+            if (Math.abs(dx) > Math.max(48, Math.abs(dy) * 1.6)) {
+              goToHero((heroIndex + (dx < 0 ? 1 : -1) + heroCount) % heroCount);
+            }
+          }}
         >
           <div className="hero__media" aria-hidden="true">
-            <span className="hero__glow" />
+            {heroShowArt && heroImage && <img className="hero__wash" src={heroImage} alt="" /> }
             {heroShowArt && heroImage ? (
               <img
                 key={`${hero.id}:${heroImage}`}
@@ -433,148 +460,131 @@ export default function HomePage() {
             <span className="hero__scrim" />
           </div>
 
-          <div className="hero__content" key={hero.id}>
-            <p className="hero__eyebrow">
-              <span className="hero__eyebrow-dot" aria-hidden="true" />
-              В центре внимания
-            </p>
-            <h1 className="hero__title">{heroTitle}</h1>
+          <div className="hero__inner">
+            <div className="hero__content">
+              <div className="hero__index">
+                <span key={hero.id} className="aperture" aria-hidden="true" />
+                {trendingHeroes.length ? "В тренде" : "В центре внимания"}
+                <span className="hero__number">{String(heroIndex + 1).padStart(2, "0")} / {String(heroCount).padStart(2, "0")}</span>
+              </div>
+              <h1 key={hero.id} className="hero__title"
+                style={{ fontSize: `clamp(var(--min-title), ${Math.min(22, 120 / lineWidth)}cqi, var(--max-title))` }}>
+                {posterTitle}
+              </h1>
+              <div className="hero__meta">
+                {heroRating != null ? <Rating value={heroRating} /> : null}
+                {hero.year ? <span>{hero.year}</span> : null}
+                <span>{kindWord(hero.kind, ru)}</span>
+                {heroGenres.length > 0 ? <span className="hero__genres">{heroGenres[0]}<span>{heroGenres.slice(1).map(g => `, ${g}`)}</span></span> : null}
+              </div>
 
-            <div className="hero__meta">
-              {hero.year ? (
-                <>
-                  <span>{hero.year}</span>
-                  <span className="hero__meta-sep" aria-hidden="true" />
-                </>
-              ) : null}
-              <span>{kindWord(hero.kind, ru)}</span>
-              {heroGenres.length > 0 ? (
-                <>
-                  <span className="hero__meta-sep" aria-hidden="true" />
-                  <span className="hero__genres">{heroGenres.join(" · ")}</span>
-                </>
-              ) : null}
-              {heroRating != null ? (
-                <>
-                  <span className="hero__meta-sep" aria-hidden="true" />
-                  <Rating value={heroRating} className="hero__rating" />
-                </>
-              ) : null}
+              {heroSynopsis ? <p className="hero__synopsis">{heroSynopsis}</p> : null}
+
+              <div className="hero__actions">
+                <Button variant="primary" size="lg" className="hero__play" onClick={heroPlay}>
+                  {tvOutput ? (
+                    <Tv size={20} strokeWidth={2} aria-hidden="true" />
+                  ) : (
+                    <Play size={19} fill="currentColor" strokeWidth={0} aria-hidden="true" />
+                  )}
+                  <span>{heroPlayLabel}</span>
+                </Button>
+                <a className="btn btn--lg" href={hrefFor(titleHref(hero.id))}>
+                  {hero.kind === "series" ? "О сериале" : "О фильме"}
+                </a>
+                <Button
+                  size="lg"
+                  iconOnly
+                  className="hero__save"
+                  onClick={() => void toggleWatchlist(hero.id)}
+                  aria-pressed={heroSaved}
+                  aria-label={heroSaveLabel}
+                  title={heroSaveLabel}
+                >
+                  <Bookmark size={21} strokeWidth={1.9} fill={heroSaved ? "currentColor" : "none"} aria-hidden="true" />
+                </Button>
+              </div>
             </div>
 
-            {heroSynopsis ? <p className="hero__synopsis">{heroSynopsis}</p> : null}
+            {heroCount > 1 ? (
+              <div className="hero__frames" role="group" aria-label="Выбрать фильм">
+                {heroPool.map((item, index) => {
+                  const active = index === heroIndex;
+                  const art = resolveArtwork(item);
+                  const thumb = art.backdrop?.replace(/(image\.tmdb\.org\/t\/p\/)(?:w\d+|original)\//, "$1w300/") ?? art.poster;
 
-            <div className="hero__actions">
-              <Button variant="primary" size="lg" className="hero__play" onClick={heroPlay}>
-                {tvOutput ? (
-                  <Tv size={19} strokeWidth={1.7} aria-hidden="true" />
-                ) : (
-                  <Play size={18} fill="currentColor" strokeWidth={0} aria-hidden="true" />
-                )}
-                <span>{heroPlayLabel}</span>
-              </Button>
-              <a className="btn btn--ghost btn--lg hero__more" href={hrefFor(titleHref(hero.id))}>
-                Подробнее
-                <ArrowRight size={17} strokeWidth={1.8} aria-hidden="true" />
-              </a>
-              <Button
-                variant="ghost"
-                size="lg"
-                iconOnly
-                className="hero__save"
-                onClick={() => void toggleWatchlist(hero.id)}
-                aria-pressed={heroSaved}
-                aria-label={heroSaveLabel}
-                title={heroSaveLabel}
-              >
-                {heroSaved ? (
-                  <BookmarkCheck size={20} strokeWidth={1.7} aria-hidden="true" />
-                ) : (
-                  <Bookmark size={20} strokeWidth={1.7} aria-hidden="true" />
-                )}
-              </Button>
-            </div>
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      className={cn("hero__frame", active && "is-active")}
+                      aria-label={`Показать: ${displayTitle(item, lang)}`}
+                      aria-current={active ? "true" : undefined}
+                      onFocus={e => { if (e.currentTarget.matches(":focus-visible")) goToHero(index); }}
+                      onClick={e => {
+                        goToHero(index);
+                        if (e.detail === 0) e.currentTarget.closest(".hero")?.querySelector<HTMLElement>(".hero__play")?.focus();
+                      }}
+                    >
+                      {thumb ? <img alt="" src={thumb} onError={e => { e.currentTarget.hidden = true; }} /> : null}
+                      <span className="hero__ordinal" aria-hidden="true">0{index + 1}</span>
+                      <span className="hero__frame-track" aria-hidden="true">
+                        {active ? (
+                          <span
+                            key={`${heroSig}:${heroIndex}:${heroPaused ? "paused" : "live"}:${reducedMotion ? "still" : "run"}`}
+                            className={cn("hero__frame-fill", pipRunning && "is-running")}
+                          />
+                        ) : null}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : null}
           </div>
-
-          {heroCount > 1 ? (
-            <div className="hero__pips" role="group" aria-label="Выбрать фильм">
-              {heroPool.map((item, index) => {
-                const active = index === heroIndex;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    className={cn("hero__pip", active && "is-active")}
-                    aria-label={`Показать: ${displayTitle(item, lang)}`}
-                    aria-current={active ? "true" : undefined}
-                    onClick={() => goToHero(index)}
-                  >
-                    <span className="hero__pip-index" aria-hidden="true">
-                      {String(index + 1).padStart(2, "0")}
-                    </span>
-                    <span className="hero__pip-track" aria-hidden="true">
-                      {active ? (
-                        <span
-                          key={`${heroSig}:${heroIndex}:${heroPaused ? "paused" : "live"}:${reducedMotion ? "still" : "run"}`}
-                          className={cn("hero__pip-fill", pipRunning && "is-running")}
-                        />
-                      ) : null}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          ) : null}
         </section>
       ) : (
         <h1 className="sr-only">Главная</h1>
       )}
 
-      <div className="home-rails">
+      <div className={cn("home-rails", !hero && "home-rails--top")}>
         {continueList.length > 0 ? (
-          <Shelf title="Продолжить просмотр" more={{ href: "#/mine", label: "Моё" }}>
+          <Shelf title="Продолжить просмотр" variant="wide" more={{ href: "#/mine", label: "Вся история" }}>
             {continueList.map((entry) => {
               const left = Math.max(0, Math.round(entry.progress.duration_secs - entry.progress.position_secs));
-              const badge =
-                left > 0 ? (
-                  <span className="title-card__badge home-rail__time">{formatTime(left)}</span>
-                ) : undefined;
               return (
-                <div
-                  className="home-rail__item"
+                <WideCard
                   key={entry.progress.item_id || `${entry.title.id}:${entry.progress.updated_at ?? ""}`}
-                >
-                  <TitleCard
-                    title={entry.title}
-                    lang={lang}
-                    progress={entry.progress}
-                    badge={badge}
-                    onOpen={() => {
-                      const resume = resumeOptions(entry.progress, entry.title.kind);
-                      const series = entry.title.kind === "series";
-                      setPreferredSource(entry.title.id, null);
-                      openSourcePicker({
-                        titleId: entry.title.id,
-                        title: displayTitle(entry.title, lang),
-                        apiTitle: entry.title,
-                        originalTitle: entry.title.original_title || undefined,
-                        year: entry.title.year ? String(entry.title.year) : undefined,
-                        series,
-                        episode: series ? { season: resume.season ?? 1, episode: resume.episode ?? 1 } : undefined,
-                        position: resume.position,
-                        poster: resolveArtwork(entry.title).poster,
-                      });
-                    }}
-                  />
-                </div>
+                  title={entry.title}
+                  lang={lang}
+                  resume={{ progress: entry.progress, left: left > 0 ? formatLeft(left) : "Продолжить" }}
+                  onOpen={() => {
+                    const resume = resumeOptions(entry.progress, entry.title.kind);
+                    const series = entry.title.kind === "series";
+                    setPreferredSource(entry.title.id, null);
+                    openSourcePicker({
+                      titleId: entry.title.id,
+                      title: displayTitle(entry.title, lang),
+                      apiTitle: entry.title,
+                      originalTitle: entry.title.original_title || undefined,
+                      year: entry.title.year ? String(entry.title.year) : undefined,
+                      series,
+                      episode: series ? { season: resume.season ?? 1, episode: resume.episode ?? 1 } : undefined,
+                      position: resume.position,
+                      poster: resolveArtwork(entry.title).poster,
+                    });
+                  }}
+                />
               );
             })}
           </Shelf>
         ) : null}
 
         {forYouRail.length > 0 ? (
-          <Shelf title="Для вас" more={{ href: "#/catalog", label: "Каталог" }}>
-            {forYouRail.map(renderCard)}
+          <Shelf title="Для вас" variant="feature">
+            {forYouRail.map((title) => (
+              <WideCard key={title.id} title={title} lang={lang} />
+            ))}
           </Shelf>
         ) : null}
 
@@ -604,13 +614,9 @@ export default function HomePage() {
       </div>
 
       <footer className="home-foot">
-        <span className="home-foot__mark">
-          <span className="home-foot__dot" aria-hidden="true" />
-          КАДР · Тихое кино для долгого вечера
-        </span>
-        <a className="home-foot__link" href="#/catalog">
-          Весь каталог
-          <ArrowUpRight size={14} strokeWidth={1.8} aria-hidden="true" />
+        <a className="btn btn--lg" href="#/catalog">
+          Открыть весь каталог
+          <ArrowRight size={19} strokeWidth={2} aria-hidden="true" />
         </a>
       </footer>
     </div>

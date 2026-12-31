@@ -1,2 +1,2 @@
-// KADR v2 entry (Тихий кадр). Legacy UI is backed up in backups\ui-classic-1.5.3.
+// KADR v2 · Пульс
 import "./v2/main";

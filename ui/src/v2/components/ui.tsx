@@ -7,7 +7,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import * as SwitchPrimitive from "@radix-ui/react-switch";
-import { Star, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Play, Star, X } from "lucide-react";
 import type { ApiProgress, ApiTitle, Lang } from "../../data";
 import { displayTitle, progressRatio } from "../../data";
 import { resolveArtwork } from "../../artworkUrls";
@@ -197,7 +197,8 @@ export function Sheet({
         {footer && <div className="sheet__footer">{footer}</div>}
       </div>
     </div>,
-    document.body,
+    // Во весь экран видно только содержимое полноэкранного элемента.
+    document.fullscreenElement ?? document.body,
   );
 }
 
@@ -247,7 +248,7 @@ export function SectionHead({
   return (
     <div className={cn("rail__head", className)}>
       <div>
-        {eyebrow && <div className="eyebrow" style={{ marginBottom: 10 }}>{eyebrow}</div>}
+        {eyebrow && <div className="eyebrow" style={{ marginBottom: 6 }}>{eyebrow}</div>}
         <h2 className="rail__title">{title}</h2>
       </div>
       {action}
@@ -299,12 +300,6 @@ export function TitleCard({
 }) {
   const name = displayTitle(title, lang);
   const ratio = progress ? progressRatio(progress) : 0;
-  const topBadge = badge !== undefined ? badge : title.rating ? (
-    <span className="title-card__badge">
-      <Star size={11} fill="currentColor" strokeWidth={0} />
-      {title.rating.toFixed(1).replace(".", ",")}
-    </span>
-  ) : null;
   return (
     <a
       className={cn("title-card", className)}
@@ -318,7 +313,7 @@ export function TitleCard({
     >
       <div style={{ position: "relative" }}>
         <Poster title={title} lang={lang} />
-        {topBadge}
+        {badge}
         {progress && ratio > 0 && ratio < 0.98 && (
           <div className="title-card__progress">
             <span style={{ width: `${Math.round(ratio * 100)}%` }} />
@@ -326,12 +321,157 @@ export function TitleCard({
         )}
       </div>
       <div className="title-card__name">{name}</div>
-      <div className="title-card__meta">
-        {title.year ? <span>{title.year}</span> : null}
-        {title.kind === "series" && title.seasons_count ? <span className="dot">{title.seasons_count} сез.</span> : null}
-        {progress && progress.episode != null ? <span className="dot">S{progress.season ?? 1} E{progress.episode}</span> : null}
-      </div>
+      <CardMeta title={title} progress={progress} />
     </a>
+  );
+}
+
+/** Одна строка фактов под карточкой: оценка, год, сезоны или серия. */
+function CardMeta({ title, progress }: { title: ApiTitle; progress?: ApiProgress | null }) {
+  return (
+    <div className="title-card__meta">
+      {title.rating ? (
+        <span className="title-card__score">
+          <Star size={12} fill="currentColor" strokeWidth={0} aria-hidden="true" />
+          {title.rating.toFixed(1).replace(".", ",")}
+        </span>
+      ) : null}
+      {title.year ? <span>{title.year}</span> : null}
+      {title.kind === "series" && title.seasons_count ? <span className="title-card__seasons">{title.seasons_count} сез.</span> : null}
+      {progress && progress.episode != null ? <span>S{progress.season ?? 1} E{progress.episode}</span> : null}
+    </div>
+  );
+}
+
+/**
+ * Широкий кадр 16:9. `resume` — карточка «Продолжить» (кнопка с остатком и прогресс),
+ * без него — афиша с названием поверх кадра.
+ */
+export function WideCard({
+  title,
+  lang,
+  resume,
+  onOpen,
+}: {
+  title: ApiTitle;
+  lang: Lang;
+  resume?: { progress: ApiProgress; left: string };
+  onOpen?: () => void;
+}) {
+  const [failed, setFailed] = useState(false);
+  const art = resolveArtwork(title);
+  const image = art.backdrop ?? art.poster;
+  const name = displayTitle(title, lang);
+  const ratio = resume ? progressRatio(resume.progress) : 0;
+  const episode = resume && resume.progress.episode != null ? `Сезон ${resume.progress.season ?? 1}, серия ${resume.progress.episode}` : "";
+  return (
+    <a
+      className="wide-card"
+      href={hrefFor(titleHref(title.id))}
+      aria-label={resume ? `Продолжить: ${name}${episode ? `. ${episode}` : ""}. Осталось ${resume.left}` : name}
+      onClick={onOpen ? (e) => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+        e.preventDefault();
+        onOpen();
+      } : undefined}
+    >
+      <span className="wide-card__art">
+        {image && !failed ? (
+          <img src={image} alt="" loading="lazy" decoding="async" onError={() => setFailed(true)} />
+        ) : resume ? (
+          <span className="poster__fallback">{name}</span>
+        ) : null}
+        {resume ? (
+          <>
+            <span className="wide-card__play">
+              <Play size={14} fill="currentColor" strokeWidth={0} aria-hidden="true" />
+              {resume.left}
+            </span>
+            <span className="title-card__progress">
+              <span style={{ width: `${Math.round(ratio * 100)}%` }} />
+            </span>
+          </>
+        ) : (
+          <span className="wide-card__overlay">
+            <span className="wide-card__title">{name}</span>
+            <CardMeta title={title} />
+          </span>
+        )}
+      </span>
+      {resume && (
+        <>
+          <span className="title-card__name">{name}</span>
+          <span className="title-card__meta">{episode || (title.year ? String(title.year) : "")}</span>
+        </>
+      )}
+    </a>
+  );
+}
+
+/* ── Rail: горизонтальная полка со стрелками ─────────────── */
+
+export function Rail({
+  title,
+  action,
+  variant,
+  className,
+  children,
+}: {
+  title: ReactNode;
+  action?: ReactNode;
+  variant?: "wide" | "feature";
+  className?: string;
+  children: ReactNode;
+}) {
+  const trackRef = useRef<HTMLDivElement>(null);
+  const [edge, setEdge] = useState({ start: true, end: true });
+
+  useEffect(() => {
+    const track = trackRef.current;
+    if (!track) return;
+    const update = () => {
+      const start = track.scrollLeft <= 4;
+      const end = track.scrollLeft + track.clientWidth >= track.scrollWidth - 4;
+      setEdge((prev) => (prev.start === start && prev.end === end ? prev : { start, end }));
+    };
+    update();
+    track.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+    return () => {
+      track.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+    };
+  }, [children]);
+
+  const page = (direction: 1 | -1) => {
+    const track = trackRef.current;
+    if (!track) return;
+    const still = document.documentElement.dataset.reducedMotion === "true";
+    track.scrollBy({ left: direction * track.clientWidth * 0.8, behavior: still ? "auto" : "smooth" });
+  };
+
+  return (
+    <section className={cn("rail", className)} aria-label={typeof title === "string" ? title : undefined}>
+      <div className="rail__head">
+        <h2 className="rail__title">{title}</h2>
+        <div className="rail__tools">
+          {action}
+          {!(edge.start && edge.end) && (
+            <>
+              <button type="button" className="rail__arrow" onClick={() => page(-1)} disabled={edge.start} aria-label="Листать назад">
+                <ChevronLeft size={19} strokeWidth={2} aria-hidden="true" />
+              </button>
+              <button type="button" className="rail__arrow" onClick={() => page(1)} disabled={edge.end} aria-label="Листать вперёд">
+                <ChevronRight size={19} strokeWidth={2} aria-hidden="true" />
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+      <div className={cn("rail__track", variant && `rail__track--${variant}`)} ref={trackRef}>
+        {children}
+      </div>
+    </section>
   );
 }
 

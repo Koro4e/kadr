@@ -443,19 +443,24 @@ class MainActivity : AppCompatActivity() {
                     return
                 }
                 if (activeAddress != null) {
-                    if (webView.canGoBack()) {
-                        // goBack() is asynchronous: make sure it did not land on an
-                        // empty document (about:blank) that would leave a blank screen.
-                        // Помечаем ожидаемое поколение, чтобы не сработать во время
-                        // более нового намеренного перехода.
-                        val expectedGeneration = ++navigationGeneration
-                        webView.goBack()
-                        uiHandler.postDelayed({
-                            if (expectedGeneration == navigationGeneration) recoverIfBlankPage()
-                        }, BACK_CHECK_DELAY_MS)
-                    } else {
-                        // Keep the WebView, socket and foreground service alive in the background.
-                        moveTaskToBack(true)
+                    // A sheet is not a history entry. Give it the first Back press,
+                    // without navigating away from the film underneath it.
+                    val generation = navigationGeneration
+                    val closeOverlay = """
+                        (function () {
+                            var buttons = document.querySelectorAll('.sheet__close');
+                            var close = buttons[buttons.length - 1] || document.querySelector('.player__settings-close,.tv-panel__close');
+                            if (!close) return false;
+                            close.click();
+                            return true;
+                        })()
+                    """.trimIndent()
+                    webView.evaluateJavascript(closeOverlay) { handled ->
+                        if (handled != "true" && generation == navigationGeneration &&
+                            activeAddress != null && !isFinishing && !isDestroyed
+                        ) {
+                            navigateWebViewBack()
+                        }
                     }
                     return
                 }
@@ -463,6 +468,23 @@ class MainActivity : AppCompatActivity() {
                 onBackPressedDispatcher.onBackPressed()
             }
         })
+    }
+
+    private fun navigateWebViewBack() {
+        if (webView.canGoBack()) {
+            // goBack() is asynchronous: make sure it did not land on an
+            // empty document (about:blank) that would leave a blank screen.
+            // Помечаем ожидаемое поколение, чтобы не сработать во время
+            // более нового намеренного перехода.
+            val expectedGeneration = ++navigationGeneration
+            webView.goBack()
+            uiHandler.postDelayed({
+                if (expectedGeneration == navigationGeneration) recoverIfBlankPage()
+            }, BACK_CHECK_DELAY_MS)
+        } else {
+            // Keep the WebView, socket and foreground service alive in the background.
+            moveTaskToBack(true)
+        }
     }
 
     private fun isBlankPageUrl(url: String?): Boolean =

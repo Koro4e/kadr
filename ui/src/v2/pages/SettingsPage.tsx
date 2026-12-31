@@ -1,6 +1,8 @@
 import {
   useCallback,
   useEffect,
+  useId,
+  useMemo,
   useRef,
   useState,
   type ChangeEvent,
@@ -14,6 +16,9 @@ import {
   Check,
   ChevronDown,
   ChevronRight,
+  CircleAlert,
+  CircleCheck,
+  CircleMinus,
   Clapperboard,
   Copy,
   Database,
@@ -24,18 +29,21 @@ import {
   Plug,
   RefreshCw,
   ScrollText,
-  ShieldCheck,
   SlidersHorizontal,
   Smartphone,
   Trash2,
+  TriangleAlert,
   Tv,
   Upload,
 } from "lucide-react";
-import { Button, EmptyState, Segmented, Sheet, Spinner, Switch, type SegOption } from "../components/ui";
+import { Button, EmptyState, Sheet, Spinner, Switch } from "../components/ui";
 import { cn } from "../lib/cn";
 import { useApp } from "../state/AppContext";
 import { errorText, fetchExport, importBackup, request, type ServerSettings } from "../lib/api";
 import { setOutputMode, setThemePref, usePrefs, type OutputMode, type ThemePref } from "../lib/prefs";
+import { displayTitle, type ApiTitle } from "../../data";
+import { genreNamesOf } from "../../model";
+import { resolveArtwork } from "../../artworkUrls";
 import { openNativeServerSettings, pickTvUrl, useNativeServerInfo } from "../lib/native";
 import {
   fetchPluginLogs,
@@ -52,6 +60,7 @@ import {
   clearLockout,
   hashPin,
   isValidPin,
+  kidsAllowed,
   newSalt,
   readKidsState,
   readLockout,
@@ -81,88 +90,106 @@ function findSection(section?: string): SectionKey | undefined {
   return section && SECTION_KEYS.includes(section) ? (section as SectionKey) : undefined;
 }
 
+/** Совпадает с versionName в android/app/build.gradle.kts. */
+const APP_VERSION = "1.6.14";
+const UI_NAME = "Aperture";
+
 /* ── Опции контролов ─────────────────────────────────────── */
 
-const LANGUAGE_OPTIONS: SegOption<string>[] = [
+type Option<T extends string = string> = { value: T; label: string };
+
+const LANGUAGE_OPTIONS: Option[] = [
   { value: "ru", label: "Русский" },
   { value: "en", label: "English" },
 ];
 
-const THEME_OPTIONS: SegOption<string>[] = [
-  { value: "system", label: "Системная" },
-  { value: "dark", label: "Тёмная" },
-  { value: "light", label: "Светлая" },
+const THEME_OPTIONS: (Option<ThemePref> & { hint: string })[] = [
+  { value: "system", label: "Системная", hint: "Как на устройстве" },
+  { value: "dark", label: "Тёмная", hint: "Для вечера" },
+  { value: "light", label: "Светлая", hint: "Для дня" },
 ];
 
-const OUTPUT_OPTIONS: SegOption<string>[] = [
-  { value: "device", label: "На этом устройстве" },
-  { value: "tv", label: "На телевизоре" },
-];
-
-type SelectOption = { value: string; label: string; disabled?: boolean };
-
-const LANGUAGE_SELECT: SelectOption[] = [
-  { value: "ru", label: "Русский" },
-  { value: "en", label: "English" },
-];
-
-const SPEED_OPTIONS: SelectOption[] = [
-  { value: "0.75", label: "0,75×", disabled: true },
+const SPEED_OPTIONS: Option[] = [
   { value: "1", label: "1×" },
   { value: "1.25", label: "1,25×" },
   { value: "1.5", label: "1,5×" },
-  { value: "2", label: "2×", disabled: true },
 ];
 
-const SUBTITLE_SIZE_OPTIONS: SelectOption[] = [
+const SUBTITLE_SIZE_OPTIONS: Option[] = [
   { value: "small", label: "Мелкий" },
   { value: "medium", label: "Средний" },
   { value: "large", label: "Крупный" },
 ];
 
-const SUBTITLE_BG_OPTIONS: SelectOption[] = [
+const SUBTITLE_BG_OPTIONS: Option[] = [
   { value: "none", label: "Без фона" },
   { value: "translucent", label: "Полупрозрачный" },
-  { value: "solid", label: "Непрозрачный" },
+  { value: "solid", label: "Сплошной" },
 ];
+
+/* ── Кадры для живых образцов ────────────────────────────── */
+
+type Still = { src: string; name: string };
+
+/** Кадры 16:9 из каталога. В детском режиме берём только детские фильмы. */
+function useStills(prefer?: ApiTitle | null): { still: Still | null; onError: () => void } {
+  const { catalog, lang } = useApp();
+  const [broken, setBroken] = useState<ReadonlySet<string>>(() => new Set());
+  const [kidsOn] = useState(() => readKidsState().on);
+
+  const still = useMemo<Still | null>(() => {
+    for (const title of prefer ? [prefer, ...catalog] : catalog) {
+      const src = resolveArtwork(title).backdrop;
+      if (!src || broken.has(src)) continue;
+      if (kidsOn && !kidsAllowed([...genreNamesOf(title, "ru"), ...genreNamesOf(title, "en")])) continue;
+      return { src, name: displayTitle(title, lang) };
+    }
+    return null;
+  }, [catalog, prefer, broken, kidsOn, lang]);
+
+  const src = still?.src;
+  const onError = useCallback(() => {
+    if (src) setBroken((prev) => (prev.size > 4 ? prev : new Set(prev).add(src)));
+  }, [src]);
+  return { still, onError };
+}
 
 /* ── Общие строительные блоки ───────────────────────────── */
 
-function SectionIntro({ title, lead }: { title: string; lead: string }) {
+function Group({ title, description, children }: { title?: string; description?: string; children: ReactNode }) {
   return (
-    <header className="set-intro">
-      <h2 className="set-title">{title}</h2>
-      <p className="set-lead">{lead}</p>
-    </header>
+    <section className="set-group">
+      {title && (
+        <header className="set-group__head">
+          <h3 className="set-group__title">{title}</h3>
+          {description && <p className="set-group__desc">{description}</p>}
+        </header>
+      )}
+      {children}
+    </section>
   );
 }
 
-function Card({
+function Row({
   title,
-  description,
-  action,
-  className,
+  hint,
+  stack,
   children,
 }: {
-  title?: ReactNode;
-  description?: ReactNode;
-  action?: ReactNode;
-  className?: string;
+  title: ReactNode;
+  hint?: ReactNode;
+  /** На телефоне контрол уходит под подпись на всю ширину. */
+  stack?: boolean;
   children: ReactNode;
 }) {
   return (
-    <section className={cn("set-card", className)}>
-      {(title || description || action) && (
-        <header className="set-card__head">
-          <div className="set-card__heading">
-            {title && <h3 className="set-card__title">{title}</h3>}
-            {description && <p className="set-card__desc">{description}</p>}
-          </div>
-          {action && <div className="set-card__action">{action}</div>}
-        </header>
-      )}
-      <div className="set-card__body">{children}</div>
-    </section>
+    <div className={cn("set-row", stack && "set-row--stack")}>
+      <div className="set-row__text">
+        <span className="set-row__title">{title}</span>
+        {hint && <p className="set-row__hint">{hint}</p>}
+      </div>
+      <div className="set-row__control">{children}</div>
+    </div>
   );
 }
 
@@ -180,126 +207,135 @@ function ToggleRow({
   disabled?: boolean;
 }) {
   return (
-    <div className="set-row">
-      <div className="set-row__text">
-        <span className="set-row__title">{label}</span>
-        {hint && <p className="set-row__hint">{hint}</p>}
-      </div>
-      <div className="set-row__control">
-        <Switch checked={checked} onCheckedChange={onChange} label={label} disabled={disabled} />
-      </div>
-    </div>
+    <Row title={label} hint={hint}>
+      <Switch checked={checked} onCheckedChange={onChange} label={label} disabled={disabled} />
+    </Row>
   );
 }
 
-function SelectRow({
-  id,
-  label,
-  hint,
-  value,
-  options,
-  onChange,
-  disabled,
-}: {
-  id: string;
-  label: string;
-  hint?: string;
-  value: string;
-  options: SelectOption[];
-  onChange: (next: string) => void;
-  disabled?: boolean;
-}) {
-  const hintId = hint ? `${id}-hint` : undefined;
-  return (
-    <div className="set-row set-row--select">
-      <div className="set-row__text">
-        <label className="set-row__title" htmlFor={id}>
-          {label}
-        </label>
-        {hint && (
-          <p className="set-row__hint" id={hintId}>
-            {hint}
-          </p>
-        )}
-      </div>
-      <div className="set-row__control">
-        <div className="select-field set-select">
-          <select
-            id={id}
-            value={value}
-            onChange={(event) => onChange(event.target.value)}
-            disabled={disabled}
-            aria-describedby={hintId}
-          >
-            {options.map((option) => (
-              <option key={option.value} value={option.value} disabled={option.disabled}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-          <ChevronDown size={16} strokeWidth={1.7} aria-hidden="true" />
-        </div>
-      </div>
-    </div>
-  );
-}
-
+/** Выбор одного из нескольких: настоящие radio, поэтому стрелки и скринридер работают сами. */
 function ChoiceRow({
   label,
   hint,
   value,
   options,
   onChange,
+  busy,
 }: {
   label: string;
   hint?: string;
   value: string;
-  options: SegOption<string>[];
+  options: Option[];
   onChange: (next: string) => void;
+  /** Значение ещё сохраняется: выбор временно не принимаем, но фокус не теряем. */
+  busy?: boolean;
 }) {
+  const name = useId();
   return (
-    <div className="set-row set-row--choice">
-      <div className="set-row__text">
-        <span className="set-row__title">{label}</span>
-        {hint && <p className="set-row__hint">{hint}</p>}
+    <Row title={label} hint={hint} stack>
+      <div className="seg seg--block set-seg" role="radiogroup" aria-label={label} aria-busy={busy || undefined}>
+        {options.map((option) => (
+          <label key={option.value} className={cn("seg__item", option.value === value && "is-active")}>
+            <input
+              className="sr-only"
+              type="radio"
+              name={name}
+              value={option.value}
+              checked={option.value === value}
+              onChange={() => !busy && onChange(option.value)}
+            />
+            {option.label}
+          </label>
+        ))}
       </div>
-      <div className="set-row__control">
-        <Segmented value={value} options={options} onChange={onChange} ariaLabel={label} block className="set-seg" />
-      </div>
-    </div>
+    </Row>
   );
 }
 
-function LinkCard({
-  href,
-  icon,
-  title,
-  hint,
-}: {
-  href: string;
-  icon: ReactNode;
-  title: string;
-  hint: string;
-}) {
+function LinkRow({ href, icon, title, hint }: { href: string; icon: ReactNode; title: string; hint: string }) {
   return (
-    <a className="set-link-card" href={href}>
-      <span className="set-link-card__icon" aria-hidden="true">
+    <a className="set-link" href={href}>
+      <span className="set-link__icon" aria-hidden="true">
         {icon}
       </span>
-      <span className="set-link-card__text">
-        <span className="set-link-card__title">{title}</span>
-        <span className="set-link-card__hint">{hint}</span>
+      <span className="set-link__text">
+        <span className="set-link__title">{title}</span>
+        <span className="set-link__hint">{hint}</span>
       </span>
-      <ChevronRight className="set-link-card__arrow" size={18} strokeWidth={1.6} aria-hidden="true" />
+      <ChevronRight className="set-link__arrow" size={20} strokeWidth={1.8} aria-hidden="true" />
     </a>
   );
 }
 
 /* ── Общие ───────────────────────────────────────────────── */
 
+/** Макет главной в палитре зала: тот же кадр, шапка и полка, только маленькие. */
+function HallMock({ hall, still, onError }: { hall: "dark" | "light"; still: Still | null; onError: () => void }) {
+  return (
+    <span className={`hall hall--${hall}`}>
+      <span className="hall__hero">
+        {still && <img src={still.src} alt="" onError={onError} />}
+        <span className="hall__bar">
+          <span className="hall__brand" />
+          <span className="hall__nav" />
+          <span className="hall__nav" />
+          <span className="hall__nav" />
+        </span>
+        <span className="hall__copy">
+          <span className="hall__title">{still?.name ?? "Кино"}</span>
+          <span className="hall__buttons">
+            <span />
+            <span />
+          </span>
+        </span>
+      </span>
+      <span className="hall__shelf">
+        <span />
+        <span />
+        <span />
+        <span />
+        <span />
+      </span>
+    </span>
+  );
+}
+
+function ThemePicker() {
+  const prefs = usePrefs();
+  const name = useId();
+  const { still, onError } = useStills();
+  return (
+    <div className="set-themes" role="radiogroup" aria-label="Оформление">
+      {THEME_OPTIONS.map((option) => {
+        const active = prefs.theme === option.value;
+        return (
+          <label key={option.value} className={cn("set-theme", active && "is-active")}>
+            <input
+              className="sr-only"
+              type="radio"
+              name={name}
+              value={option.value}
+              checked={active}
+              onChange={() => setThemePref(option.value)}
+            />
+            <span className="set-theme__view" aria-hidden="true">
+              {option.value !== "light" && <HallMock hall="dark" still={still} onError={onError} />}
+              {option.value !== "dark" && <HallMock hall="light" still={still} onError={onError} />}
+            </span>
+            <span className="set-theme__label">
+              <span className="set-theme__name">{option.label}</span>
+              <span className="set-theme__hint">{option.hint}</span>
+              {active && <Check className="set-theme__check" size={20} strokeWidth={2.4} aria-hidden="true" />}
+            </span>
+          </label>
+        );
+      })}
+    </div>
+  );
+}
+
 function GeneralSection() {
   const { settings, lang, updateSettings } = useApp();
-  const prefs = usePrefs();
   const [savingLang, setSavingLang] = useState(false);
 
   const changeLanguage = async (value: string) => {
@@ -316,26 +352,28 @@ function GeneralSection() {
   };
 
   return (
-    <div className="set-section-body">
-      <Card title="Язык и оформление" description="Применяются сразу на этом устройстве.">
-        <ChoiceRow label="Язык интерфейса" value={lang} options={LANGUAGE_OPTIONS} onChange={(value) => void changeLanguage(value)} />
-        <ChoiceRow
-          label="Оформление"
-          hint="«Системная» следует настройке устройства: днём — светлая тема, вечером — тёмная."
-          value={prefs.theme}
-          options={THEME_OPTIONS}
-          onChange={(value) => setThemePref(value as ThemePref)}
-        />
-      </Card>
-      <Card title="Движение" description="Спокойные переходы вместо резких движения.">
-        <ToggleRow
-          label="Меньше движения"
-          hint="Отключает плавные переходы и анимации."
-          checked={Boolean(settings.reduced_motion)}
-          onChange={(next) => void updateSettings({ reduced_motion: next }).catch(() => undefined)}
-        />
-      </Card>
-    </div>
+    <>
+      <Group title="Оформление" description="Применяется сразу и только на этом устройстве.">
+        <ThemePicker />
+      </Group>
+      <Group title="Язык и движение">
+        <div className="set-panel">
+          <ChoiceRow
+            label="Язык интерфейса"
+            value={lang}
+            options={LANGUAGE_OPTIONS}
+            onChange={(value) => void changeLanguage(value)}
+            busy={savingLang}
+          />
+          <ToggleRow
+            label="Меньше движения"
+            hint="Отключает плавные переходы и анимации."
+            checked={Boolean(settings.reduced_motion)}
+            onChange={(next) => void updateSettings({ reduced_motion: next }).catch(() => undefined)}
+          />
+        </div>
+      </Group>
+    </>
   );
 }
 
@@ -368,6 +406,25 @@ function useSettingSaver() {
   return { saving, save };
 }
 
+/** Живой образец: кадр из вашего фильма и титры ровно в выбранном виде. */
+function SubtitleSample({ on, size, background, language }: { on: boolean; size: string; background: string; language: string }) {
+  const { continueList } = useApp();
+  const { still, onError } = useStills(continueList[0]?.title);
+  return (
+    <figure className="set-sample on-image">
+      {still && <img className="set-sample__frame" src={still.src} alt="" onError={onError} />}
+      <figcaption className="sr-only">Образец субтитров на кадре</figcaption>
+      {on ? (
+        <p className="set-sample__line" data-size={size} data-bg={background} lang={language}>
+          <span>{language === "en" ? "This is how subtitles will look" : "Так субтитры выглядят на экране"}</span>
+        </p>
+      ) : (
+        <p className="set-sample__off">Субтитры выключены</p>
+      )}
+    </figure>
+  );
+}
+
 function PlaybackSection() {
   const { settings } = useApp();
   const { saving, save } = useSettingSaver();
@@ -387,169 +444,189 @@ function PlaybackSection() {
     void save("playback_speed", { playback_speed: parsed });
   };
 
-  return (
-    <div className="set-section-body">
-      <Card title="Просмотр" description="Что происходит после запуска фильма или серии.">
-        <ToggleRow
-          label="Запускать следующую серию"
-          hint="После окончания серии автоматически включится следующая."
-          checked={settings.autoplay_next !== false}
-          onChange={(next) => void save("autoplay_next", { autoplay_next: next })}
-          disabled={saving.has("autoplay_next")}
-        />
-        <ToggleRow
-          label="Продолжать с места остановки"
-          hint="Открывает фильм с того момента, где вы остановились."
-          checked={settings.resume_from_position !== false}
-          onChange={(next) => void save("resume_from_position", { resume_from_position: next })}
-          disabled={saving.has("resume_from_position")}
-        />
-        <ToggleRow
-          label="Пропускать заставку"
-          hint="Если источник позволяет, заставка в начале серии будет пропущена."
-          checked={Boolean(settings.skip_intro)}
-          onChange={(next) => void save("skip_intro", { skip_intro: next })}
-          disabled={saving.has("skip_intro")}
-        />
-        <SelectRow
-          id="set-playback-speed"
-          label="Скорость воспроизведения"
-          hint="Сервер сохраняет скорости 1×, 1,25× и 1,5×."
-          value={speed}
-          options={SPEED_OPTIONS}
-          onChange={changeSpeed}
-          disabled={saving.has("playback_speed")}
-        />
-      </Card>
+  const speedOptions = SPEED_OPTIONS.some((option) => option.value === speed)
+    ? SPEED_OPTIONS
+    : [...SPEED_OPTIONS, { value: speed, label: `${speed.replace(".", ",")}×` }].sort((a, b) => Number(a.value) - Number(b.value));
+  const subtitlesOn = settings.subtitles_enabled !== false;
 
-      <Card title="Звук и субтитры" description="Предпочтения для дорожек и титров.">
-        <ToggleRow
-          label="Субтитры"
-          hint="Показывать титры при воспроизведении, если они доступны."
-          checked={settings.subtitles_enabled !== false}
-          onChange={(next) => void save("subtitles_enabled", { subtitles_enabled: next })}
-          disabled={saving.has("subtitles_enabled")}
-        />
-        <SelectRow
-          id="set-audio-language"
-          label="Язык озвучки"
-          hint="Предпочитаемая дорожка, если у источника их несколько."
-          value={audioLanguage}
-          options={LANGUAGE_SELECT}
-          onChange={(next) => void save("preferred_audio_language", { preferred_audio_language: next })}
-          disabled={saving.has("preferred_audio_language")}
-        />
-        <SelectRow
-          id="set-subtitle-language"
-          label="Язык субтитров"
-          value={subtitleLanguage}
-          options={LANGUAGE_SELECT}
-          onChange={(next) => void save("preferred_subtitle_language", { preferred_subtitle_language: next })}
-          disabled={saving.has("preferred_subtitle_language")}
-        />
-        <SelectRow
-          id="set-subtitle-size"
-          label="Размер субтитров"
-          value={subtitleSize}
-          options={SUBTITLE_SIZE_OPTIONS}
-          onChange={(next) => void save("subtitle_size", { subtitle_size: next })}
-          disabled={saving.has("subtitle_size")}
-        />
-        <SelectRow
-          id="set-subtitle-background"
-          label="Фон субтитров"
-          hint="Подложка помогает читать титры на светлых кадрах."
-          value={subtitleBackground}
-          options={SUBTITLE_BG_OPTIONS}
-          onChange={(next) => void save("subtitle_background", { subtitle_background: next })}
-          disabled={saving.has("subtitle_background")}
-        />
-      </Card>
-    </div>
+  return (
+    <>
+      <Group title="Просмотр" description="Что происходит после запуска фильма или серии.">
+        <div className="set-panel">
+          <ToggleRow
+            label="Запускать следующую серию"
+            hint="После окончания серии автоматически включится следующая."
+            checked={settings.autoplay_next !== false}
+            onChange={(next) => void save("autoplay_next", { autoplay_next: next })}
+            disabled={saving.has("autoplay_next")}
+          />
+          <ToggleRow
+            label="Продолжать с места остановки"
+            hint="Открывает фильм с того момента, где вы остановились."
+            checked={settings.resume_from_position !== false}
+            onChange={(next) => void save("resume_from_position", { resume_from_position: next })}
+            disabled={saving.has("resume_from_position")}
+          />
+          <ToggleRow
+            label="Пропускать заставку"
+            hint="Если источник позволяет, заставка в начале серии будет пропущена."
+            checked={Boolean(settings.skip_intro)}
+            onChange={(next) => void save("skip_intro", { skip_intro: next })}
+            disabled={saving.has("skip_intro")}
+          />
+          <ChoiceRow
+            label="Скорость воспроизведения"
+            value={speed}
+            options={speedOptions}
+            onChange={changeSpeed}
+            busy={saving.has("playback_speed")}
+          />
+        </div>
+      </Group>
+
+      <Group title="Звук">
+        <div className="set-panel">
+          <ChoiceRow
+            label="Язык озвучки"
+            hint="Предпочитаемая дорожка, если у источника их несколько."
+            value={audioLanguage}
+            options={LANGUAGE_OPTIONS}
+            onChange={(next) => void save("preferred_audio_language", { preferred_audio_language: next })}
+            busy={saving.has("preferred_audio_language")}
+          />
+        </div>
+      </Group>
+
+      <Group title="Субтитры" description="Образец меняется вместе с настройками.">
+        <div className="set-panel set-panel--media">
+          <SubtitleSample on={subtitlesOn} size={subtitleSize} background={subtitleBackground} language={subtitleLanguage} />
+          <ToggleRow
+            label="Субтитры"
+            hint="Показывать титры при воспроизведении, если они доступны."
+            checked={subtitlesOn}
+            onChange={(next) => void save("subtitles_enabled", { subtitles_enabled: next })}
+            disabled={saving.has("subtitles_enabled")}
+          />
+          <ChoiceRow
+            label="Язык субтитров"
+            value={subtitleLanguage}
+            options={LANGUAGE_OPTIONS}
+            onChange={(next) => void save("preferred_subtitle_language", { preferred_subtitle_language: next })}
+            busy={saving.has("preferred_subtitle_language")}
+          />
+          <ChoiceRow
+            label="Размер субтитров"
+            value={subtitleSize}
+            options={SUBTITLE_SIZE_OPTIONS}
+            onChange={(next) => void save("subtitle_size", { subtitle_size: next })}
+            busy={saving.has("subtitle_size")}
+          />
+          <ChoiceRow
+            label="Фон субтитров"
+            hint="Подложка помогает читать титры на светлых кадрах."
+            value={subtitleBackground}
+            options={SUBTITLE_BG_OPTIONS}
+            onChange={(next) => void save("subtitle_background", { subtitle_background: next })}
+            busy={saving.has("subtitle_background")}
+          />
+        </div>
+      </Group>
+    </>
   );
 }
 
 /* ── Телевизор ───────────────────────────────────────────── */
 
+const OUTPUT_OPTIONS = [
+  {
+    value: "device",
+    label: "На этом устройстве",
+    hint: "Видео воспроизводится в плеере на этом устройстве.",
+    icon: Smartphone,
+  },
+  {
+    value: "tv",
+    label: "На телевизоре",
+    hint: "Видео не проигрывается здесь, а отправляется на подключённый телевизор.",
+    icon: Tv,
+  },
+] as const;
+
 function TvSection() {
   const { output, setOutput, cast, openTvSheet } = useApp();
+  const name = useId();
   const receiverName = cast.activeReceiver?.name || "Телевизор";
+  const playing = cast.activeReceiver?.now?.title;
 
   return (
-    <div className="set-section-body">
-      <Card title="Вывод видео" description="Где смотреть фильмы и сериалы.">
-        <div className="set-block-choice">
-          <Segmented
-            value={output}
-            options={OUTPUT_OPTIONS}
-            onChange={(value) => setOutput(value as OutputMode)}
-            ariaLabel="Вывод видео"
-            block
-            className="set-seg"
-          />
-          <p className="set-block-choice__caption">
-            {output === "tv"
-              ? "Видео не проигрывается на этом устройстве, а отправляется на подключённый телевизор."
-              : "Видео воспроизводится в плеере на этом устройстве."}
-          </p>
+    <>
+      <Group title="Вывод видео" description="Где смотреть фильмы и сериалы.">
+        <div className="set-outputs" role="radiogroup" aria-label="Вывод видео">
+          {OUTPUT_OPTIONS.map((option) => {
+            const Icon = option.icon;
+            return (
+              <label key={option.value} className={cn("set-output", output === option.value && "is-active")}>
+                <input
+                  className="sr-only"
+                  type="radio"
+                  name={name}
+                  value={option.value}
+                  checked={output === option.value}
+                  onChange={() => setOutput(option.value as OutputMode)}
+                />
+                <Icon size={30} strokeWidth={1.6} aria-hidden="true" />
+                <span className="set-output__label">{option.label}</span>
+                <span className="set-output__hint">{option.hint}</span>
+              </label>
+            );
+          })}
         </div>
 
-        {output === "tv" &&
-          (cast.linked ? (
-            <div className="set-receiver">
-              <span className="set-receiver__icon" aria-hidden="true">
-                <Tv size={21} strokeWidth={1.5} />
-              </span>
-              <span className="set-receiver__text">
-                <span className="set-receiver__eyebrow">Активное устройство</span>
-                <span className="set-receiver__name">{receiverName}</span>
-              </span>
-              <a className="btn btn--primary set-receiver__btn" href="#/tv">
-                Открыть пульт
-                <ArrowUpRight size={16} strokeWidth={1.8} aria-hidden="true" />
-              </a>
-            </div>
-          ) : (
-            <div className="set-receiver set-receiver--empty">
-              <span className="set-receiver__icon" aria-hidden="true">
-                <Tv size={21} strokeWidth={1.5} />
-              </span>
-              <span className="set-receiver__text">
-                <span className="set-receiver__name">Телевизор пока не подключён</span>
-                <span className="set-receiver__note">Откройте мастер подключения и выберите телевизор в сети.</span>
-              </span>
-              <Button variant="primary" className="set-receiver__btn" onClick={() => openTvSheet("mode")}>
-                Подключить телевизор
-              </Button>
-            </div>
-          ))}
-
         {output === "device" && (
-          <p className="set-output-note">
-            <Smartphone size={16} strokeWidth={1.6} aria-hidden="true" />
+          <p className="set-caption">
             Смотреть можно на этом компьютере или смартфоне. Подключить телевизор можно в любой момент.
           </p>
         )}
-      </Card>
+
+        {output === "tv" && (
+          <div className="set-panel">
+            {cast.linked ? (
+              <Row title={receiverName} hint={playing ? `Подключён, сейчас идёт «${playing}»` : "Подключён и готов к просмотру"} stack>
+                <a className="btn btn--primary" href="#/tv">
+                  Открыть пульт
+                  <ArrowUpRight size={18} strokeWidth={1.9} aria-hidden="true" />
+                </a>
+              </Row>
+            ) : (
+              <Row title="Телевизор пока не подключён" hint="Откройте мастер подключения и выберите телевизор в сети." stack>
+                <Button variant="primary" onClick={() => openTvSheet("mode")}>
+                  Подключить телевизор
+                </Button>
+              </Row>
+            )}
+          </div>
+        )}
+      </Group>
 
       <PhoneServerCard />
 
-      <Card title="Подключение" description="Как KADR находит телевизор.">
-        <ToggleRow
-          label="Подключение через облако"
-          hint="Подключение через облако для телевизоров вне домашней сети."
-          checked={Boolean(cast.cloud)}
-          onChange={(next) => cast.setCloudMode(next)}
-        />
-      </Card>
-
-      <LinkCard
-        href="#/tv"
-        icon={<Tv size={19} strokeWidth={1.6} aria-hidden="true" />}
-        title="Управление телевизором"
-        hint="Сопряжение, пульт и состояние подключения"
-      />
-    </div>
+      <Group title="Подключение" description="Как KADR находит телевизор.">
+        <div className="set-panel">
+          <ToggleRow
+            label="Подключение через облако"
+            hint="Для телевизоров вне домашней сети."
+            checked={Boolean(cast.cloud)}
+            onChange={(next) => cast.setCloudMode(next)}
+          />
+          <LinkRow
+            href="#/tv"
+            icon={<Tv size={20} strokeWidth={1.7} />}
+            title="Управление телевизором"
+            hint="Сопряжение, пульт и состояние подключения"
+          />
+        </div>
+      </Group>
+    </>
   );
 }
 
@@ -580,46 +657,40 @@ function PhoneServerCard() {
   };
 
   return (
-    <Card title="KADR на этом телефоне" description="Встроенный сервер работает без ПК.">
-      {local ? (
-        <div className="set-phone-server">
-          <span className="set-phone-server__label">Адрес для телевизора</span>
-          <code className="set-phone-server__url">{url ?? "Сервер запускается…"}</code>
-          <p className="set-phone-server__hint">
-            Откройте этот адрес в браузере на телевизоре или ТВ-приставке в той же Wi-Fi сети.
-            Ничего устанавливать на телевизор не нужно.
-          </p>
-          <div className="set-phone-server__actions">
-            {url && (
-              <Button variant="soft" size="sm" onClick={() => void copy()}>
-                {copied ? <Check size={15} strokeWidth={1.8} /> : <Copy size={15} strokeWidth={1.8} />}
-                {copied ? "Скопировано" : "Скопировать адрес"}
-              </Button>
-            )}
-            <Button variant="quiet" size="sm" onClick={() => openNativeServerSettings()}>
-              <SlidersHorizontal size={15} strokeWidth={1.8} />
-              Настройки сервера
+    <Group title="KADR на этом телефоне" description="Встроенный сервер работает без ПК.">
+      <div className="set-panel set-server">
+        {local ? (
+          <>
+            <span className="set-server__label">Адрес для телевизора</span>
+            <code className="set-server__url">{url ?? "Сервер запускается…"}</code>
+            <p className="set-server__hint">
+              Откройте этот адрес в браузере на телевизоре или ТВ-приставке в той же Wi-Fi сети. Ничего устанавливать на
+              телевизор не нужно.
+            </p>
+          </>
+        ) : (
+          <>
+            <p className="set-server__label">Сейчас приложение подключено к другому серверу KADR.</p>
+            {native.serverUrl && <code className="set-server__url">{native.serverUrl}</code>}
+            <p className="set-server__hint">
+              Если ПК выключен, откройте настройки сервера и выберите «На этом телефоне»: KADR запустится прямо в телефоне.
+            </p>
+          </>
+        )}
+        <div className="set-server__actions">
+          {local && url && (
+            <Button variant="primary" onClick={() => void copy()}>
+              {copied ? <Check size={18} strokeWidth={2} aria-hidden="true" /> : <Copy size={18} strokeWidth={1.8} aria-hidden="true" />}
+              <span aria-live="polite">{copied ? "Скопировано" : "Скопировать адрес"}</span>
             </Button>
-          </div>
+          )}
+          <Button onClick={() => openNativeServerSettings()}>
+            <SlidersHorizontal size={18} strokeWidth={1.8} aria-hidden="true" />
+            Настройки сервера
+          </Button>
         </div>
-      ) : (
-        <div className="set-phone-server">
-          <p className="set-output-note">
-            <Smartphone size={16} strokeWidth={1.6} aria-hidden="true" />
-            Сейчас приложение подключено к другому серверу KADR{native.serverUrl ? `: ${native.serverUrl}` : ""}.
-          </p>
-          <p className="set-phone-server__hint">
-            Если ПК выключен, откройте настройки сервера и выберите «На этом телефоне» — KADR запустится прямо в телефоне.
-          </p>
-          <div className="set-phone-server__actions">
-            <Button variant="soft" size="sm" onClick={() => openNativeServerSettings()}>
-              <SlidersHorizontal size={15} strokeWidth={1.8} />
-              Настройки сервера
-            </Button>
-          </div>
-        </div>
-      )}
-    </Card>
+      </div>
+    </Group>
   );
 }
 
@@ -684,12 +755,54 @@ function pluginHasConfig(plugin: PluginSummary): boolean {
   return Boolean(props && typeof props === "object" && Object.keys(props).length > 0);
 }
 
-function StatusPill({ tone, children }: { tone: Tone; children: ReactNode }) {
+const STATUS_ICON = { ok: CircleCheck, on: CircleCheck, warn: TriangleAlert, bad: CircleAlert, idle: CircleMinus } as const;
+
+function Status({ tone, children }: { tone: Tone; children: ReactNode }) {
+  const Icon = STATUS_ICON[tone];
   return (
-    <span className={cn("set-pill", `set-pill--${tone}`)}>
-      <span className="set-pill__dot" aria-hidden="true" />
+    <span className={cn("set-status", `set-status--${tone}`)}>
+      <Icon size={16} strokeWidth={2} aria-hidden="true" />
       {children}
     </span>
+  );
+}
+
+/** Параметры из configSchema: название, ключ и значение по умолчанию (секреты не показываем). */
+function PluginParams({ plugin }: { plugin: PluginSummary }) {
+  const entries = Object.entries(plugin.configSchema?.properties ?? {});
+  return (
+    <details className="set-params">
+      <summary>
+        Параметры
+        <span className="set-params__count">{entries.length}</span>
+        <ChevronDown size={18} strokeWidth={1.8} aria-hidden="true" />
+      </summary>
+      <dl className="set-params__list">
+        {entries.map(([key, prop]) => {
+          const label = localizedText(prop.title) || key;
+          const fallback = prop.default;
+          const value = prop["x-kadr-secret"]
+            ? "скрыто"
+            : fallback === undefined || fallback === null || fallback === ""
+              ? "не задано"
+              : typeof fallback === "object"
+                ? JSON.stringify(fallback)
+                : String(fallback);
+          return (
+            <div key={key}>
+              <dt>
+                {label}
+                {label !== key && <code>{key}</code>}
+              </dt>
+              <dd>
+                <span className="set-params__default">По умолчанию</span> {value}
+              </dd>
+            </div>
+          );
+        })}
+      </dl>
+      <p className="set-params__note">Значения задаются в файле настроек плагина.</p>
+    </details>
   );
 }
 
@@ -704,10 +817,17 @@ function formatLogTime(ts: string): string {
   }
 }
 
-function formatLogLine(entry: PluginLogEntry): string {
-  const time = entry.ts ? formatLogTime(entry.ts) : "";
-  const level = entry.level ? `[${entry.level.toUpperCase()}]` : "";
-  return [time, level, entry.message].filter(Boolean).join(" ");
+function logTone(level: string): string {
+  const value = level.toLowerCase();
+  if (value.startsWith("err") || value === "fatal") return "bad";
+  if (value.startsWith("warn")) return "warn";
+  return "plain";
+}
+
+function formatClock(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  return new Intl.DateTimeFormat("ru-RU", { hour: "2-digit", minute: "2-digit" }).format(date);
 }
 
 function formatScannedAt(iso: string | null): string | null {
@@ -745,12 +865,12 @@ function PluginCard({
   const description = localizedText(plugin.description);
   const configurable = pluginHasConfig(plugin);
 
+  const checkedAt = plugin.healthCheckedAt ? formatClock(plugin.healthCheckedAt) : "";
+  const showHealth = !broken && (plugin.enabled || health.tone !== "idle");
+
   return (
-    <section className="set-card set-plugin">
+    <li className={cn("set-plugin", !plugin.enabled && "is-off")}>
       <div className="set-plugin__top">
-        <span className="set-plugin__icon" aria-hidden="true">
-          <Plug size={19} strokeWidth={1.6} />
-        </span>
         <div className="set-plugin__ident">
           <h3 className="set-plugin__name">{name}</h3>
           <p className="set-plugin__meta">
@@ -766,33 +886,33 @@ function PluginCard({
         />
       </div>
 
-      <div className="set-plugin__states">
-        <StatusPill tone={state.tone}>{state.label}</StatusPill>
-        <StatusPill tone={health.tone}>{health.label}</StatusPill>
-      </div>
-
       {description && <p className="set-plugin__desc">{description}</p>}
       {plugin.lastError && <p className="set-plugin__error">{plugin.lastError}</p>}
-      {configurable && (
-        <p className="set-plugin__note">У плагина есть параметры конфигурации — они задаются в файле настроек плагина.</p>
-      )}
 
       <div className="set-plugin__foot">
-        <Button variant="ghost" className="set-btn" onClick={() => onCheck(plugin)} disabled={checking || toggling || broken}>
-          {checking ? (
-            <Spinner />
-          ) : (
-            <HeartPulse size={16} strokeWidth={1.7} aria-hidden="true" />
+        <div className="set-plugin__states">
+          {(broken || !plugin.enabled) && <Status tone={state.tone}>{state.label}</Status>}
+          {showHealth && (
+            <Status tone={health.tone}>
+              {health.label}
+              {health.tone !== "idle" && checkedAt && <span className="set-status__time">проверен в {checkedAt}</span>}
+            </Status>
           )}
-          {checking ? "Проверяем…" : "Проверить состояние"}
-        </Button>
-        <span className="set-plugin__spacer" />
-        <Button variant="quiet" className="set-btn" onClick={() => onLogs(plugin)}>
-          <ScrollText size={16} strokeWidth={1.7} aria-hidden="true" />
-          Журнал
-        </Button>
+        </div>
+        <div className="set-plugin__actions">
+          <Button onClick={() => onCheck(plugin)} disabled={checking || toggling || broken}>
+            {checking ? <Spinner /> : <HeartPulse size={18} strokeWidth={1.8} aria-hidden="true" />}
+            {checking ? "Проверяем…" : "Проверить"}
+          </Button>
+          <Button onClick={() => onLogs(plugin)} aria-label={`Журнал плагина ${name}`}>
+            <ScrollText size={18} strokeWidth={1.8} aria-hidden="true" />
+            Журнал
+          </Button>
+        </div>
       </div>
-    </section>
+
+      {configurable && <PluginParams plugin={plugin} />}
+    </li>
   );
 }
 
@@ -925,86 +1045,68 @@ function SourcesSection() {
   const scannedLabel = formatScannedAt(scannedAt);
   const logTitle = logPlugin ? `Журнал плагина «${logPlugin.name || logPlugin.id}»` : "Журнал плагина";
 
-  return (
-    <div className="set-section-body">
-      <SectionIntro
-        title="Источники и плагины"
-        lead="Онлайн-источники подключаются плагинами: включите нужные и следите за их состоянием."
-      />
+  const rescanButton = (
+    <Button onClick={() => void handleRescan()} disabled={rescanning}>
+      <RefreshCw size={18} strokeWidth={1.8} aria-hidden="true" className={cn(rescanning && "set-spin")} />
+      {rescanning ? "Пересматриваем…" : "Пересмотреть плагины"}
+    </Button>
+  );
 
-      <div className="set-plugins-bar">
-        <div className="set-plugins-bar__info">
-          <p className="set-plugins-count">
-            {status === "ready"
-              ? plugins.length === 0
-                ? "Плагины не найдены"
-                : `Подключено плагинов: ${plugins.length} · включено: ${enabledCount}`
-              : "Список плагинов"}
-          </p>
-          {status === "ready" && plugins.length > 0 && scannedLabel && (
-            <p className="set-plugins-scanned">Последнее сканирование: {scannedLabel}</p>
-          )}
+  return (
+    <>
+      {status === "ready" && plugins.length > 0 && (
+        <div className="set-summary">
+          <div className="set-summary__text">
+            <p className="set-summary__count">
+              Включено {enabledCount} из {plugins.length}
+            </p>
+            {scannedLabel && <p className="set-summary__scan">Последнее сканирование: {scannedLabel}</p>}
+          </div>
+          {rescanButton}
         </div>
-        <Button variant="ghost" className="set-btn" onClick={() => void handleRescan()} disabled={rescanning}>
-          <RefreshCw size={16} strokeWidth={1.7} aria-hidden="true" className={cn(rescanning && "set-spin")} />
-          {rescanning ? "Пересматриваем…" : "Пересмотреть плагины"}
-        </Button>
-      </div>
+      )}
 
       {status === "loading" && (
         <div className="set-plugins" role="status" aria-label="Загрузка плагинов">
-          {[0, 1].map((index) => (
-            <div className="set-card set-plugin-skel" key={index} aria-hidden="true">
-              <div className="skeleton set-skel__title" />
-              <div className="skeleton set-skel__line" />
-              <div className="skeleton set-skel__line set-skel__line--short" />
-              <div className="set-skel__foot">
-                <div className="skeleton set-skel__btn" />
-                <div className="skeleton set-skel__btn" />
-              </div>
+          {[0, 1, 2].map((index) => (
+            <div className="set-plugin" key={index} aria-hidden="true">
+              <div className="skeleton set-skel set-skel--title" />
+              <div className="skeleton set-skel" />
+              <div className="skeleton set-skel set-skel--button" />
             </div>
           ))}
         </div>
       )}
 
       {status === "error" && (
-        <div className="set-card set-empty-card">
-          <EmptyState
-            icon={<Plug size={24} strokeWidth={1.5} />}
-            title="Плагины не найдены или сервер недоступен"
-            text={
-              error
-                ? `Не удалось получить список: ${error}. Онлайн-источники подключаются плагинами — проверьте, что сервер KADR запущен.`
-                : "Онлайн-источники подключаются плагинами. Проверьте, что сервер KADR запущен, и попробуйте ещё раз."
-            }
-            action={
-              <Button variant="soft" className="set-btn" onClick={() => void load()}>
-                <RefreshCw size={16} strokeWidth={1.7} aria-hidden="true" />
-                Повторить
-              </Button>
-            }
-          />
-        </div>
+        <EmptyState
+          icon={<Plug size={26} strokeWidth={1.7} />}
+          title="Сервер не отвечает"
+          text={
+            error && /[а-яё]/i.test(error)
+              ? `Не удалось получить список плагинов: ${error.replace(/\.$/, "")}. Проверьте, что сервер KADR запущен.`
+              : "Не удалось получить список плагинов. Проверьте, что сервер KADR запущен, и попробуйте ещё раз."
+          }
+          action={
+            <Button variant="primary" onClick={() => void load()}>
+              <RefreshCw size={18} strokeWidth={1.8} aria-hidden="true" />
+              Повторить
+            </Button>
+          }
+        />
       )}
 
       {status === "ready" && plugins.length === 0 && (
-        <div className="set-card set-empty-card">
-          <EmptyState
-            icon={<Plug size={24} strokeWidth={1.5} />}
-            title="Плагины не найдены или сервер недоступен"
-            text="Онлайн-источники подключаются плагинами. Добавьте плагин в папку plugins и пересмотрите список."
-            action={
-              <Button variant="soft" className="set-btn" onClick={() => void handleRescan()} disabled={rescanning}>
-                <RefreshCw size={16} strokeWidth={1.7} aria-hidden="true" className={cn(rescanning && "set-spin")} />
-                Пересмотреть плагины
-              </Button>
-            }
-          />
-        </div>
+        <EmptyState
+          icon={<Plug size={26} strokeWidth={1.7} />}
+          title="Плагинов пока нет"
+          text="Онлайн-источники подключаются плагинами. Добавьте плагин в папку plugins и пересмотрите список."
+          action={rescanButton}
+        />
       )}
 
       {status === "ready" && plugins.length > 0 && (
-        <div className="set-plugins">
+        <ul className="set-plugins">
           {plugins.map((plugin) => (
             <PluginCard
               key={plugin.id}
@@ -1016,45 +1118,50 @@ function SourcesSection() {
               onLogs={openLogs}
             />
           ))}
-        </div>
+        </ul>
       )}
 
-      <p className="set-footnote">
+      <p className="set-caption">
         Локальные папки не используются: KADR работает только с онлайн-источниками, которые подключаются плагинами.
       </p>
 
       <Sheet open={logPlugin !== null} onClose={closeLogs} title={logTitle} wide>
         {logs.status === "loading" && (
-          <div className="set-logs set-logs--loading" role="status">
+          <div className="set-log-state" role="status">
             <Spinner />
-            <span>Загружаем журнал…</span>
+            <p>Загружаем журнал…</p>
           </div>
         )}
         {logs.status === "error" && (
-          <div className="set-logs set-logs--error">
+          <div className="set-log-state" role="alert">
             <p>{logs.message}</p>
-            <Button variant="ghost" className="set-btn" onClick={() => logPlugin && void showLogs(logPlugin)}>
-              <RefreshCw size={16} strokeWidth={1.7} aria-hidden="true" />
+            <Button variant="primary" onClick={() => logPlugin && void showLogs(logPlugin)}>
+              <RefreshCw size={18} strokeWidth={1.8} aria-hidden="true" />
               Повторить
             </Button>
           </div>
         )}
         {logs.status === "ready" && logs.entries.length === 0 && (
-          <div className="set-logs-empty">
-            <ScrollText size={26} strokeWidth={1.4} aria-hidden="true" />
-            <p>Журнал пока пуст — плагин ещё не оставлял записей.</p>
+          <div className="set-log-state">
+            <p>Журнал пока пуст: плагин ещё не оставлял записей.</p>
           </div>
         )}
         {logs.status === "ready" && logs.entries.length > 0 && (
           <>
-            <pre className="set-logs__pre" tabIndex={0}>
-              {logs.entries.map(formatLogLine).join("\n")}
-            </pre>
-            <p className="set-logs-caption">Хранятся последние {logs.capacity} записей.</p>
+            <ol className="set-log" tabIndex={0} aria-label="Записи журнала">
+              {logs.entries.map((entry, index) => (
+                <li key={index} className={`set-log__row set-log__row--${logTone(entry.level || "")}`}>
+                  <time dateTime={entry.ts || undefined}>{entry.ts ? formatLogTime(entry.ts) : ""}</time>
+                  <span className="set-log__level">{entry.level}</span>
+                  <span className="set-log__message">{entry.message}</span>
+                </li>
+              ))}
+            </ol>
+            <p className="set-caption">Хранятся последние {logs.capacity} записей.</p>
           </>
         )}
       </Sheet>
-    </div>
+    </>
   );
 }
 
@@ -1210,7 +1317,7 @@ function PinSheet({
     }
   };
 
-  const message = locked ? `Слишком много попыток. Новый PIN-код можно ввести через ${secondsLeft} с.` : error;
+  const message = locked ? `Слишком много попыток. Попробовать снова можно через ${secondsLeft} с.` : error;
 
   return (
     <Sheet open onClose={onClose} title={title}>
@@ -1219,33 +1326,50 @@ function PinSheet({
         <label className="sr-only" htmlFor="kids-pin-input">
           PIN-код из четырёх цифр
         </label>
-        <input
-          ref={inputRef}
-          id="kids-pin-input"
-          className="field pin-input"
-          type="text"
-          inputMode="numeric"
-          pattern="[0-9]*"
-          autoComplete="off"
-          autoCorrect="off"
-          autoCapitalize="off"
-          spellCheck={false}
-          maxLength={PIN_LENGTH}
-          value={value}
-          placeholder="••••"
-          disabled={busy || locked}
-          aria-invalid={Boolean(message) || undefined}
-          aria-describedby="kids-pin-message"
-          onChange={(event) => {
-            setValue(event.target.value.replace(/\D/g, "").slice(0, PIN_LENGTH));
-            if (error) setError("");
-          }}
-        />
+        <div className={cn("pin-code", message && "is-error", (busy || locked) && "is-disabled")}>
+          <input
+            ref={inputRef}
+            id="kids-pin-input"
+            className="pin-code__input"
+            type="text"
+            inputMode="numeric"
+            pattern="[0-9]*"
+            autoComplete="off"
+            autoCorrect="off"
+            autoCapitalize="off"
+            spellCheck={false}
+            maxLength={PIN_LENGTH}
+            value={value}
+            onSelect={(event) => {
+              // Ввод идёт только в конец: каретки в ячейках не видно.
+              const field = event.currentTarget;
+              if (field.selectionStart !== field.value.length) field.setSelectionRange(field.value.length, field.value.length);
+            }}
+            disabled={busy || locked}
+            aria-invalid={Boolean(message) || undefined}
+            aria-describedby="kids-pin-message"
+            onChange={(event) => {
+              setValue(event.target.value.replace(/\D/g, "").slice(0, PIN_LENGTH));
+              if (error) setError("");
+            }}
+          />
+          {Array.from({ length: PIN_LENGTH }, (_, index) => (
+            <span
+              key={index}
+              className={cn(
+                "pin-code__cell",
+                index < value.length && "is-filled",
+                index === Math.min(value.length, PIN_LENGTH - 1) && "is-next",
+              )}
+              aria-hidden="true"
+            />
+          ))}
+        </div>
         <p id="kids-pin-message" className={cn("pin-message", message && "is-error")} role={message ? "alert" : undefined}>
           {message || "Можно вводить только цифры."}
         </p>
-        <div className="pin-actions">
-          <Button variant="ghost" onClick={onClose} disabled={busy}>
+        <div className="set-actions">
+          <Button onClick={onClose} disabled={busy}>
             Отмена
           </Button>
           <Button variant="primary" type="submit" disabled={busy || locked || value.length !== PIN_LENGTH}>
@@ -1317,57 +1441,48 @@ function KidsSection() {
   };
 
   return (
-    <div className="set-section-body">
-      <Card
-        title={hasPin ? "Детский режим" : "Детский режим и PIN-код"}
-        description="Ограничивает каталог детскими фильмами и мультфильмами. Взрослый контент скрывается, а выключить режим можно только по PIN-коду."
-        action={
-          <span className={cn("set-kids-state", kids.on && "is-on")}>
-            <span className="set-kids-state__dot" aria-hidden="true" />
+    <>
+      <section className={cn("set-kids", kids.on && "is-on")} aria-labelledby="set-kids-state">
+        <div className="set-kids__top">
+          <p className="set-kids__state" id="set-kids-state">
             {kids.on ? "Включён" : "Выключен"}
-          </span>
-        }
-      >
-        <ToggleRow
-          label="Детский режим"
-          hint={
-            kids.on
-              ? "В каталоге остались только детские фильмы и мультфильмы."
-              : hasPin
-                ? "Включается сразу, без запроса PIN-кода."
-                : "При первом включении нужно придумать PIN-код из четырёх цифр."
-          }
-          checked={kids.on}
-          onChange={handleToggle}
-        />
-        <div className="set-row">
-          <div className="set-row__text">
-            <span className="set-row__title">PIN-код родителя</span>
-            <p className="set-row__hint">
-              {hasPin
-                ? "Хранится на этом устройстве в виде хеша. Понадобится, чтобы выключить детский режим или изменить код."
-                : "Задайте четыре цифры, чтобы защитить выход из детского режима."}
-            </p>
-          </div>
-          <div className="set-row__control">
-            <Button
-              variant="ghost"
-              className="set-btn"
-              onClick={() => setPrompt({ kind: hasPin ? "change" : "set" })}
-            >
-              <KeyRound size={16} strokeWidth={1.7} aria-hidden="true" />
-              {hasPin ? "Изменить PIN-код" : "Задать PIN-код"}
-            </Button>
-          </div>
+          </p>
+          <Switch checked={kids.on} onCheckedChange={handleToggle} label="Детский режим" />
         </div>
-      </Card>
-
-      <div className="set-note">
-        <ShieldCheck size={18} strokeWidth={1.6} aria-hidden="true" />
-        <p>
-          Детский режим работает в этом браузере и не заменяет родительский контроль устройства. PIN-код не передаётся на сервер и не покидает устройство.
+        <p className="set-kids__text">
+          Ограничивает каталог детскими фильмами и мультфильмами. Взрослый контент скрывается, а выключить режим можно
+          только по PIN-⁠коду.
         </p>
+        {!kids.on && (
+          <p className="set-kids__hint">
+            {hasPin
+              ? "Включается сразу, без запроса PIN-⁠кода."
+              : "При первом включении нужно придумать PIN-⁠код из четырёх цифр."}
+          </p>
+        )}
+      </section>
+
+      <div className="set-panel">
+        <Row
+          title="PIN-код родителя"
+          hint={
+            hasPin
+              ? "Хранится на этом устройстве в виде хеша. Понадобится, чтобы выключить детский режим или изменить код."
+              : "Задайте четыре цифры, чтобы защитить выход из детского режима."
+          }
+          stack
+        >
+          <Button onClick={() => setPrompt({ kind: hasPin ? "change" : "set" })}>
+            <KeyRound size={18} strokeWidth={1.8} aria-hidden="true" />
+            {hasPin ? "Изменить PIN-код" : "Задать PIN-код"}
+          </Button>
+        </Row>
       </div>
+
+      <p className="set-caption">
+        Детский режим работает в этом браузере и не заменяет родительский контроль устройства. PIN-⁠код не передаётся на
+        сервер и не покидает устройство.
+      </p>
 
       {prompt && (
         <PinSheet
@@ -1379,7 +1494,7 @@ function KidsSection() {
           onPinSet={handlePinSet}
         />
       )}
-    </div>
+    </>
   );
 }
 
@@ -1600,38 +1715,43 @@ function DataSection() {
     }
   };
 
+  const stats = [
+    { label: "Избранное", value: app.favorites.size },
+    { label: "Смотреть позже", value: app.watchlistIds.size },
+    { label: "Оценки", value: Object.values(app.ratings).filter((item) => item.rating != null).length },
+  ];
+
   return (
-    <div className="set-section-body">
-      <Card className="set-data-card">
-        <div className="set-data-card__top">
-          <span className="set-data-card__icon" aria-hidden="true">
-            <Download size={19} strokeWidth={1.6} />
-          </span>
-          <div className="set-data-card__text">
-            <h3 className="set-card__title">Резервная копия</h3>
-            <p className="set-card__desc">
-              Сохраните избранное, список «Смотреть позже», историю просмотров, оценки, коллекции и настройки в один
-              JSON-файл.
-            </p>
-          </div>
-          <Button variant="soft" className="set-btn" onClick={() => void handleExport()} disabled={exporting}>
-            {exporting ? <Spinner /> : <Download size={16} strokeWidth={1.7} aria-hidden="true" />}
+    <>
+      <div className="set-transfer">
+        <section className="set-tile">
+          <Download size={30} strokeWidth={1.6} aria-hidden="true" />
+          <h3 className="set-tile__title">Резервная копия</h3>
+          <p className="set-tile__text">
+            Избранное, список «Смотреть позже», история просмотров, оценки, коллекции и настройки в одном JSON-файле.
+          </p>
+          <dl className="set-tile__stats">
+            {stats.map((item) => (
+              <div key={item.label}>
+                <dt>{item.label}</dt>
+                <dd>{item.value}</dd>
+              </div>
+            ))}
+          </dl>
+          <Button variant="primary" onClick={() => void handleExport()} disabled={exporting}>
+            {exporting ? <Spinner /> : null}
             {exporting ? "Сохраняем…" : "Скачать копию"}
           </Button>
-        </div>
-      </Card>
+        </section>
 
-      <Card className="set-data-card">
-        <div className="set-data-card__top">
-          <span className="set-data-card__icon" aria-hidden="true">
-            <Upload size={19} strokeWidth={1.6} />
-          </span>
-          <div className="set-data-card__text">
-            <h3 className="set-card__title">Импорт из файла</h3>
-            <p className="set-card__desc">Восстановите данные из ранее сохранённой резервной копии KADR.</p>
-          </div>
-          <Button variant="soft" className="set-btn" onClick={() => fileRef.current?.click()} disabled={importing}>
-            <Upload size={16} strokeWidth={1.7} aria-hidden="true" />
+        <section className="set-tile">
+          <Upload size={30} strokeWidth={1.6} aria-hidden="true" />
+          <h3 className="set-tile__title">Импорт из файла</h3>
+          <p className="set-tile__text">
+            Восстановите данные из ранее сохранённой резервной копии KADR. Текущие списки, история и настройки будут
+            заменены.
+          </p>
+          <Button onClick={() => fileRef.current?.click()} disabled={importing}>
             Выбрать файл
           </Button>
           <input
@@ -1643,27 +1763,21 @@ function DataSection() {
             aria-hidden="true"
             onChange={(event) => void handleFile(event)}
           />
-        </div>
-      </Card>
+        </section>
+      </div>
 
-      <Card className="set-data-card set-data-card--danger">
-        <div className="set-data-card__top">
-          <span className="set-data-card__icon" aria-hidden="true">
-            <Trash2 size={19} strokeWidth={1.6} />
-          </span>
-          <div className="set-data-card__text">
-            <h3 className="set-card__title">Сброс данных</h3>
-            <p className="set-card__desc">
-              Удаляет избранное, список «Смотреть позже», историю просмотров, оценки, коллекции и возвращает настройки к
-              исходным. Действие необратимо.
-            </p>
-          </div>
-          <Button variant="danger" className="set-btn" onClick={() => setResetOpen(true)}>
-            <Trash2 size={16} strokeWidth={1.7} aria-hidden="true" />
+      <div className="set-panel">
+        <Row
+          title="Сброс данных"
+          hint="Удаляет избранное, список «Смотреть позже», историю просмотров, оценки, коллекции и возвращает настройки к исходным. Действие необратимо."
+          stack
+        >
+          <Button variant="danger" onClick={() => setResetOpen(true)}>
+            <Trash2 size={18} strokeWidth={1.8} aria-hidden="true" />
             Сбросить всё
           </Button>
-        </div>
-      </Card>
+        </Row>
+      </div>
 
       <Sheet open={pendingImport !== null} onClose={() => !importing && setPendingImport(null)} title="Импортировать данные?">
         <div className="set-confirm">
@@ -1671,11 +1785,11 @@ function DataSection() {
             Файл <span className="set-confirm__file">{pendingImport?.name}</span> заменит текущие списки, историю и настройки.
             Отменить импорт после подтверждения будет нельзя.
           </p>
-          <div className="set-confirm__actions">
-            <Button variant="ghost" className="set-btn" onClick={() => setPendingImport(null)} disabled={importing}>
+          <div className="set-actions">
+            <Button onClick={() => setPendingImport(null)} disabled={importing}>
               Отмена
             </Button>
-            <Button variant="primary" className="set-btn" onClick={() => void confirmImport()} disabled={importing}>
+            <Button variant="primary" onClick={() => void confirmImport()} disabled={importing}>
               {importing ? <Spinner /> : null}
               {importing ? "Импортируем…" : "Импортировать"}
             </Button>
@@ -1689,80 +1803,87 @@ function DataSection() {
             История просмотров, оценки, коллекции, список «Смотреть позже» и настройки будут удалены без возможности
             восстановления. Избранное тоже будет очищено.
           </p>
-          <div className="set-confirm__actions">
-            <Button variant="ghost" className="set-btn" onClick={() => setResetOpen(false)} disabled={resetting}>
+          <div className="set-actions">
+            <Button onClick={() => setResetOpen(false)} disabled={resetting}>
               Отмена
             </Button>
-            <Button variant="danger" className="set-btn" onClick={() => void confirmReset()} disabled={resetting}>
+            <Button variant="danger" onClick={() => void confirmReset()} disabled={resetting}>
               {resetting ? <Spinner /> : null}
               {resetting ? "Сбрасываем…" : "Сбросить"}
             </Button>
           </div>
         </div>
       </Sheet>
-    </div>
+    </>
   );
 }
 
 /* ── О приложении ────────────────────────────────────────── */
 
+const FACTS = [
+  { term: "Версия", value: APP_VERSION },
+  { term: "Интерфейс", value: UI_NAME },
+  { term: "Платформы", value: "Компьютер, телефон, телевизор" },
+  { term: "Источники", value: "Онлайн-каталог и плагины" },
+];
+
 function AboutSection() {
+  const { still, onError } = useStills();
   return (
-    <div className="set-section-body">
-      <section className="set-card set-about">
-        <span className="set-about__brand">
-          <span className="set-about__mark" aria-hidden="true" />
-          КАДР
-        </span>
-        <h3 className="set-about__title">Кино без лишнего шума</h3>
-        <p className="set-about__text">
-          KADR — ваш личный кинотеатр: онлайн-каталог, плагины источников и просмотр на телефоне, компьютере и
-          телевизоре. Без рекламных лент и лишних деталей.
-        </p>
+    <>
+      <section className="set-about on-image">
+        {still && <img className="set-about__frame" src={still.src} alt="" onError={onError} />}
+        <div className="set-about__copy">
+          <h3 className="set-about__title">Кино без лишнего шума</h3>
+          <p className="set-about__text">
+            KADR — ваш личный кинотеатр: онлайн-каталог, плагины источников и просмотр на телефоне, компьютере и
+            телевизоре. Без рекламных лент и лишних деталей.
+          </p>
+        </div>
       </section>
 
-      <Card>
-        <dl className="set-about__facts">
-          <div className="set-about__fact">
-            <dt>Версия</dt>
-            <dd>1.5.3</dd>
+      <dl className="set-facts">
+        {FACTS.map((fact) => (
+          <div key={fact.term}>
+            <dt>{fact.term}</dt>
+            <dd>{fact.value}</dd>
           </div>
-          <div className="set-about__fact">
-            <dt>Интерфейс</dt>
-            <dd>Тихий кадр</dd>
-          </div>
-          <div className="set-about__fact">
-            <dt>Платформы</dt>
-            <dd>Компьютер, телефон, телевизор</dd>
-          </div>
-          <div className="set-about__fact">
-            <dt>Источники</dt>
-            <dd>Онлайн-каталог и плагины</dd>
-          </div>
-        </dl>
-      </Card>
+        ))}
+      </dl>
 
-      <LinkCard
-        href="#/catalog"
-        icon={<Clapperboard size={19} strokeWidth={1.6} aria-hidden="true" />}
-        title="Каталог"
-        hint="Фильмы и сериалы, подборки и поиск"
-      />
-      <LinkCard
-        href="#/tv"
-        icon={<Tv size={19} strokeWidth={1.6} aria-hidden="true" />}
-        title="Телевизор"
-        hint="Подключение и пульт дистанционного управления"
-      />
+      <div className="set-panel">
+        <LinkRow
+          href="#/catalog"
+          icon={<Clapperboard size={20} strokeWidth={1.7} />}
+          title="Каталог"
+          hint="Фильмы и сериалы, подборки и поиск"
+        />
+        <LinkRow
+          href="#/tv"
+          icon={<Tv size={20} strokeWidth={1.7} />}
+          title="Телевизор"
+          hint="Подключение и пульт дистанционного управления"
+        />
+      </div>
 
-      <p className="set-footnote">
-        Локальные папки и медиатека больше не сканируются — KADR работает только с онлайн-источниками и плагинами.
+      <p className="set-caption">
+        Локальные папки и медиатека больше не сканируются: KADR работает только с онлайн-источниками и плагинами.
       </p>
-    </div>
+    </>
   );
 }
 
 /* ── Страница ────────────────────────────────────────────── */
+
+const LEADS: Record<SectionKey, string> = {
+  general: "Как KADR выглядит и разговаривает с вами.",
+  playback: "Автозапуск серий, звук и субтитры.",
+  tv: "Смотрите на большом экране, управляя просмотром с телефона.",
+  sources: "Онлайн-источники подключаются плагинами: включите нужные и следите за их состоянием.",
+  kids: "Только детские фильмы и мультфильмы под защитой PIN-кода.",
+  data: "Резервная копия, перенос настроек и полный сброс.",
+  about: "Коротко о KADR и его возможностях.",
+};
 
 export default function SettingsPage({ section }: { section?: string }) {
   const active = findSection(section);
@@ -1770,107 +1891,48 @@ export default function SettingsPage({ section }: { section?: string }) {
   const activeDef = SECTIONS.find((item) => item.key === activeKey) ?? SECTIONS[0];
 
   return (
-    <div className="page settings-page">
-      <header className="set-head">
-        <div>
-          <span className="eyebrow">Параметры</span>
-          <h1 className="page-title">Настройки</h1>
-          <p className="set-head__sub">
-            Язык, воспроизведение, телевизор, источники и ваши данные — всё в одном месте.
-          </p>
-        </div>
-      </header>
+    <div className={cn("page settings-page", active && "has-section")}>
+      <aside className="settings-rail">
+        <h1 className="settings-rail__title">Настройки</h1>
+        <nav className="settings-nav" aria-label="Разделы настроек">
+          {SECTIONS.map((item) => {
+            const Icon = item.icon;
+            const isActive = item.key === activeKey;
+            return (
+              <a
+                key={item.key}
+                className={cn("settings-nav__link", isActive && "is-active")}
+                href={`#/settings/${item.key}`}
+                aria-current={isActive ? "page" : undefined}
+              >
+                <Icon className="settings-nav__icon" size={20} strokeWidth={1.8} aria-hidden="true" />
+                <span className="settings-nav__label">{item.label}</span>
+                <span className="settings-nav__desc">{item.short}</span>
+                <ChevronRight className="settings-nav__arrow" size={20} strokeWidth={1.8} aria-hidden="true" />
+              </a>
+            );
+          })}
+        </nav>
+        <p className="settings-rail__note">Изменения сохраняются автоматически.</p>
+      </aside>
 
-      <div className="settings-layout">
-        <aside className="settings-nav" aria-label="Разделы настроек">
-          <nav className="settings-nav__panel">
-            {SECTIONS.map((item) => {
-              const Icon = item.icon;
-              const isActive = item.key === activeKey;
-              return (
-                <a
-                  key={item.key}
-                  className={cn("settings-nav__link", isActive && "is-active")}
-                  href={`#/settings/${item.key}`}
-                  aria-current={isActive ? "page" : undefined}
-                >
-                  <Icon size={18} strokeWidth={1.6} aria-hidden="true" />
-                  <span>{item.label}</span>
-                </a>
-              );
-            })}
-          </nav>
-          <p className="settings-nav__note">Изменения сохраняются автоматически.</p>
-        </aside>
-
-        <div className="settings-main">
-          {active && (
-            <a className="settings-back" href="#/settings">
-              <ArrowLeft size={18} strokeWidth={1.7} aria-hidden="true" />
-              Настройки
-            </a>
-          )}
-
-          {!active && (
-            <nav className="settings-index" aria-label="Разделы настроек">
-              <p className="settings-index__label">Разделы</p>
-              {SECTIONS.map((item) => {
-                const Icon = item.icon;
-                return (
-                  <a key={item.key} className="settings-index__row" href={`#/settings/${item.key}`}>
-                    <span className="settings-index__icon" aria-hidden="true">
-                      <Icon size={19} strokeWidth={1.6} />
-                    </span>
-                    <span className="settings-index__text">
-                      <span className="settings-index__title">{item.label}</span>
-                      <span className="settings-index__desc">{item.short}</span>
-                    </span>
-                    <ChevronRight className="settings-index__chevron" size={18} strokeWidth={1.6} aria-hidden="true" />
-                  </a>
-                );
-              })}
-            </nav>
-          )}
-
-          <div className={cn("settings-section", active && "is-open")}>
-            {activeDef.key === "general" && (
-              <>
-                <SectionIntro title="Общие" lead="Как KADR выглядит и разговаривает с вами." />
-                <GeneralSection />
-              </>
-            )}
-            {activeDef.key === "playback" && (
-              <>
-                <SectionIntro title="Воспроизведение" lead="Автозапуск серий, звук и субтитры." />
-                <PlaybackSection />
-              </>
-            )}
-            {activeDef.key === "tv" && (
-              <>
-                <SectionIntro title="Телевизор" lead="Смотрите на большом экране, управляя просмотром с телефона." />
-                <TvSection />
-              </>
-            )}
-            {activeDef.key === "sources" && <SourcesSection />}
-            {activeDef.key === "kids" && (
-              <>
-                <SectionIntro title="Детский режим" lead="Только детские фильмы и мультфильмы — под защитой PIN-кода." />
-                <KidsSection />
-              </>
-            )}
-            {activeDef.key === "data" && (
-              <>
-                <SectionIntro title="Данные" lead="Резервная копия, перенос настроек и полный сброс." />
-                <DataSection />
-              </>
-            )}
-            {activeDef.key === "about" && (
-              <>
-                <SectionIntro title="О приложении" lead="Коротко о KADR и его возможностях." />
-                <AboutSection />
-              </>
-            )}
-          </div>
+      <div className="settings-main">
+        <a className="settings-back" href="#/settings">
+          <ArrowLeft size={20} strokeWidth={1.9} aria-hidden="true" />
+          Настройки
+        </a>
+        <header className="set-intro">
+          <h2 className="set-intro__title">{activeDef.label}</h2>
+          <p className="set-intro__lead">{LEADS[activeKey]}</p>
+        </header>
+        <div className="set-body" key={activeKey}>
+          {activeKey === "general" && <GeneralSection />}
+          {activeKey === "playback" && <PlaybackSection />}
+          {activeKey === "tv" && <TvSection />}
+          {activeKey === "sources" && <SourcesSection />}
+          {activeKey === "kids" && <KidsSection />}
+          {activeKey === "data" && <DataSection />}
+          {activeKey === "about" && <AboutSection />}
         </div>
       </div>
     </div>

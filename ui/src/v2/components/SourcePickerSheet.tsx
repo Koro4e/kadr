@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { AudioLines, ChevronRight, CircleAlert, Film, HardDrive, MonitorPlay, Play, RefreshCw, Search, ServerCrash, Star } from "lucide-react";
+import { Film, HardDrive, Play, RefreshCw, Star } from "lucide-react";
 import {
   fetchPlugins,
   searchSources,
@@ -18,28 +18,21 @@ import { Button, Sheet } from "./ui";
 
 /* ─────────────────────────── provider identity ─────────────────────────── */
 
-type ProviderBrand = { name: string; mark: string; from: string; to: string; fg: string; voice: string; note: string };
+type ProviderBrand = { name: string; mark: string; voice: string };
 
 const PROVIDER_BRANDS: Record<string, ProviderBrand> = {
-  "org.kadr.kinobase": { name: "Kinobase", mark: "K", from: "#7c5cff", to: "#3d2bb8", fg: "#ffffff", voice: "Русская озвучка", note: "Быстрый старт · HLS" },
-  "org.kadr.lordfilm": { name: "LordFilm", mark: "L", from: "#ff8a34", to: "#b8390c", fg: "#ffffff", voice: "Русский дубляж", note: "Классика онлайн-кинотеатров" },
-  "org.kadr.collaps": { name: "Collaps", mark: "C", from: "#1f9d86", to: "#0b5549", fg: "#ffffff", voice: "Озвучки в наличии", note: "Балансер · несколько озвучек" },
-  "org.kadr.videohub": { name: "VideoHUB", mark: "VH", from: "#ff5c8a", to: "#8a1040", fg: "#ffffff", voice: "Озвучки в наличии", note: "Балансер · несколько озвучек" },
-  "org.kadr.vidlink": { name: "Vidlink", mark: "V", from: "#2aa3ff", to: "#1347a8", fg: "#ffffff", voice: "Русская озвучка", note: "Плеер-балансер" },
-  "org.kadr.dailymotion": { name: "Dailymotion", mark: "D", from: "#3a7bff", to: "#1c339d", fg: "#ffffff", voice: "Оригинал", note: "Мировые трейлеры и ролики" },
-  "org.kadr.rutube": { name: "Rutube", mark: "R", from: "#ff4d4d", to: "#9e1010", fg: "#ffffff", voice: "Оригинал", note: "Российский видеохостинг" },
-  "org.kadr.ua-official": { name: "UA Official", mark: "UA", from: "#3b82f6", to: "#1e3a8a", fg: "#ffffff", voice: "Украинская", note: "Официальный источник" },
-  "org.kadr.archive-public-domain": { name: "Archive", mark: "A", from: "#c7a55a", to: "#6e541f", fg: "#1d1608", voice: "Оригинал", note: "Общественное достояние" },
-  "org.kadr.iptv-public": { name: "IPTV Public", mark: "IP", from: "#64748b", to: "#1e293b", fg: "#ffffff", voice: "—", note: "Открытые каналы" },
+  "org.kadr.kinobase": { name: "Kinobase", mark: "K", voice: "Русская озвучка" },
+  "org.kadr.lordfilm": { name: "LordFilm", mark: "L", voice: "Русский дубляж" },
+  "org.kadr.collaps": { name: "Collaps", mark: "C", voice: "Озвучки в наличии" },
+  "org.kadr.videohub": { name: "VideoHUB", mark: "VH", voice: "Озвучки в наличии" },
+  "org.kadr.vidlink": { name: "Vidlink", mark: "V", voice: "Русская озвучка" },
+  "org.kadr.dailymotion": { name: "Dailymotion", mark: "D", voice: "Оригинал" },
+  "org.kadr.rutube": { name: "Rutube", mark: "R", voice: "Оригинал" },
+  "org.kadr.ua-official": { name: "UA Official", mark: "UA", voice: "Украинская" },
+  "org.kadr.archive-public-domain": { name: "Archive", mark: "A", voice: "Оригинал" },
+  "org.kadr.youtube-official": { name: "YouTube Official", mark: "Y", voice: "" },
+  "org.kadr.iptv-public": { name: "IPTV Public", mark: "IP", voice: "—" },
 };
-
-const BRAND_PALETTE = [
-  ["#e0592f", "#8c2a12"],
-  ["#a855f7", "#4c1d95"],
-  ["#14b8a6", "#0f4f4a"],
-  ["#eab308", "#713f12"],
-  ["#ec4899", "#831843"],
-] as const;
 
 export function providerLabel(id: string): string {
   if (PROVIDER_BRANDS[id]) return PROVIDER_BRANDS[id].name;
@@ -54,31 +47,25 @@ export function providerLabel(id: string): string {
 function brandFor(id: string): ProviderBrand {
   if (PROVIDER_BRANDS[id]) return PROVIDER_BRANDS[id];
   const label = providerLabel(id);
-  let hash = 0;
-  for (let i = 0; i < id.length; i += 1) hash = (hash * 31 + id.charCodeAt(i)) >>> 0;
-  const [from, to] = BRAND_PALETTE[hash % BRAND_PALETTE.length];
-  return { name: label, mark: label.slice(0, 1).toUpperCase() || "?", from, to, fg: "#ffffff", voice: "", note: "" };
+  return { name: label, mark: label.slice(0, 1).toUpperCase() || "?", voice: "" };
 }
 
 /* ─────────────────────────── labels ─────────────────────────── */
 
-const HEIGHT_WORDS: Record<number, string> = { 4320: "8K", 2160: "4K", 1440: "2K", 1080: "FHD", 720: "HD", 576: "SD", 480: "SD" };
-
-/** Короткий бейдж качества: «4K», «HD», «720p». Пусто, если провайдер не сообщил высоту. */
-export function qualityBadge(q?: SourceQuality | null): string {
+/** Качество в строке списка: число, которое человек сравнивает между источниками. */
+function qualityShort(q?: SourceQuality | null): string {
   const h = q && Number.isFinite(q.height) ? Math.round(q.height) : 0;
   if (!h || h <= 0) return "";
-  if (HEIGHT_WORDS[h]) return HEIGHT_WORDS[h];
+  if (h >= 4320) return "8K";
+  if (h >= 2160) return "4K";
   return `${h}p`;
 }
 
-function qualityLong(q?: SourceQuality | null): string {
-  const h = q && Number.isFinite(q.height) ? Math.round(q.height) : 0;
-  if (!h || h <= 0) return "";
-  if (h >= 2160) return "4K Ultra HD";
-  if (h >= 1080) return "Full HD 1080p";
-  if (h >= 720) return "HD 720p";
-  return `${h}p`;
+/** Состояние плагина словами; «ok» и «unknown» не показываем. */
+function healthText(health: string | undefined, ru: boolean): string {
+  if (!health || health === "ok" || health === "unknown") return "";
+  if (!ru) return health;
+  return health === "degraded" ? "Работает с перебоями" : "Источник сбоит";
 }
 
 const LANG_WORDS: Record<string, string> = {
@@ -98,7 +85,7 @@ function voiceText(c: SourceCandidate): string {
 
 function protocolText(protocol: string): string {
   const p = (protocol || "").toLowerCase();
-  if (p === "hls") return "HLS · адаптивное";
+  if (p === "hls") return "HLS, адаптивный поток";
   if (p === "mp4") return "MP4";
   if (p === "webm") return "WebM";
   if (p === "dash") return "DASH";
@@ -265,25 +252,12 @@ function useProviderCatalog(open: boolean): Record<string, PluginStatus> {
 
 /* ─────────────────────────── UI atoms ─────────────────────────── */
 
-function BrandBadge({ provider, size = 46 }: { provider: string; size?: number }) {
-  const b = brandFor(provider);
+function BrandBadge({ provider }: { provider: string }) {
   return (
-    <span
-      className="ksrc-badge"
-      style={{ width: size, height: size, background: `linear-gradient(150deg, ${b.from}, ${b.to})`, color: b.fg }}
-      aria-hidden="true"
-    >
-      <span className="ksrc-badge__mark">{b.mark}</span>
+    <span className="ksrc-badge" aria-hidden="true">
+      {brandFor(provider).mark}
     </span>
   );
-}
-
-function QualityPill({ q }: { q?: SourceQuality | null }) {
-  const badge = qualityBadge(q);
-  if (!badge) return null;
-  const h = q?.height || 0;
-  const tier = h >= 2160 ? "is-ultra" : h >= 1080 ? "is-fhd" : "is-hd";
-  return <span className={`ksrc-q ${tier}`}>{badge}</span>;
 }
 
 /* ─────────────────────────── component ─────────────────────────── */
@@ -295,15 +269,12 @@ export function SourcePickerSheet() {
   const search = useSourceSearch(ctx);
   const plugins = useProviderCatalog(Boolean(ctx));
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [notice, setNotice] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
-  const listRef = useRef<HTMLDivElement>(null);
 
   // Новая сессия шита — чистим временное состояние.
   useEffect(() => {
     if (!ctx) return;
     setBusyId(null);
-    setNotice("");
     publish("open", { title: ctx.title });
   }, [ctx?.seq]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -340,8 +311,7 @@ export function SourcePickerSheet() {
       setPreferredSource(ctx.titleId, preferred);
       pinCandidate(ctx.titleId, ctx.title, c.id);
       setBusyId(c.id);
-      setNotice("");
-      publish("pick", { provider: c.provider, candidateId: c.id });
+        publish("pick", { provider: c.provider, candidateId: c.id });
       closeSourcePicker();
       bumpSourceLaunch();
       app.startPlay(
@@ -396,201 +366,168 @@ export function SourcePickerSheet() {
   })();
 
   const title = ru ? "Выберите источник" : "Choose a source";
-  const pickedEpisode = episode ? `S${episode.season} E${episode.episode}` : "";
+
+  const playableCount = rows.filter((r) => r.c.playable).length;
 
   return (
     <Sheet open onClose={close} title={title} className="ksrc-sheet" overlayClassName="ksrc-overlay">
       <div className="ksrc" aria-busy={searching}>
-        {/* ── шапка: что смотрим + качество выдачи ── */}
+        {/* ── что запускаем и сколько нашли ── */}
         <div className="ksrc-meta">
           <div className="ksrc-meta__poster" aria-hidden="true">
-            {ctx.poster ? <img src={ctx.poster} alt="" /> : <Film size={22} strokeWidth={1.5} />}
+            {ctx.poster ? <img src={ctx.poster} alt="" /> : <Film size={22} strokeWidth={1.8} />}
           </div>
           <div className="ksrc-meta__text">
             <div className="ksrc-meta__title">{ctx.title}</div>
             <div className="ksrc-meta__sub">
-              {ctx.series ? (ru ? "Сериал" : "Series") : ru ? "Фильм" : "Film"}
-              {ctx.year ? ` · ${ctx.year}` : ""}
-              {pickedEpisode ? ` · ${pickedEpisode}` : ""}
+              {episode
+                ? ru
+                  ? `Запустится сезон ${episode.season}, серия ${episode.episode}`
+                  : `Starting season ${episode.season}, episode ${episode.episode}`
+                : ctx.series
+                  ? ru ? "Сериал" : "Series"
+                  : ru ? "Фильм" : "Film"}
+              {!episode && ctx.year ? `, ${ctx.year}` : ""}
             </div>
-          </div>
-          <div className="ksrc-meta__count" role="status" aria-live="polite">
-            {searching ? (
-              <span className="ksrc-count ksrc-count--loading"><span className="spinner ksrc-spinner" aria-hidden="true" /> {ru ? "ищем" : "searching"}</span>
-            ) : rows.length ? (
-              <span className="ksrc-count">{rows.filter((r) => r.c.playable).length} {ru ? "найдено" : "found"}</span>
-            ) : (
-              <span className="ksrc-count ksrc-count--empty">{ru ? "пусто" : "empty"}</span>
-            )}
+            <div className="ksrc-meta__status" role="status" aria-live="polite">
+              {searching ? (
+                <>
+                  <span className="spinner ksrc-spinner" aria-hidden="true" />
+                  {ru ? "Ищем источники…" : "Searching sources…"}
+                </>
+              ) : rows.length ? (
+                ru ? `Найдено источников: ${playableCount}` : `Sources found: ${playableCount}`
+              ) : null}
+            </div>
           </div>
         </div>
 
-        {episode && (
-          <div className="ksrc-episode">
-            <span className="ksrc-episode__dot" aria-hidden="true" />
-            {ru ? "Запустится серия" : "Starting episode"} <b>{pickedEpisode}</b>
-            <span className="ksrc-episode__hint">{ru ? "провайдеры с поддержкой серий подхватят её автоматически" : "episode-aware providers will pick it up"}</span>
-          </div>
-        )}
-
-        {/* ── статус недоступности / ошибки ── */}
-        {stateText && !searching && (
-          <div className="ksrc-alert" role="alert">
-            <CircleAlert size={17} strokeWidth={1.7} aria-hidden="true" />
-            <span>{stateText}</span>
-          </div>
-        )}
-        {notice && (
-          <div className="ksrc-alert ksrc-alert--soft" role="alert">
-            <CircleAlert size={17} strokeWidth={1.7} aria-hidden="true" />
-            <span>{notice}</span>
-          </div>
-        )}
-
         {/* ── скелетоны, пока поиск идёт и ещё ничего нет ── */}
         {searching && (
-          <ul className="ksrc-list ksrc-list--skeleton" aria-hidden="true">
-            {[0, 1, 2].map((i) => (
-              <li key={i} className="ksrc-skel">
-                <span className="ksrc-skel__icon" />
-                <span className="ksrc-skel__lines">
-                  <span className="ksrc-skel__line ksrc-skel__line--title" />
-                  <span className="ksrc-skel__line" />
-                </span>
-                <span className="ksrc-skel__btn" />
-              </li>
-            ))}
-          </ul>
+          <>
+            <ul className="ksrc-list" aria-hidden="true">
+              {[0, 1, 2].map((i) => (
+                <li key={i} className="ksrc-skel">
+                  <span className="skeleton ksrc-skel__icon" />
+                  <span className="ksrc-skel__lines">
+                    <span className="skeleton ksrc-skel__line" />
+                    <span className="skeleton ksrc-skel__line ksrc-skel__line--short" />
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <p className="ksrc-hint">{stateText}</p>
+          </>
         )}
 
         {/* ── список источников ── */}
         {rows.length > 0 && (
-          <div className="ksrc-listwrap" ref={listRef}>
-            <ul className="ksrc-list" role="listbox" aria-label={ru ? "Найденные источники" : "Found sources"}>
-              {rows.map((row, idx) => {
-                const c = row.c;
-                const b = brandFor(c.provider);
-                const isTop = row.c.playable && row.rank === 1 && !rows.some((r) => r.c.playable && r.c.id === pinned);
-                const isPinned = row.c.playable && c.id === pinned;
-                const isBusy = busyId === c.id;
-                const offline = !c.playable;
-                const qLong = qualityLong(c.quality);
-                const voice = voiceText(c);
-                const plugin = plugins[c.provider];
-                const deg = plugin && plugin.health && plugin.health !== "ok" && plugin.health !== "unknown" ? plugin.health : "";
-                const labelTitle = cleanEpisodeText(c.title || ctx.title) || ctx.title;
-                const sub = [
-                  `${b.name}${c.year ? ` · ${c.year}` : ""}`,
-                  c.protocol ? protocolText(c.protocol) : "",
-                ].filter(Boolean).join(" · ");
-                return (
-                  <li key={c.id} style={{ "--i": idx } as CSSProperties}>
-                    <button
-                      type="button"
-                      role="option"
-                      aria-selected={isBusy}
-                      aria-disabled={offline || Boolean(busyId)}
-                      disabled={offline || Boolean(busyId && !isBusy)}
-                      className={`ksrc-row${isTop ? " is-top" : ""}${offline ? " is-off" : ""}${isBusy ? " is-busy" : ""}`}
-                      onClick={() => launch(row)}
-                      data-provider={c.provider}
-                      data-candidate={c.id}
-                      data-playable={c.playable ? "1" : "0"}
-                    >
-                      <BrandBadge provider={c.provider} size={50} />
-                      <span className="ksrc-row__body">
-                        <span className="ksrc-row__head">
-                          <span className="ksrc-row__name">{b.name}</span>
-                          <QualityPill q={c.quality} />
-                          {isPinned && <span className="ksrc-tag ksrc-tag--gold"><Star size={10} fill="currentColor" strokeWidth={0} aria-hidden="true" />{ru ? "Ваш выбор" : "Preferred"}</span>}
-                          {isTop && !isPinned && <span className="ksrc-tag ksrc-tag--accent">{ru ? "Лучший старт" : "Best start"}</span>}
+          <ul className="ksrc-list" role="listbox" aria-label={ru ? "Найденные источники" : "Found sources"}>
+            {rows.map((row, idx) => {
+              const c = row.c;
+              const isPinned = c.playable && c.id === pinned;
+              const isTop = c.playable && row.rank === 1;
+              const isBusy = busyId === c.id;
+              const offline = !c.playable;
+              const facts = [voiceText(c), c.protocol ? protocolText(c.protocol) : ""].filter(Boolean).join(" · ");
+              const health = offline ? "" : healthText(plugins[c.provider]?.health, ru);
+              // Название из выдачи показываем, только если оно отличается: так видно чужой фильм.
+              const found = cleanEpisodeText(c.title || "");
+              const otherTitle = found && found.toLowerCase() !== ctx.title.toLowerCase() ? found : "";
+              const otherYear = c.year && String(c.year) !== String(ctx.year ?? "") ? String(c.year) : "";
+              const mismatch = [otherTitle, otherYear].filter(Boolean).join(", ");
+              return (
+                <li key={c.id} style={{ "--i": idx } as CSSProperties}>
+                  <button
+                    type="button"
+                    role="option"
+                    aria-selected={isBusy}
+                    aria-disabled={offline || Boolean(busyId)}
+                    disabled={offline || Boolean(busyId && !isBusy)}
+                    className={`ksrc-row${isTop ? " is-top" : ""}${offline ? " is-off" : ""}`}
+                    onClick={() => launch(row)}
+                    data-provider={c.provider}
+                    data-candidate={c.id}
+                    data-playable={c.playable ? "1" : "0"}
+                  >
+                    <BrandBadge provider={c.provider} />
+                    <span className="ksrc-row__body">
+                      <span className="ksrc-row__name">{PROVIDER_BRANDS[c.provider]?.name ?? plugins[c.provider]?.name ?? providerLabel(c.provider)}</span>
+                      {facts && <span className="ksrc-row__facts">{facts}</span>}
+                      {mismatch && <span className="ksrc-row__facts">{mismatch}</span>}
+                      {health && <span className="ksrc-row__health">{health}</span>}
+                      {isTop && (
+                        <span className="ksrc-row__pick">
+                          {isPinned && <Star size={13} fill="currentColor" strokeWidth={0} aria-hidden="true" />}
+                          {isPinned ? (ru ? "Ваш выбор" : "Preferred") : ru ? "Лучший старт" : "Best start"}
                         </span>
-                        <span className="ksrc-row__sub">
-                          {qLong && <span className="ksrc-row__q">{qLong}</span>}
-                          {qLong && b.name ? <i aria-hidden="true" /> : null}
-                          <span>{b.name}{c.year ? ` · ${c.year}` : ""}</span>
-                        </span>
-                        <span className="ksrc-row__tags">
-                          {voice && <span className="ksrc-tag ksrc-tag--voice"><AudioLines size={11} strokeWidth={1.8} aria-hidden="true" />{voice}</span>}
-                          {c.protocol && <span className="ksrc-tag ksrc-tag--plain">{protocolText(c.protocol)}</span>}
-                          {offline && <span className="ksrc-tag ksrc-tag--off">{ru ? "Недоступен" : "Unavailable"}</span>}
-                          {!offline && deg && <span className="ksrc-tag ksrc-tag--warn">{deg}</span>}
-                        </span>
-                        <span className="ksrc-row__titleline">{labelTitle !== b.name ? labelTitle : ""}{sub && !qLong ? ` · ${sub}` : ""}</span>
+                      )}
+                    </span>
+                    <span className="ksrc-row__quality">
+                      {offline ? (ru ? "Недоступен" : "Unavailable") : qualityShort(c.quality)}
+                    </span>
+                    {!offline && (
+                      <span className="ksrc-row__go" aria-hidden="true">
+                        {isBusy ? <span className="spinner ksrc-spinner" /> : <Play size={18} fill="currentColor" strokeWidth={0} />}
                       </span>
-                      <span className="ksrc-row__cta" aria-hidden="true">
-                        {isBusy ? <span className="spinner ksrc-spinner" /> : offline ? <ServerCrash size={18} strokeWidth={1.6} /> : <span className="ksrc-row__go"><Play size={15} fill="currentColor" strokeWidth={0} /></span>}
-                      </span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-            {searching && rows.length > 0 && (
-              <div className="ksrc-more" role="status" aria-live="polite">
-                <span className="spinner ksrc-spinner" aria-hidden="true" /> {ru ? "Проверяем остальные провайдеры…" : "Checking more providers…"}
-              </div>
-            )}
-          </div>
+                    )}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
         )}
 
-        {/* ── пусто: ничего не нашли ── */}
+        {/* ── ничего не нашли или поиск недоступен ── */}
         {!searching && rows.length === 0 && (
-          <div className="ksrc-empty" role="status">
-            <span className="ksrc-empty__icon" aria-hidden="true"><Search size={26} strokeWidth={1.5} /></span>
-            <div className="ksrc-empty__title">{ru ? "Ничего не нашли" : "Nothing found"}</div>
+          <div className="ksrc-empty" role={stateText ? "alert" : "status"}>
+            <h3 className="ksrc-empty__title">
+              {stateText ? (ru ? "Источники недоступны" : "Sources are unavailable") : ru ? "Ничего не нашли" : "Nothing found"}
+            </h3>
             <p className="ksrc-empty__text">
-              {search.query
-                ? ru
-                  ? `Среди подключённых провайдеров нет доступного потока для «${search.query}»${episode ? ` (${pickedEpisode})` : ""}. Попробуйте ещё раз или откройте файл с устройства.`
-                  : `None of the connected providers returned a stream for “${search.query}”. Try again or open a file from your device.`
-                : ru
-                  ? "Не удалось определить название для поиска. Попробуйте ещё раз."
-                  : "Could not determine the title to search for. Try again."}
+              {stateText
+                ? stateText
+                : search.query
+                  ? ru
+                    ? `Среди подключённых провайдеров нет доступного потока для «${search.query}»${episode ? ` (сезон ${episode.season}, серия ${episode.episode})` : ""}. Попробуйте ещё раз или откройте файл с устройства.`
+                    : `None of the connected providers returned a stream for “${search.query}”. Try again or open a file from your device.`
+                  : ru
+                    ? "Не удалось определить название для поиска. Попробуйте ещё раз."
+                    : "Could not determine the title to search for. Try again."}
             </p>
             <div className="ksrc-empty__actions">
               <Button variant="primary" size="lg" onClick={search.retry}>
-                <RefreshCw size={17} strokeWidth={1.9} /> {ru ? "Искать ещё раз" : "Search again"}
+                <RefreshCw size={18} strokeWidth={2} /> {ru ? "Искать ещё раз" : "Search again"}
               </Button>
-              <Button variant="ghost" size="lg" onClick={() => fileRef.current?.click()}>
-                <HardDrive size={17} strokeWidth={1.8} /> {ru ? "Выбрать файл" : "Choose a file"}
+              <Button size="lg" onClick={() => fileRef.current?.click()}>
+                <HardDrive size={18} strokeWidth={2} /> {ru ? "Выбрать файл" : "Choose a file"}
               </Button>
             </div>
           </div>
         )}
 
-        {/* ── подсказка про автоподбор и обновление ── */}
-        <div className="ksrc-foot">
-          {!episode && rows.length > 0 && (
-            <span className="ksrc-foot__hint">
-              <Star size={12} strokeWidth={1.8} aria-hidden="true" />
-              {ru ? "Нажмите на источник, чтобы смотреть через него" : "Tap a source to watch through it"}
-            </span>
-          )}
-          {episode && rows.length > 0 && (
-            <span className="ksrc-foot__hint">
-              <MonitorPlay size={12} strokeWidth={1.8} aria-hidden="true" />
-              {ru ? "Выбор запомнится для следующих запусков" : "Your pick is remembered next time"}
-            </span>
-          )}
-          <span className="ksrc-foot__spacer" />
-          {rows.length > 0 && (
-            <button type="button" className="ksrc-link" onClick={search.retry} disabled={searching}>
-              <RefreshCw size={13} strokeWidth={1.9} aria-hidden="true" /> {ru ? "Обновить" : "Refresh"}
-            </button>
-          )}
-        </div>
-
-        {/* ── «Нет моего источника»: файл с устройства доступен всегда ── */}
+        {/* ── свой файл, обновление, подсказка ── */}
         {rows.length > 0 && (
-          <button type="button" className="ksrc-local" onClick={() => fileRef.current?.click()} disabled={Boolean(busyId)}>
-            <span className="ksrc-local__icon" aria-hidden="true"><HardDrive size={16} strokeWidth={1.7} /></span>
-            <span className="ksrc-local__text">
-              <b>{ru ? "Смотреть файл с устройства" : "Play a file from this device"}</b>
-              <span>{ru ? "MP4, WebM или MKV — откроется в плеере KADR" : "MP4, WebM or MKV — opens in the KADR player"}</span>
-            </span>
-            <ChevronRight size={16} strokeWidth={1.7} aria-hidden="true" />
-          </button>
+          <div className="ksrc-foot">
+            <div className="ksrc-foot__actions">
+              <Button onClick={() => fileRef.current?.click()} disabled={Boolean(busyId)}>
+                <HardDrive size={18} strokeWidth={2} aria-hidden="true" />
+                {ru ? "Смотреть файл с устройства" : "Play a file from this device"}
+              </Button>
+              <Button variant="quiet" onClick={search.retry} disabled={searching}>
+                <RefreshCw size={17} strokeWidth={2} aria-hidden="true" /> {ru ? "Обновить" : "Refresh"}
+              </Button>
+            </div>
+            <p className="ksrc-hint">
+              {episode
+                ? ru
+                  ? "Выбор запомнится для следующих запусков. Файл подойдёт MP4, WebM или MKV."
+                  : "Your pick is remembered next time. Files can be MP4, WebM or MKV."
+                : ru
+                  ? "Нажмите на источник, чтобы смотреть через него. Файл подойдёт MP4, WebM или MKV."
+                  : "Tap a source to watch through it. Files can be MP4, WebM or MKV."}
+            </p>
+          </div>
         )}
 
         <input

@@ -4,15 +4,17 @@
 TMDB metadata, streaming player, calendar and a phone remote; plus a React 19 + Vite 7 + TypeScript
 frontend that is built into a single self-contained `ui/dist/index.html`.
 
-The interface is KADR v9 "Экран" — graphite / silver / glass, Manrope + JetBrains Mono, a fixed
-left capsule sidebar, a hero stage, editorial rails, a full settings section and a phone remote
-with QR pairing (d-pad, OK/back/home, transport, "type on TV").
+The interface is «Пульс»: dark and light themes, an always-visible side menu on wide screens,
+a bottom bar on phones, and embedded variable Onest with Cyrillic support.
+On the TV receiver during playback, OK pauses/resumes, left/right seek 10 seconds and up/down
+adjust the player volume. The phone remains available. On Android, Back dismisses an open
+sheet before leaving the current page.
 
 ## Repository layout
 
 | Path | What is inside |
 | --- | --- |
-| `ui/` | Frontend: React components (`ui/src/App.tsx`, `ui/src/components/`, `ui/src/v9/`), the v9 skin (`ui/src/v9/kadr-v9*.css`), Vite config |
+| `ui/` | Frontend: React components (`ui/src/v2/`, `ui/src/cast/`), the TV page (`ui/tv/`), the quick remote (`ui/quick/`), Vite config |
 | `crates/` | Rust workspace: `sc-cli` (CLI + HTTP server + phone remote page), `sc-core`, `sc-store`, `sc-metadata`, `sc-sources`, `sc-subtitles`, `sc-plugins`, … |
 | `scripts/` | Catalog maintenance helpers (TMDB import, cleanup) |
 | `docs/` | Design notes and changelog of the project |
@@ -47,17 +49,23 @@ Optional environment:
   Settings → Пульт.
 - `SC_PLUGINS_DIR` — declarative plugin manifests directory.
 
-## Where to redesign the UI
+## Where the UI lives
 
-Almost all visual work lives in `ui/src/v9/`:
+`ui/src/main.tsx` starts `ui/src/v2/`; the older `App.tsx`, `v9/`, `next/`, `wave23/` and `lab/`
+are not part of the build.
 
-- `kadr-v9.css` — the main v9 skin (shell, sidebar, hero, rails, cards, settings, remote, player).
-- `kadr-v9-extra.css` — overrides for legacy widgets (cards, calendar, collections, plugins).
-- `kadr-v9-final.css` — final typography/atmosphere layer (one Manrope voice, mono labels, glass
-  tiles, mood block).
-- `ui/src/App.tsx` — the whole app shell and most views (large file, ~9.5k lines).
-- `ui/src/components/V9Settings.tsx`, `V9Remote.tsx`, `PlayerParams.tsx` — settings, remote, player params.
-- `crates/sc-cli/src/remote_page.html` — standalone phone remote page (self-contained, embedded fonts).
+- `ui/src/v2/styles/tokens.css` — colours, type scale, radii, layout and motion for both themes.
+- `ui/src/v2/styles/components.css`, `components/ui.tsx` — buttons, chips, cards, rails, sheets.
+- `ui/src/v2/styles/<page>.css` + `pages/<Page>.tsx` — one stylesheet per page.
+- `ui/src/v2/lib/ambient.ts` — takes the main hue of the current backdrop and sets `--amb`
+  (progress) and `--amb-deep` (light on the background). Falls back to neutral tokens.
+- `ui/tv/` — the page opened on the TV itself. It targets Chromium 47, so no CSS variables, grid
+  or gap; rebuild with `node tools/build-tv-page.mjs`.
+- `ui/quick/remote.html` — quick phone remote; rebuild with `node tools/build-quick-remote.mjs`.
+
+Design: mint marks playback, current navigation and directional focus. Cards have separate
+art, title and progress so the first shelf can be scanned without hovering. Keep the wide menu
+fixed in place; its width never depends on focus. Use `.on-image` on top of artwork.
 
 ## Notes
 

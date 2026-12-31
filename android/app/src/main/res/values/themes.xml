@@ -1,18 +1,110 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.Kadr" parent="Theme.AppCompat.NoActionBar">
-        <item name="colorPrimary">@color/kadr_gold</item>
+        <item name="colorPrimary">@color/kadr_accent</item>
         <item name="colorPrimaryDark">@color/kadr_bg</item>
-        <item name="colorAccent">@color/kadr_gold</item>
-        <item name="colorButtonNormal">@color/kadr_gold</item>
+        <item name="colorAccent">@color/kadr_accent</item>
+        <item name="colorButtonNormal">@color/kadr_accent</item>
+        <item name="colorControlActivated">@color/kadr_accent</item>
+        <item name="alertDialogTheme">@style/Theme.Kadr.Dialog</item>
+        <item name="android:fontFamily">@font/onest_medium</item>
         <item name="android:windowBackground">@color/kadr_bg</item>
         <item name="android:colorBackground">@color/kadr_bg</item>
         <item name="android:textColorPrimary">@color/kadr_text</item>
         <item name="android:textColorSecondary">@color/kadr_muted</item>
         <item name="android:textColorHint">@color/kadr_muted</item>
+        <item name="android:textColorHighlight">#40FFFFFF</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:windowNoTitle">true</item>
+    </style>
+
+    <style name="Theme.Kadr.Dialog" parent="Theme.AppCompat.Dialog.Alert">
+        <item name="colorAccent">@color/kadr_accent</item>
+        <item name="android:fontFamily">@font/onest_medium</item>
+        <item name="android:windowBackground">@drawable/bg_dialog</item>
+        <item name="android:textColorPrimary">@color/kadr_text</item>
+        <item name="android:textColorSecondary">@color/kadr_muted</item>
+    </style>
+
+    <style name="Kadr.Brand" parent="">
+        <item name="android:background">@drawable/bg_brand</item>
+        <item name="android:fontFamily">@font/sofia_condensed</item>
+        <item name="android:gravity">center</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:paddingStart">9dp</item>
+        <item name="android:paddingEnd">9dp</item>
+        <item name="android:textColor">@color/kadr_on_accent</item>
+        <item name="android:textSize">25dp</item>
+    </style>
+
+    <style name="Kadr.Title" parent="">
+        <item name="android:fontFamily">@font/sofia_condensed</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:lineSpacingMultiplier">0.8</item>
+        <item name="android:textAllCaps">true</item>
+        <item name="android:textColor">@color/kadr_text</item>
+        <item name="android:textSize">52sp</item>
+    </style>
+
+    <style name="Kadr.Body" parent="">
+        <item name="android:lineSpacingExtra">4dp</item>
+        <item name="android:textColor">@color/kadr_muted</item>
+        <item name="android:textSize">16sp</item>
+    </style>
+
+    <style name="Kadr.Note" parent="">
+        <item name="android:lineSpacingExtra">4dp</item>
+        <item name="android:textColor">@color/kadr_muted</item>
+        <item name="android:textSize">13sp</item>
+    </style>
+
+    <style name="Kadr.Label" parent="">
+        <item name="android:fontFamily">@font/onest_semibold</item>
+        <item name="android:textColor">@color/kadr_text</item>
+        <item name="android:textSize">14sp</item>
+    </style>
+
+    <style name="Kadr.Field" parent="Widget.AppCompat.EditText">
+        <item name="android:background">@drawable/bg_field</item>
+        <item name="android:paddingStart">16dp</item>
+        <item name="android:paddingEnd">16dp</item>
+        <item name="android:textColor">@color/kadr_text</item>
+        <item name="android:textColorHint">@color/kadr_muted</item>
+        <item name="android:textSize">16sp</item>
+    </style>
+
+    <style name="Kadr.Option" parent="Widget.AppCompat.CompoundButton.RadioButton">
+        <item name="android:background">@drawable/bg_option</item>
+        <item name="android:buttonTint">@color/option_text</item>
+        <item name="android:fontFamily">@font/onest_semibold</item>
+        <item name="android:minHeight">60dp</item>
+        <item name="android:paddingStart">8dp</item>
+        <item name="android:paddingTop">12dp</item>
+        <item name="android:paddingEnd">16dp</item>
+        <item name="android:paddingBottom">12dp</item>
+        <item name="android:textColor">@color/option_text</item>
+        <item name="android:textSize">15sp</item>
+    </style>
+
+    <style name="Kadr.Button.Primary" parent="Widget.AppCompat.Button">
+        <item name="android:background">@drawable/btn_primary</item>
+        <item name="android:textColor">@color/kadr_on_accent</item>
+        <item name="android:fontFamily">@font/onest_semibold</item>
+        <item name="android:minHeight">56dp</item>
+        <item name="android:stateListAnimator">@null</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textSize">16sp</item>
+    </style>
+
+    <style name="Kadr.Button.Secondary" parent="Widget.AppCompat.Button">
+        <item name="android:background">@drawable/btn_secondary</item>
+        <item name="android:textColor">@color/kadr_text</item>
+        <item name="android:fontFamily">@font/onest_semibold</item>
+        <item name="android:minHeight">56dp</item>
+        <item name="android:stateListAnimator">@null</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textSize">16sp</item>
     </style>
 </resources>

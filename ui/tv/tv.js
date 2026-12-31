@@ -161,18 +161,15 @@
   // QR на экране ожидания ведёт на APK приложения KADR (не на веб-пульт /r/<key>).
   // Код пары пользователь затем сам вводит в установленном приложении.
   var APP_URL = 'https://kadr-app-a2i.pages.dev/kadr.apk';
-  // Палитра KADR: тёплая бумага + чернила, уголок-уголь, золото и янтарь-акцент.
-  var QR_THEME = {
-    paper: '#fbf6ea', ink: '#14120f', canvas: '#07080a', gold: '#e6c27c', cream: '#f4f1ea',
-    emberA: '#ff7d5c', emberB: '#ff6b4a', emberC: '#e09a45'
-  };
+  // Чёрное на белом: максимальный контраст для камеры, знак «Кадр» в центре.
+  var QR_THEME = { paper: '#ffffff', ink: '#0a0a09' };
   var QUICK_QR_SVG = '';
   var QUICK_QR_URL = '';
 
   function qrNum(v) { return String(Math.round(v * 100) / 100); }
 
   // Строит SVG из матрицы qrcode.js: скруглённые точки данных, кольцевые finder-паттерны
-  // с янтарным «зрачком», тёмный шильдик KADR в центре. Уровень коррекции H.
+  // с круглым «зрачком», тёмная плашка «Кадр» в центре. Уровень коррекции H.
   function buildQuickQrSvg(url) {
     if (typeof window.qrcode !== 'function') return '';
     var qr = window.qrcode(0, 'H');
@@ -255,31 +252,22 @@
       }
     }
 
-    // Finder-паттерны: скруглённое тёмное кольцо, «бумажное» окно и янтарный зрачок.
+    // Finder-паттерны: скруглённое тёмное кольцо, белое окно и тёмный зрачок.
     var finders = '';
     for (i = 0; i < 3; i++) {
       var fx = QZ + fns[i][1], fy = QZ + fns[i][0];
       finders += '<rect x="' + fx + '" y="' + fy + '" width="7" height="7" rx="2.15" fill="' + t.ink + '"/>' +
         '<rect x="' + (fx + 1) + '" y="' + (fy + 1) + '" width="5" height="5" rx="1.4" fill="' + t.paper + '"/>' +
-        '<rect x="' + (fx + 2) + '" y="' + (fy + 2) + '" width="3" height="3" rx="0.98" fill="url(#kadrQrEmber)"/>';
+        '<rect x="' + (fx + 2) + '" y="' + (fy + 2) + '" width="3" height="3" rx="0.98" fill="' + t.ink + '"/>';
     }
 
-    // Центральный шильдик KADR: тёмный скруглённый квадрат с тонкой золотой рамкой и словом-логотипом.
-    var bx = QZ + b0, bs = box, cx = bx + bs / 2, cy = bx + bs / 2;
-    var badge = '<g>' +
-      '<rect x="' + bx + '" y="' + bx + '" width="' + bs + '" height="' + bs + '" rx="2" fill="' + t.canvas + '"/>' +
-      '<rect x="' + qrNum(bx + 0.5) + '" y="' + qrNum(bx + 0.5) + '" width="' + qrNum(bs - 1) + '" height="' + qrNum(bs - 1) + '" rx="1.6" fill="none" stroke="' + t.gold + '" stroke-width="0.12" opacity="0.7"/>' +
-      '<text x="' + qrNum(cx) + '" y="' + qrNum(cy + 1.02) + '" text-anchor="middle" font-family="KadrUI, Oswald, Arial, sans-serif" font-weight="700" font-size="2.9" letter-spacing="0.16">' +
-        '<tspan fill="' + t.cream + '">KA</tspan><tspan fill="' + t.gold + '">D</tspan><tspan fill="' + t.cream + '">R</tspan>' +
-      '</text></g>';
+    // Знак «Кадр» в центре: тёмная плашка в белом окне, буквы в цвет бумаги.
+    var bx = QZ + b0, cx = bx + box / 2, cy = bx + box / 2;
+    var badge = '<rect x="' + qrNum(bx + 0.35) + '" y="' + qrNum(cy - 2.5) + '" width="' + qrNum(box - 0.7) + '" height="5" rx="0.9" fill="' + t.ink + '"/>' +
+      '<text x="' + qrNum(cx) + '" y="' + qrNum(cy + 0.95) + '" text-anchor="middle" font-family="KadrUI, Arial, sans-serif" font-weight="700" font-size="2.7" fill="' + t.paper + '">Кадр</text>';
 
     return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + S + ' ' + S + '" role="img" aria-label="QR-код: приложение KADR">' +
-      '<defs>' +
-        '<linearGradient id="kadrQrEmber" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + t.emberA + '"/><stop offset="0.55" stop-color="' + t.emberB + '"/><stop offset="1" stop-color="' + t.emberC + '"/></linearGradient>' +
-        '<linearGradient id="kadrQrGlow" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + t.gold + '" stop-opacity="0.22"/><stop offset="1" stop-color="' + t.emberB + '" stop-opacity="0.06"/></linearGradient>' +
-      '</defs>' +
-      '<rect width="' + S + '" height="' + S + '" rx="4.2" fill="' + t.paper + '"/>' +
-      '<rect x="1.05" y="1.05" width="' + qrNum(S - 2.1) + '" height="' + qrNum(S - 2.1) + '" rx="3.35" fill="none" stroke="' + t.gold + '" stroke-width="0.13" opacity="0.78"/>' +
+      '<rect width="' + S + '" height="' + S + '" rx="2.4" fill="' + t.paper + '"/>' +
       '<g fill="' + t.ink + '">' + shapes + '</g>' +
       '<g>' + finders + '</g>' +
       badge +
@@ -649,12 +637,12 @@
     text(el.osdTitle, (item && item.title) || '—');
     text(el.osdSub, buildOsdSub(item || {}));
     var poster = item && item.poster ? item.poster : '';
-    if (poster) {
-      if (poster.indexOf('/') === 0) poster = absUrl(poster);
-      el.coverBg.style.backgroundImage = 'url("' + poster.replace(/"/g, '%22') + '")';
-    } else {
-      el.coverBg.style.backgroundImage = '';
-    }
+    if (poster.indexOf('/') === 0) poster = absUrl(poster);
+    var image = poster ? 'url("' + poster.replace(/"/g, '%22') + '")' : '';
+    // Один и тот же кадр фильма: загрузка, ошибка и конец серии.
+    el.coverBg.style.backgroundImage = image;
+    el.errBg.style.backgroundImage = image;
+    el.endBg.style.backgroundImage = image;
   }
   function applyLoad(load, startOverride, startPaused, loadSeq) {
     if (!load || !load.stream || !load.stream.sources || !load.stream.sources.length) return;
@@ -1225,8 +1213,10 @@
     toggleClass(el.cover, 'is-hidden', !withPoster);
   }
   function hideCover() { toggleClass(el.cover, 'is-hidden', true); }
-  function showEndCard(title, nextText, kicker) {
-    text(el.endKicker, kicker || 'KADR · показ завершён');
+  function showEndCard(title, nextText, kicker, secondsLeft) {
+    text(el.endKicker, kicker || 'Показ завершён');
+    text(el.endLeft, secondsLeft || '');
+    toggleClass(el.endCount, 'is-hidden', !secondsLeft);
     text(el.endTitle, title || 'Титры');
     text(el.endNext, nextText || '');
     toggleClass(el.endCard, 'is-hidden', false);
@@ -1309,7 +1299,6 @@
     if (el.buf) el.buf.style.width = (Math.max(ratio, buf) * 100) + '%';
     text(el.timeNow, fmtTime(pos));
     text(el.timeDur, dur > 0 ? fmtTime(dur) : '—');
-    text(el.timeLeft, S.sourceLabel || '');
   }
   function updateVolumeUi() {
     var v = video ? video.volume : 1;
@@ -1624,7 +1613,7 @@
     var entry = S.episodes[i] || {};
     var label = [seasonEpLabel(entry), entry.title || ''].filter(function (x) { return Boolean(x); }).join(' · ') || 'следующая серия';
     var render = function () {
-      showEndCard((S.load && S.load.item && S.load.item.title) || 'Титры', 'Следующая серия: ' + label + ' · через ' + S.autoNextLeft + ' с', 'KADR · серия завершена');
+      showEndCard((S.load && S.load.item && S.load.item.title) || 'Титры', 'Следующая серия: ' + label, 'Серия завершена', S.autoNextLeft);
     };
     render();
     S.autoNextTimer = setInterval(function () {
@@ -1651,7 +1640,7 @@
     } else {
       var item = S.currentItem || S.load.item || {};
       var isSeries = (S.load.item && String(S.load.item.kind || '').toLowerCase() === 'series') || (S.load.episodes && S.load.episodes.length > 0);
-      showEndCard(item.title || 'Титры', isSeries ? 'Следующая серия — на телефоне' : 'Ждём выбора на телефоне', isSeries ? 'KADR · серия завершена' : 'KADR · показ завершён');
+      showEndCard(item.title || 'Титры', isSeries ? 'Следующая серия — на телефоне' : 'Ждём выбора на телефоне', isSeries ? 'Серия завершена' : 'Показ завершён');
       wsSend({ type: 'request', request: 'next' });
     }
   }
@@ -1755,6 +1744,10 @@
     el.endKicker = $('tvEndKicker');
     el.endTitle = $('tvEndTitle');
     el.endNext = $('tvEndNext');
+    el.endCount = $('tvEndCount');
+    el.endLeft = $('tvEndLeft');
+    el.endBg = $('tvEndBg');
+    el.errBg = $('tvErrorBg');
     el.spinner = $('tvSpinner');
     el.spinnerText = $('tvSpinnerText');
     el.osd = $('tvOsd');
@@ -1767,16 +1760,30 @@
     el.knob = $('tvKnob');
     el.timeNow = $('tvTimeNow');
     el.timeDur = $('tvTimeDur');
-    el.timeLeft = $('tvTimeLeft');
     el.toast = $('tvToast');
     el.banner = $('tvBanner');
     el.bannerDot = $('tvBannerDot');
     el.bannerText = $('tvBannerText');
     video = el.video;
   }
+  // Mirror the phone's playback controls when a TV supplies hardware keys.
+  // Leave Back and system volume keys to the TV; keep Enter native on the pairing page.
+  function onPlaybackKey(e) {
+    if (!S.load || !video || S.resetting || S.status === 'error' || e.defaultPrevented || e.ctrlKey || e.altKey || e.metaKey) return;
+    var k = e.key || '';
+    var code = e.keyCode;
+    if (k === 'ArrowLeft' || code === 37) seekBy(-10);
+    else if (k === 'ArrowRight' || code === 39) seekBy(10);
+    else if (k === 'ArrowUp' || code === 38) adjustVolume(0.05);
+    else if (k === 'ArrowDown' || code === 40) adjustVolume(-0.05);
+    else if (k === 'Enter' || k === ' ' || k === 'MediaPlayPause' || code === 13 || code === 32 || code === 179) {
+      if (!e.repeat) togglePlay();
+    } else if (k === 'MediaPlay' || code === 415) resume();
+    else if (k === 'MediaPause' || code === 19) pauseVideo();
+    else return;
+    e.preventDefault();
+  }
   function bindUi() {
-    // Passive player: only the phone controls playback. The single remaining
-    // TV-page button is the manual pairing-code reveal on the waiting screen.
     var codeReveal = $('tvCodeReveal');
     if (codeReveal) codeReveal.addEventListener('click', function () { togglePairingCode(); });
     video.addEventListener('loadedmetadata', function () {
@@ -1867,6 +1874,7 @@
     document.addEventListener('pointerdown', onUserGesture, false);
     document.addEventListener('mousedown', onUserGesture, false);
     document.addEventListener('touchstart', onUserGesture, false);
+    document.addEventListener('keydown', onPlaybackKey, false);
     document.addEventListener('keydown', onUserGesture, false);
     document.addEventListener('visibilitychange', function () {
       if (!document.hidden && S.load) reportState(true);

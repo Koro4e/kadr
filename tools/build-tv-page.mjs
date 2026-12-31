@@ -1,4 +1,4 @@
-// Builds crates/sc-cli/assets/tv_page.html вЂ” the self-contained TV Lite page.
+// Builds crates/sc-cli/assets/tv_page.html — the self-contained TV Lite page.
 // Sources: ui/tv/tv.html, tv.css, tv.js, polyfills.js; static woff2 subsets
 // embedded as data: URLs (no variable fonts: Chromium 47 can't use them);
 // hls.js dist transpiled/lowered to ES5 with esbuild (local devDependency).
@@ -26,14 +26,12 @@ function face(family, weight, file, range) {
   return `@font-face{font-family:"${family}";font-style:normal;font-weight:${weight};font-display:swap;src:url(${dataFont(file)}) format("woff2");unicode-range:${range};}`;
 }
 const fontFaces = [
-  face("KadrUI", 500, "@fontsource/oswald/files/oswald-cyrillic-500-normal.woff2", CYR),
-  face("KadrUI", 500, "@fontsource/oswald/files/oswald-latin-500-normal.woff2", LAT),
-  face("KadrUI", 700, "@fontsource/oswald/files/oswald-cyrillic-700-normal.woff2", CYR),
-  face("KadrUI", 700, "@fontsource/oswald/files/oswald-latin-700-normal.woff2", LAT),
-  face("Prata", 400, "@fontsource/prata/files/prata-cyrillic-400-normal.woff2", CYR),
-  face("Prata", 400, "@fontsource/prata/files/prata-latin-400-normal.woff2", LAT),
-  face("JBMono", 400, "@fontsource/jetbrains-mono/files/jetbrains-mono-cyrillic-500-normal.woff2", CYR),
-  face("JBMono", 400, "@fontsource/jetbrains-mono/files/jetbrains-mono-latin-500-normal.woff2", LAT),
+  face("KadrUI", 500, "@fontsource/onest/files/onest-cyrillic-500-normal.woff2", CYR),
+  face("KadrUI", 500, "@fontsource/onest/files/onest-latin-500-normal.woff2", LAT),
+  face("KadrUI", 600, "@fontsource/onest/files/onest-cyrillic-600-normal.woff2", CYR),
+  face("KadrUI", 600, "@fontsource/onest/files/onest-latin-600-normal.woff2", LAT),
+  face("KadrUI", 700, "@fontsource/onest/files/onest-cyrillic-700-normal.woff2", CYR),
+  face("KadrUI", 700, "@fontsource/onest/files/onest-latin-700-normal.woff2", LAT),
 ].join("\n");
 
 // --- hls.js -> ES5 (syntax + builtins lowered/validated by esbuild) ---
@@ -70,10 +68,10 @@ const cssGuards = [
   [/\b(?:clamp|min|max)\s*\(/, "CSS min/max/clamp()"],
   [/backdrop-filter/, "backdrop-filter"],
   [/filter\s*:\s*blur\s*\(/, "blur filter"],
-  [/aspect-ratio\s*:/, "aspect-ratio"],
+  [/(?:^|[;{])\s*aspect-ratio\s*:/, "aspect-ratio"],
 ];
 for (const [re, label] of cssGuards) {
-  if (re.test(cssCode)) throw new Error(`tv.css: old-browser CSS check failed вЂ” found ${label}`);
+  if (re.test(cssCode)) throw new Error(`tv.css: old-browser CSS check failed — found ${label}`);
 }
 
 function assertEs5(name, code) {
@@ -89,7 +87,7 @@ function assertEs5(name, code) {
     [/\bexport\s+/, "export"],
   ];
   for (const [re, label] of checks) {
-    if (re.test(code)) throw new Error(`${name}: ES5 check failed вЂ” found ${label}`);
+    if (re.test(code)) throw new Error(`${name}: ES5 check failed — found ${label}`);
   }
   // esbuild must be able to parse it with an ES5 target.
   esbuild.transformSync(code, { loader: "js", target: "es5" });

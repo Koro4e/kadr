@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
-import { ArrowRight, Check, Cloud, Copy, KeyRound, Loader2, RefreshCw, Tv, Wifi } from "lucide-react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { Check, CircleAlert, Cloud, Copy, Loader2, RefreshCw, Tv, Wifi } from "lucide-react";
 import { displayTitle } from "../../data";
 import { castErrorText, type CastReceiver } from "../../cast/cast";
 import { useApp } from "../state/AppContext";
@@ -12,12 +12,18 @@ function normalizeCode(raw: string): string {
   return raw.replace(/\D+/g, "").slice(0, 6);
 }
 
+/** Делит адрес на схему, хост и хвост: хост на «экране» набран крупно. */
+function splitAddress(url: string | null): { scheme: string; host: string; rest: string } {
+  const match = /^([a-z]+:\/\/)?([^/:]*)(.*)$/i.exec(url || "");
+  return { scheme: match?.[1] || "", host: match?.[2] || "", rest: match?.[3] || "" };
+}
+
 /**
  * Подключение телевизора: сначала автопоиск уже открытого KADR‑ТВ в LAN
  * (одно нажатие, без кода), затем ручной ввод кода как запасной путь,
  * сохранённые экраны и переключатель LAN / облако.
  */
-export function ConnectFlow({ autoFocus = false }: { autoFocus?: boolean }) {
+export function ConnectFlow({ autoFocus = false, address = null }: { autoFocus?: boolean; address?: string | null }) {
   const app = useApp();
   const { cast, ru } = app;
   const [code, setCode] = useState("");
@@ -29,15 +35,19 @@ export function ConnectFlow({ autoFocus = false }: { autoFocus?: boolean }) {
   // Prefer the direct-IP URL so the phone never sends the TV to a `.local`
   // name that the TV/router may not resolve.
   const lanTvUrl = native?.localMode ? pickTvUrl(native.tvIpUrl, native.tvUrl) : null;
+  // Страница «Телевизор» знает рабочий адрес и в обычном браузере (из статуса сервера).
+  const tvAddress = (cast.cloud ? null : address) || lanTvUrl;
+  const addressParts = splitAddress(tvAddress);
+  const errorId = useId();
   const discovered = cast.receivers.filter(
     (r) => !cast.cloud && r.online === true && r.claimed === false && r.mine !== true,
   );
   const hasDiscovered = discovered.length > 0;
 
-  const copyLanUrl = async () => {
-    if (!lanTvUrl) return;
+  const copyAddress = async () => {
+    if (!tvAddress) return;
     try {
-      await navigator.clipboard.writeText(lanTvUrl);
+      await navigator.clipboard.writeText(tvAddress);
       setCopiedUrl(true);
       window.setTimeout(() => setCopiedUrl(false), 1800);
     } catch {
@@ -106,7 +116,6 @@ export function ConnectFlow({ autoFocus = false }: { autoFocus?: boolean }) {
   };
 
   const saved = cast.receivers.filter((r) => r.mine);
-  const others = discovered.filter((r) => !saved.some((s) => s.id === r.id));
   const autoError = cast.autoClaimError
     ? cast.autoUnavailable
       ? ru
@@ -115,54 +124,164 @@ export function ConnectFlow({ autoFocus = false }: { autoFocus?: boolean }) {
       : castErrorText(cast.autoClaimError, ru)
     : null;
 
+  const connectingByCode = busy && !cast.autoClaimingId;
+
   return (
     <div className="tv-connect">
-      {!cast.enabled && cast.loaded ? (
-        <div className="tv-note tv-note--warn" role="status">
-          {ru
-            ? "ТВ‑подключение сейчас недоступно: сервер не видит модуль трансляции. Проверьте, что телефон и компьютер в одной сети, и обновите статус."
-            : "TV pairing is unavailable right now: the server can’t see the casting module. Make sure your phone and computer share a network and refresh the status."}
-        </div>
-      ) : null}
-
-      {discovered.length > 0 && (
-        <section className="tv-discovered" aria-label={ru ? "Найденные телевизоры" : "Discovered TVs"} data-cast="discovered">
-          <div className="tv-discovered__head">
-            <span className="tv-discovered__icon" aria-hidden="true"><Tv size={20} strokeWidth={1.6} /></span>
-            <div>
-              <div className="tv-discovered__title">
-                {discovered.length === 1
-                  ? ru ? "Телевизор найден" : "TV found"
-                  : ru ? "Найдены телевизоры" : "TVs found"}
-              </div>
-              <div className="tv-discovered__sub">
-                {ru
-                  ? "KADR‑ТВ уже открыт на этом экране. Подключитесь в одно касание — код не нужен."
-                  : "KADR TV is already open on this screen. Connect with one tap — no code needed."}
-              </div>
-            </div>
+      <div className="tv-connect__grid">
+        {!cast.enabled && cast.loaded ? (
+          <div className="tv-note tv-note--warn" role="status">
+            <CircleAlert size={18} aria-hidden="true" />
+            <span>
+              {ru
+                ? "ТВ‑подключение сейчас недоступно: сервер не видит модуль трансляции. Проверьте, что телефон и компьютер в одной сети, и обновите статус."
+                : "TV pairing is unavailable right now: the server can’t see the casting module. Make sure your phone and computer share a network and refresh the status."}
+            </span>
           </div>
-          <ul className="tv-discovered__list">
-            {discovered.map((r) => {
-              const claiming = cast.autoClaimingId === r.id || (busy && cast.autoClaimingId === r.id);
+        ) : null}
+
+        {hasDiscovered ? (
+          <section className="tv-found" aria-label={ru ? "Найденные телевизоры" : "Discovered TVs"} data-cast="discovered">
+            <p className="tv-found__lead">
+              {discovered.length === 1
+                ? ru ? "Телевизор найден. Код не нужен." : "TV found. No code needed."
+                : ru ? "Найдены телевизоры. Код не нужен." : "TVs found. No code needed."}
+            </p>
+            <ul className="tv-found__list">
+              {discovered.map((r) => {
+                const claiming = cast.autoClaimingId === r.id;
+                return (
+                  <li key={r.id} className="tv-found__row">
+                    <span className="tv-found__text">
+                      <span className="tv-found__name">{r.name || (ru ? "Телевизор" : "TV")}</span>
+                      <span className="tv-found__meta">{ru ? "В сети, ждёт подключения" : "Online, waiting to connect"}</span>
+                    </span>
+                    <Button
+                      className="tv-found__btn"
+                      variant="primary"
+                      size="lg"
+                      onClick={() => void connectFound(r)}
+                      disabled={busy || Boolean(cast.autoClaimingId)}
+                      data-cast="auto-claim"
+                    >
+                      {claiming ? <Loader2 size={18} className="cast-spin" aria-hidden="true" /> : <Tv size={18} aria-hidden="true" />}
+                      {claiming ? (ru ? "Подключаем…" : "Connecting…") : ru ? "Подключить" : "Connect"}
+                    </Button>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        ) : !cast.cloud && autoError && !error ? (
+          <div className="tv-note tv-note--warn" role="status" data-cast="auto-claim-note">
+            <CircleAlert size={18} aria-hidden="true" />
+            <span>{autoError}</span>
+          </div>
+        ) : null}
+
+        <section className="tv-open">
+          <h3 className="tv-connect__title">{ru ? "Откройте KADR‑ТВ на телевизоре" : "Open KADR TV on your television"}</h3>
+          {tvAddress ? (
+            <>
+              <p className="tv-connect__text">
+                {ru
+                  ? "Наберите этот адрес в браузере на телевизоре или ТВ‑приставке в той же Wi‑Fi сети."
+                  : "Enter this address in the browser on your TV or TV box on the same Wi‑Fi network."}
+              </p>
+              <div className="tv-screen on-image">
+                <code className="tv-screen__url" data-tv-url="" aria-label={tvAddress}>
+                  <span className="tv-screen__scheme">{addressParts.scheme}</span>
+                  <span className="tv-screen__host">{addressParts.host}</span>
+                  <span className="tv-screen__rest">{addressParts.rest}</span>
+                </code>
+                <Button size="sm" className="tv-screen__copy" onClick={() => void copyAddress()} aria-label={ru ? "Скопировать адрес для телевизора" : "Copy TV address"}>
+                  {copiedUrl ? <Check size={17} aria-hidden="true" /> : <Copy size={17} aria-hidden="true" />}
+                  {ru ? (copiedUrl ? "Скопировано" : "Скопировать") : copiedUrl ? "Copied" : "Copy"}
+                </Button>
+              </div>
+              <p className="tv-connect__fine">
+                {ru
+                  ? "Ничего устанавливать не нужно: телевизор сам появится здесь. Это прямой IP в вашей сети, адреса с окончанием .local не понадобятся."
+                  : "Nothing to install: the TV will show up here by itself. This is a direct IP on your network, no .local name is needed."}
+              </p>
+            </>
+          ) : (
+            <p className="tv-connect__text">
+              {ru
+                ? "На телевизоре или ТВ‑приставке в той же Wi‑Fi сети откройте в браузере страницу KADR‑ТВ (адрес показан в KADR на компьютере). Ничего устанавливать и нажимать на телевизоре не нужно: телефон найдёт экран сам."
+                : "On your TV or TV box on the same Wi‑Fi network, open the KADR TV page in its browser (the address is shown in KADR on your computer). Nothing needs to be installed or pressed on the TV: the phone finds the screen automatically."}
+            </p>
+          )}
+        </section>
+
+        <section className="tv-bycode">
+          <h3 className="tv-connect__title">
+            {cast.cloud
+              ? ru ? "Введите код с экрана ТВ" : "Enter the code from the TV"
+              : ru ? "Не нашёлся сам? Введите код с экрана ТВ" : "Not found automatically? Enter the code from the TV"}
+          </h3>
+          <p className="tv-connect__text">
+            {cast.cloud
+              ? ru ? "В облачном режиме экран подключается по шестизначному коду." : "In cloud mode a screen is paired with its six-digit code."
+              : ru ? "Это запасной способ: шесть цифр появятся на экране телевизора." : "This is the fallback: six digits appear on the TV screen."}
+          </p>
+          <form className="tv-code" onSubmit={submit} noValidate>
+            <div className={`tv-code__field${error ? " has-error" : ""}`}>
+              {Array.from({ length: 6 }, (_, i) => (
+                <span
+                  key={i}
+                  className={`tv-code__cell${i === Math.min(code.length, 5) ? " is-next" : ""}`}
+                  aria-hidden="true"
+                >
+                  {code[i] ?? ""}
+                </span>
+              ))}
+              <input
+                ref={inputRef}
+                className="tv-code__input"
+                value={code}
+                onChange={(e) => { setCode(normalizeCode(e.target.value)); if (error) setError(null); }}
+                aria-label={ru ? "Код подключения с телевизора" : "TV pairing code"}
+                aria-invalid={Boolean(error)}
+                aria-describedby={error ? errorId : undefined}
+                autoComplete="off"
+                autoCapitalize="characters"
+                autoCorrect="off"
+                spellCheck={false}
+                inputMode="numeric"
+                pattern="[0-9]*"
+                enterKeyHint="go"
+                maxLength={6}
+                disabled={busy || !cast.enabled}
+              />
+            </div>
+            {error && <div className="tv-code__error" id={errorId} role="alert">{error}</div>}
+            <Button type="submit" variant={code.length === 6 ? "primary" : "soft"} size="lg" block disabled={busy || !cast.enabled || code.length !== 6} data-cast="claim-code">
+              {connectingByCode && <span className="spinner" aria-hidden="true" />}
+              {connectingByCode ? (ru ? "Подключаем…" : "Pairing…") : ru ? "Подключить по коду" : "Pair with code"}
+            </Button>
+          </form>
+        </section>
+      </div>
+
+      {saved.length > 0 && (
+        <section className="tv-saved">
+          <h3 className="tv-connect__title">{ru ? "Сохранённые экраны" : "Saved screens"}</h3>
+          <ul className="tv-saved__list">
+            {saved.map((r) => {
+              const active = r.id === cast.activeId && cast.linked;
               return (
-                <li key={r.id} className="tv-discovered__row">
-                  <span className="tv-receiver__dot is-online" aria-hidden="true" />
-                  <span className="tv-receiver__icon"><Tv size={18} strokeWidth={1.6} /></span>
-                  <span className="tv-receiver__text">
-                    <span className="tv-receiver__name">{r.name || (ru ? "Телевизор" : "TV")}</span>
-                    <span className="tv-receiver__meta">{ru ? "в сети · ждёт подключения" : "online · waiting to connect"}</span>
+                <li key={r.id} className="tv-saved__row">
+                  <Tv size={20} aria-hidden="true" />
+                  <span className="tv-saved__text">
+                    <span className="tv-saved__name">{r.name || (ru ? "Телевизор" : "TV")}</span>
+                    <span className={`tv-saved__meta${r.online ? " is-online" : ""}`}>{r.online ? (ru ? "В сети" : "Online") : ru ? "Не в сети" : "Offline"}</span>
                   </span>
-                  <Button
-                    variant="primary"
-                    size="md"
-                    onClick={() => void connectFound(r)}
-                    disabled={busy || Boolean(cast.autoClaimingId)}
-                    data-cast="auto-claim"
-                  >
-                    {claiming ? <Loader2 size={16} className="cast-spin" aria-hidden="true" /> : <Check size={16} aria-hidden="true" />}
-                    {claiming ? (ru ? "Подключаем…" : "Connecting…") : ru ? "Подключить" : "Connect"}
-                  </Button>
+                  {active ? (
+                    <span className="tv-saved__active"><Check size={17} aria-hidden="true" /> {ru ? "Активен" : "Active"}</span>
+                  ) : (
+                    <Button onClick={() => cast.select(r.id)}>{ru ? "Выбрать" : "Use"}</Button>
+                  )}
                 </li>
               );
             })}
@@ -170,89 +289,7 @@ export function ConnectFlow({ autoFocus = false }: { autoFocus?: boolean }) {
         </section>
       )}
 
-      {discovered.length === 0 && !cast.cloud && autoError && !error && (
-        <div className="tv-note tv-note--warn" role="status" data-cast="auto-claim-note">{autoError}</div>
-      )}
-
-      <ol className="tv-steps">
-        <li className="tv-step">
-          <span className="tv-step__num" aria-hidden="true">1</span>
-          <div className="tv-step__body">
-            <div className="tv-step__title">{ru ? "Откройте KADR‑ТВ на телевизоре" : "Open KADR TV on your television"}</div>
-            {lanTvUrl ? (
-              <>
-                <p className="tv-step__text">
-                  {ru
-                    ? "На телевизоре или ТВ‑приставке в той же Wi‑Fi сети откройте в браузере страницу KADR‑ТВ:"
-                    : "On your TV or TV box on the same Wi‑Fi network, open the KADR TV page in its browser:"}
-                </p>
-                <div className="tv-lan-link">
-                  <code>{lanTvUrl}</code>
-                  <Button variant="soft" size="sm" onClick={() => void copyLanUrl()} aria-label={ru ? "Скопировать адрес для телевизора" : "Copy TV address"}>
-                    {copiedUrl ? <Check size={15} strokeWidth={1.8} aria-hidden="true" /> : <Copy size={15} strokeWidth={1.8} aria-hidden="true" />}
-                    {ru ? (copiedUrl ? "Скопировано" : "Копировать") : copiedUrl ? "Copied" : "Copy"}
-                  </Button>
-                </div>
-                <p className="tv-step__text">
-                  {ru
-                    ? "Ничего устанавливать и нажимать на телевизоре не нужно: он сам появится в списке выше. Если автопоиск не сработал, на экране ТВ появится шестизначный код."
-                    : "Nothing needs to be installed or pressed on the TV: it will show up above by itself. If discovery doesn’t work, a six-digit code appears on the TV screen."}
-                </p>
-              </>
-            ) : (
-              <p className="tv-step__text">
-                {ru
-                  ? "На телевизоре или ТВ‑приставке в той же Wi‑Fi сети откройте в браузере страницу KADR‑ТВ (адрес показан в KADR на компьютере). Ничего устанавливать и нажимать на телевизоре не нужно: телефон найдёт экран сам."
-                  : "On your TV or TV box on the same Wi‑Fi network, open the KADR TV page in its browser (the address is shown in KADR on your computer). Nothing needs to be installed or pressed on the TV: the phone finds the screen automatically."}
-              </p>
-            )}
-          </div>
-        </li>
-        <li className="tv-step">
-          <span className="tv-step__num" aria-hidden="true">2</span>
-          <div className="tv-step__body">
-            <div className="tv-step__title">
-              {cast.cloud
-                ? ru ? "Введите код с экрана ТВ" : "Enter the code from the TV"
-                : ru ? "Не нашёлся сам? Введите код с экрана ТВ" : "Not found automatically? Enter the code from the TV"}
-            </div>
-            <p className="tv-step__text tv-step__text--tight">
-              {cast.cloud
-                ? ru ? "В облачном режиме экран подключается по шестизначному коду." : "In cloud mode a screen is paired with its six-digit code."
-                : ru ? "Это запасной способ. Обычно достаточно нажать «Подключить» в карточке найденного телевизора выше." : "This is the fallback. Usually one tap on “Connect” in the discovered TV card above is enough."}
-            </p>
-            <form className="tv-code" onSubmit={submit} noValidate>
-              <div className={`tv-code__field${error ? " has-error" : ""}`}>
-                <KeyRound size={18} strokeWidth={1.6} aria-hidden="true" />
-                <input
-                  ref={inputRef}
-                  value={code}
-                  onChange={(e) => { setCode(normalizeCode(e.target.value)); if (error) setError(null); }}
-                  placeholder={ru ? "Например, 482913" : "For example, 482913"}
-                  aria-label={ru ? "Код подключения с телевизора" : "TV pairing code"}
-                  aria-invalid={Boolean(error)}
-                  autoComplete="off"
-                  autoCapitalize="characters"
-                  autoCorrect="off"
-                  spellCheck={false}
-                  inputMode="numeric"
-                  pattern="[0-9]*"
-                  enterKeyHint="go"
-                  maxLength={6}
-                  disabled={busy || !cast.enabled}
-                />
-              </div>
-              <Button type="submit" variant="soft" size="lg" disabled={busy || !cast.enabled || code.length !== 6} data-cast="claim-code">
-                {busy && !cast.autoClaimingId ? <span className="spinner" aria-hidden="true" /> : <ArrowRight size={18} aria-hidden="true" />}
-                {busy && !cast.autoClaimingId ? (ru ? "Подключаем…" : "Pairing…") : ru ? "Подключить по коду" : "Pair with code"}
-              </Button>
-            </form>
-            {error && <div className="tv-error" role="alert">{error}</div>}
-          </div>
-        </li>
-      </ol>
-
-      <div className="tv-flow-row">
+      <div className="tv-options">
         <button
           type="button"
           className={`tv-cloud${cast.cloud ? " is-on" : ""}`}
@@ -260,57 +297,26 @@ export function ConnectFlow({ autoFocus = false }: { autoFocus?: boolean }) {
           role="switch"
           aria-checked={cast.cloud}
         >
-          <span className="tv-cloud__icon">{cast.cloud ? <Cloud size={18} strokeWidth={1.6} /> : <Wifi size={18} strokeWidth={1.6} />}</span>
+          {cast.cloud ? <Cloud size={20} aria-hidden="true" /> : <Wifi size={20} aria-hidden="true" />}
           <span className="tv-cloud__text">
             <span className="tv-cloud__title">{ru ? "Через облако" : "Via cloud relay"}</span>
             <span className="tv-cloud__hint">
               {cast.cloud
                 ? ru ? "Работает из любой сети. В облачном режиме доступны только онлайн‑источники по HTTPS." : "Works from any network. Cloud mode supports online HTTPS streams only."
-                : ru ? "Обычно быстрее: телефон и ТВ в одной Wi‑Fi сети. Автопоиск работает только в LAN." : "Usually faster: phone and TV share one Wi‑Fi network. Auto-discovery works on LAN only."}
+                : ru ? "Включите, если телефон и ТВ в разных сетях. В одной Wi‑Fi сети быстрее без облака, и автопоиск работает только так." : "Turn on if your phone and TV are on different networks. On one Wi‑Fi network it is faster without the cloud, and auto-discovery works only that way."}
             </span>
           </span>
           <span className="switch" aria-hidden="true"><span className="switch__thumb" /></span>
         </button>
-        <Button variant="quiet" size="sm" onClick={() => void cast.refresh()} aria-label={ru ? "Обновить список устройств" : "Refresh devices"}>
-          <RefreshCw size={15} aria-hidden="true" /> {ru ? "Обновить" : "Refresh"}
+        <Button className="tv-options__refresh" onClick={() => void cast.refresh()} aria-label={ru ? "Обновить список устройств" : "Refresh devices"}>
+          <RefreshCw size={17} aria-hidden="true" /> {ru ? "Обновить список" : "Refresh list"}
         </Button>
       </div>
 
       {cast.pollError && !error && (
-        <p className="tv-note tv-note--muted">
+        <p className="tv-connect__fine" role="status">
           {ru ? "Не удалось обновить статус: " : "Couldn’t refresh status: "}{cast.pollError}
         </p>
-      )}
-
-      {saved.length > 0 && (
-        <div className="tv-saved">
-          <div className="tv-saved__title">{ru ? "Сохранённые экраны" : "Saved screens"}</div>
-          <ul className="tv-saved__list">
-            {saved.map((r) => {
-              const active = r.id === cast.activeId && cast.linked;
-              return (
-                <li key={r.id} className="tv-receiver">
-                  <span className={`tv-receiver__dot${r.online ? " is-online" : ""}`} aria-hidden="true" />
-                  <span className="tv-receiver__icon"><Tv size={18} strokeWidth={1.6} /></span>
-                  <span className="tv-receiver__text">
-                    <span className="tv-receiver__name">{r.name || (ru ? "Телевизор" : "TV")}</span>
-                    <span className="tv-receiver__meta">{r.online ? (ru ? "в сети" : "online") : ru ? "не в сети" : "offline"}</span>
-                  </span>
-                  {active ? (
-                    <span className="tv-receiver__active">{ru ? "Активен" : "Active"}</span>
-                  ) : (
-                    <Button variant="soft" size="sm" onClick={() => cast.select(r.id)}>{ru ? "Выбрать" : "Use"}</Button>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-          {others.length > 0 && discovered.length === 0 && (
-            <p className="tv-saved__more">
-              {ru ? `Ещё экранов поблизости: ${others.length}.` : `More screens nearby: ${others.length}.`}
-            </p>
-          )}
-        </div>
       )}
     </div>
   );
@@ -361,8 +367,7 @@ export function TvConnectSheet() {
     <Sheet open={tvSheetOpen} onClose={closeTvSheet} title={title} wide>
       {showSuccess ? (
         <div className="tv-success">
-          <div className="tv-success__badge" aria-hidden="true"><Tv size={30} strokeWidth={1.4} /></div>
-          <div className="tv-success__name">{activeName}</div>
+          <div className="tv-success__name"><Tv size={22} aria-hidden="true" /> {activeName}</div>
           <p className="tv-success__text">
             {linked
               ? ru
@@ -381,16 +386,16 @@ export function TvConnectSheet() {
                 navigate("/tv");
               }}
             >
-              {ru ? "Открыть пульт" : "Open remote"} <ArrowRight size={18} aria-hidden="true" />
+              {ru ? "Открыть пульт" : "Open remote"}
             </Button>
-            <Button variant="ghost" size="lg" onClick={closeTvSheet}>{ru ? "Готово" : "Done"}</Button>
+            <Button size="lg" onClick={closeTvSheet}>{ru ? "Готово" : "Done"}</Button>
           </div>
         </div>
       ) : (
         <>
           {pendingName && (
             <div className="tv-pending">
-              <div className="tv-pending__eyebrow">{waitingOffline ? (ru ? "Ждёт телевизор" : "Waiting for TV") : ru ? "Ждёт отправки" : "Queued"}</div>
+              <div className="tv-pending__label">{waitingOffline ? (ru ? "Ждёт телевизор" : "Waiting for TV") : ru ? "Ждёт отправки" : "Queued"}</div>
               <div className="tv-pending__name">{pendingName}</div>
               <p className="tv-pending__text">
                 {waitingOffline
@@ -404,7 +409,7 @@ export function TvConnectSheet() {
             </div>
           )}
           {waitingOffline && (
-            <Button variant="soft" size="lg" onClick={closeTvSheet}>{ru ? "Скрыть окно" : "Hide"}</Button>
+            <Button className="tv-sheet__hide" variant="soft" size="lg" onClick={closeTvSheet}>{ru ? "Скрыть окно" : "Hide"}</Button>
           )}
           <ConnectFlow autoFocus={!pendingTv} />
         </>

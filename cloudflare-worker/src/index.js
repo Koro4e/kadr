@@ -31,7 +31,7 @@ const QUICK_HEADERS = {
   "cache-control": "no-store",
   "referrer-policy": "no-referrer",
   "x-content-type-options": "nosniff",
-  "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self' ws: wss:; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+  "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self' ws: wss:; img-src data:; font-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
 };
 const QUICK_EXPIRED_HTML =
   '<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>KADR · QR устарел</title></head><body style="margin:0;background:#07080a;color:#f4f6f8;font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;text-align:center"><div style="max-width:320px;padding:24px"><div style="font-weight:700;font-size:20px">QR-код устарел</div><div style="margin-top:10px;font-size:14px;line-height:1.55;color:rgba(238,242,246,.62)">Откройте на экране телевизора свежий QR-код и наведите камеру ещё раз.</div></div></body></html>';

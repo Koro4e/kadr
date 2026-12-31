@@ -1,122 +1,167 @@
-/* KADR v2 · «Тихий кадр» — design tokens.
-   One dark cinema canvas, one warm paper, one ember accent. No extra themes per page. */
+/* Кадр: Aperture. */
+
 
 :root {
   color-scheme: dark;
 
-  /* type */
-  --font-sans: "Golos Text", "Manrope Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-display: "Prata", "Cormorant Garamond", Georgia, "Times New Roman", serif;
-  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Consolas, monospace;
+  /* ── шрифты ── */
+  --font-sans: "Onest Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Unbounded", var(--font-sans);
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", "Roboto Mono", Consolas, monospace;
+  --display-weight: 600;
 
   --text-xs: 12px;
   --text-sm: 13px;
   --text-base: 15px;
   --text-md: 17px;
   --text-lg: 20px;
-  --text-xl: 24px;
-  --text-2xl: 32px;
-  --text-3xl: 44px;
-  --text-display: clamp(34px, 4.6vw, 68px);
-  --leading-tight: 1.08;
-  --leading-snug: 1.28;
-  --leading-normal: 1.55;
+  --text-xl: 26px;
+  --text-2xl: 34px;
+  --text-3xl: 48px;
+  --text-display: clamp(56px, 8.4vw, 148px);
+  --leading-tight: 1.04;
+  --leading-snug: 1.2;
+  --leading-normal: 1.5;
 
-  /* palette — dark (default) */
-  --bg: #0f100e;
-  --bg-elevated: #141511;
-  --surface: #191b16;
-  --surface-2: #20221c;
-  --surface-3: #2a2d25;
-  --surface-hover: #23261f;
-  --text: #f3efe5;
-  --text-2: rgba(243, 239, 229, 0.66);
-  --text-3: rgba(243, 239, 229, 0.42);
-  --line: rgba(243, 239, 229, 0.1);
-  --line-strong: rgba(243, 239, 229, 0.2);
-  --inverse: #16170f;
-  --inverse-text: #f3efe5;
-  --paper: #f3efe5;
-  --ink: #15160f;
-  --accent: #ff6b4a;
-  --accent-2: #ff8a66;
-  --accent-soft: rgba(255, 107, 74, 0.14);
-  --accent-contrast: #1c0e09;
-  --gold: #e6c27c;
-  --success: #7fc79a;
-  --danger: #ff7a6b;
-  --danger-soft: rgba(255, 122, 107, 0.13);
-  --scrim: rgba(8, 9, 7, 0.74);
-  --shadow-soft: 0 18px 50px -24px rgba(0, 0, 0, 0.55);
-  --shadow-pop: 0 30px 80px -20px rgba(0, 0, 0, 0.65);
+  /* ── палитра: тёмный зал ── */
+  --bg: #0a0a09;
+  --bg-elevated: #151514;
+  --surface: #191917;
+  --surface-2: #252523;
+  --surface-3: #383835;
+  --surface-hover: #30302d;
+  --text: #f7f6ed;
+  --text-2: #c8c8bf;
+  --text-3: #aaa9a1;
+  --line: rgba(255, 255, 255, 0.09);
+  --line-strong: rgba(255, 255, 255, 0.2);
+  --inverse: #f7f6ed;
+  --inverse-text: #0a0a09;
+  --paper: #f7f6ed;
+  --ink: #0a0a09;
+  --accent: #d3ff40;
+  --on-accent: #121409;
+  --accent-2: #ffffff;
+  --accent-soft: rgba(255, 255, 255, 0.12);
+  --accent-contrast: #0a0a09;
+  --gold: #f4c451;
+  --success: #6fd495;
+  --danger: #ff8078;
+  --danger-soft: rgba(255, 104, 94, 0.15);
+  --scrim: rgba(0, 0, 0, 0.7);
+  --glass: rgba(22, 22, 24, 0.78);
+  --fill: rgba(255, 255, 255, 0.1);
+  --fill-hover: rgba(255, 255, 255, 0.17);
+  --shadow-soft: 0 12px 32px -12px rgba(0, 0, 0, 0.6);
+  --shadow-pop: 0 32px 80px -16px rgba(0, 0, 0, 0.8);
 
-  /* shape */
-  --r-xs: 8px;
-  --r-sm: 12px;
-  --r-md: 16px;
-  --r-lg: 22px;
-  --r-xl: 30px;
+  /* цвет кадра: rgb-каналы; яркий (полосы прогресса) и глубокий (свет на фоне) */
+  --amb: 246 246 244;
+  --amb-deep: 26 26 28;
+
+  /* ── форма: крупная поверхность > карточка > контрол ── */
+  --r-xs: 6px;
+  --r-sm: 6px;
+  --r-md: 8px;
+  --r-lg: 10px;
+  --r-xl: 16px;
   --r-pill: 999px;
 
-  /* layout */
-  --sidebar-w: 272px;
-  --content-max: 1500px;
-  --page-pad-x: 48px;
-  --page-pad-y: 36px;
-  --bottom-nav-h: 68px;
+  /* ── раскладка ── */
+  --header-h: 0px;
+  --content-max: 1760px;
+  --page-pad-x: clamp(32px, 3.2vw, 62px);
+  --page-pad-y: 46px;
+  --bottom-nav-h: 64px;
   --tap: 44px;
 
-  /* motion */
-  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  /* ── движение ── */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-soft: cubic-bezier(0.4, 0, 0.2, 1);
-  --dur-fast: 140ms;
-  --dur-base: 240ms;
-  --dur-slow: 420ms;
+  --dur-fast: 150ms;
+  --dur-base: 260ms;
+  --dur-slow: 560ms;
+}
+
+@media (max-width: 1279px) {
+  :root {
+    --page-pad-x: 36px;
+  }
 }
 
 @media (max-width: 1023px) {
   :root {
-    --page-pad-x: 20px;
+    --header-h: 60px;
+    --page-pad-x: 24px;
     --page-pad-y: 20px;
   }
 }
 
 @media (max-width: 480px) {
   :root {
-    --page-pad-x: 16px;
-    --page-pad-y: 16px;
+    --page-pad-x: 18px;
+    --page-pad-y: 14px;
   }
 }
 
-/* light theme: warm gallery paper, ink text */
+/* ── палитра: светлое фойе ── */
 :root[data-theme="light"] {
   color-scheme: light;
-  --bg: #f4f0e7;
-  --bg-elevated: #f8f5ee;
-  --surface: #fbf9f3;
-  --surface-2: #efeadf;
-  --surface-3: #e4dece;
-  --surface-hover: #ece6d9;
-  --text: #1a1b15;
-  --text-2: rgba(26, 27, 21, 0.66);
-  --text-3: rgba(26, 27, 21, 0.44);
-  --line: rgba(26, 27, 21, 0.1);
-  --line-strong: rgba(26, 27, 21, 0.22);
-  --inverse: #1a1b15;
-  --inverse-text: #f7f3ea;
-  --paper: #1a1b15;
-  --ink: #f7f3ea;
-  --accent: #de4f30;
-  --accent-2: #c94324;
-  --accent-soft: rgba(222, 79, 48, 0.1);
-  --accent-contrast: #fff7f2;
-  --gold: #9a7425;
-  --success: #2f7d4f;
-  --danger: #c43f31;
-  --danger-soft: rgba(196, 63, 49, 0.09);
-  --scrim: rgba(16, 17, 12, 0.55);
-  --shadow-soft: 0 18px 50px -26px rgba(42, 34, 20, 0.35);
-  --shadow-pop: 0 30px 80px -24px rgba(42, 34, 20, 0.35);
+  --bg: #f6f5ed;
+  --bg-elevated: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #eae9df;
+  --surface-3: #d6d6cc;
+  --surface-hover: #e4e3d9;
+  --text: #111112;
+  --text-2: #4d4d51;
+  --text-3: #68686c;
+  --line: rgba(0, 0, 0, 0.1);
+  --line-strong: rgba(0, 0, 0, 0.24);
+  --inverse: #111112;
+  --inverse-text: #ffffff;
+  --paper: #111112;
+  --ink: #ffffff;
+  --accent: #486000;
+  --on-accent: white;
+  --accent-2: #000000;
+  --accent-soft: rgba(0, 0, 0, 0.08);
+  --accent-contrast: #ffffff;
+  --gold: #8a6100;
+  --success: #1d7a42;
+  --danger: #c02a20;
+  --danger-soft: rgba(192, 42, 32, 0.1);
+  --scrim: rgba(20, 20, 22, 0.5);
+  --glass: rgba(255, 255, 255, 0.86);
+  --fill: rgba(0, 0, 0, 0.07);
+  --fill-hover: rgba(0, 0, 0, 0.12);
+  --shadow-soft: 0 12px 32px -14px rgba(0, 0, 0, 0.22);
+  --shadow-pop: 0 32px 80px -20px rgba(0, 0, 0, 0.35);
+  --amb: 17 17 18;
+  --amb-deep: 226 226 222;
+}
+
+/* Поверх кадра фильма интерфейс всегда тёмный, в любой теме. */
+.on-image {
+  color-scheme: dark;
+  --text: #f7f6ed;
+  --text-2: #cfcfd1;
+  --text-3: #a4a4a9;
+  --line: rgba(255, 255, 255, 0.14);
+  --line-strong: rgba(255, 255, 255, 0.3);
+  --inverse: #f7f6ed;
+  --inverse-text: #0a0a09;
+  --accent: #d3ff40;
+  --on-accent: #121409;
+  --accent-contrast: #0a0a09;
+  --accent-soft: rgba(255, 255, 255, 0.16);
+  --fill: rgba(255, 255, 255, 0.14);
+  --fill-hover: rgba(255, 255, 255, 0.24);
+  --gold: #f4c451;
+  --danger: #ff8078;
+  --surface: #191917;
+  --surface-2: #252523;
+  color: var(--text);
 }
 
 :root[data-reduced-motion="true"] {

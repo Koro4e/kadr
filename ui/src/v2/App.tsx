@@ -1,7 +1,7 @@
-import { useEffect, useMemo } from "react";
+import { useDpad } from "./lib/dpad";
+import { useEffect, useMemo, useState } from "react";
 import {
   Bookmark,
-  ChevronRight,
   CircleAlert,
   House,
   LayoutGrid,
@@ -14,7 +14,7 @@ import {
 import { AppProvider, useApp } from "./state/AppContext";
 import { navigate, useRoute, useScrollOnNavigate, type Route } from "./lib/router";
 import { cn } from "./lib/cn";
-import { Button, Spinner } from "./components/ui";
+import { Button } from "./components/ui";
 import { TvConnectSheet } from "./components/TvConnectSheet";
 import { SourcePickerSheet } from "./components/SourcePickerSheet";
 import { useSourceLaunchRev } from "./lib/sourcePicker";
@@ -46,64 +46,70 @@ const NAV: NavItem[] = [
 function Brand() {
   return (
     <a className="brand" href="#/" aria-label="KADR — на главную">
-      <span className="brand__dot" aria-hidden="true" />
-      <span className="brand__word">КАДР</span>
+      <span className="brand__frame" aria-hidden="true">
+        KADR
+      </span>
     </a>
   );
 }
 
-function SideNav({ route }: { route: Route }) {
+/** Экраны, где под шапкой лежит кадр фильма: шапка прозрачна, пока страница не прокручена. */
+function useHeaderOnImage(route: Route): boolean {
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const update = () => setScrolled(window.scrollY > 24);
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    return () => window.removeEventListener("scroll", update);
+  }, []);
+  return (route.name === "home" || route.name === "title") && !scrolled;
+}
+
+function TopNav({ route }: { route: Route }) {
   const { output, cast } = useApp();
   const tvMode = output === "tv";
   const linked = cast.linked;
+
+  const outputLabel = tvMode ? (linked && cast.activeReceiver?.name) || "ТВ не подключён" : "На этом устройстве";
   return (
-    <aside className="side" aria-label="Основная навигация">
-      <div className="side__brand">
-        <Brand />
-      </div>
-      <nav className="side__nav">
+    <header className="topbar">
+      <Brand />
+      <nav className="topbar__nav" aria-label="Основная навигация">
         {NAV.map((item) => {
-          const Icon = item.icon;
           const active = item.isActive(route);
           return (
-            <a key={item.key} href={`#${item.to}`} className={cn("side__link", active && "is-active")} aria-current={active ? "page" : undefined}>
-              <Icon size={19} strokeWidth={1.6} />
-              <span>{item.label}</span>
-              {item.key === "tv" && tvMode && linked && <span className="side__dot" aria-label="ТВ подключён" />}
+            <a key={item.key} href={`#${item.to}`} className={cn("topbar__link", active && "is-active")} aria-current={active ? "page" : undefined}>
+              <item.icon size={24} strokeWidth={active ? 2.25 : 1.8} aria-hidden="true" />
+              {item.label}
             </a>
           );
         })}
       </nav>
-      <div className="side__spacer" />
-      <div className="side__bottom">
+      <div className="topbar__tools">
         <a
           href="#/tv"
-          className={cn("output-btn", tvMode && "is-tv")}
-          aria-label={tvMode ? "Режим вывода: телевизор. Открыть управление" : "Режим вывода: это устройство. Открыть управление"}
+          className={cn("topbar__output", tvMode && "is-tv")}
+          aria-label={tvMode ? `Видео идёт на телевизор: ${outputLabel}. Открыть управление` : "Видео идёт на это устройство. Открыть управление"}
+          title={outputLabel}
         >
-          <span className="output-btn__icon">{tvMode ? <Tv size={18} strokeWidth={1.6} /> : <Smartphone size={18} strokeWidth={1.6} />}</span>
-          <span className="output-btn__text">
-            <span className="output-btn__label">{tvMode ? "На телевизоре" : "На этом устройстве"}</span>
-            <span className="output-btn__sub">
-              {tvMode ? (linked && cast.activeReceiver ? cast.activeReceiver.name || "ТВ подключён" : "ТВ не подключён") : "Плеер в приложении"}
-            </span>
-          </span>
-          <ChevronRight size={16} strokeWidth={1.6} />
+          {tvMode ? <Tv size={18} strokeWidth={1.9} aria-hidden="true" /> : <Smartphone size={18} strokeWidth={1.9} aria-hidden="true" />}
+          <span className="topbar__output-label">{tvMode ? "На ТВ" : "Устройство"}</span>
+          {tvMode && <span className={cn("topbar__dot", linked && "is-on")} aria-hidden="true" />}
         </a>
-        <a href="#/settings" className={cn("side__link", route.name === "settings" && "is-active")} aria-current={route.name === "settings" ? "page" : undefined}>
-          <SettingsIcon size={19} strokeWidth={1.6} />
-          <span>Настройки</span>
+        <a href="#/settings" className={cn("topbar__icon", route.name === "settings" && "is-active")} aria-current={route.name === "settings" ? "page" : undefined} aria-label="Настройки" title="Настройки">
+          <SettingsIcon size={22} strokeWidth={1.8} aria-hidden="true" />Настройки
         </a>
       </div>
-    </aside>
+    </header>
   );
 }
 
 function MobileTop({ route }: { route: Route }) {
   const { output, cast } = useApp();
   const tvMode = output === "tv";
+  const onImage = useHeaderOnImage(route);
   return (
-    <header className="mobile-top">
+    <header className={cn("mobile-top", onImage && "mobile-top--clear")}>
       <Brand />
       <div className="mobile-top__actions">
         <a
@@ -111,10 +117,11 @@ function MobileTop({ route }: { route: Route }) {
           className={cn("mobile-top__btn", tvMode && "is-tv")}
           aria-label={tvMode ? (cast.linked ? "Телевизор подключён — пульт" : "Телевизор не подключён — подключить") : "Смотреть на телевизоре"}
         >
-          <Tv size={20} strokeWidth={1.6} />
+          <Tv size={21} strokeWidth={1.8} />
+          {tvMode && <span className={cn("topbar__dot", cast.linked && "is-on")} aria-hidden="true" />}
         </a>
         <a href="#/settings" className={cn("mobile-top__btn", route.name === "settings" && "is-tv")} aria-label="Настройки">
-          <SettingsIcon size={20} strokeWidth={1.6} />
+          <SettingsIcon size={21} strokeWidth={1.8} />
         </a>
       </div>
     </header>
@@ -130,7 +137,7 @@ function BottomNav({ route }: { route: Route }) {
           const active = item.isActive(route);
           return (
             <a key={item.key} href={`#${item.to}`} className={cn("bottom-nav__link", active && "is-active")} aria-current={active ? "page" : undefined}>
-              <Icon size={21} strokeWidth={1.6} />
+              <span className="bottom-nav__icon"><Icon size={21} strokeWidth={active ? 2.1 : 1.7} /></span>
               <span>{item.key === "tv" ? "ТВ" : item.label}</span>
             </a>
           );
@@ -156,6 +163,7 @@ function Shell() {
   const app = useApp();
   const { route, raw } = useRoute();
   useScrollOnNavigate(raw);
+  useDpad(raw);
   const launchRev = useSourceLaunchRev();
 
   const isWatch = route.name === "watch";
@@ -203,11 +211,9 @@ function Shell() {
   if (app.loading) {
     return (
       <div className="boot" role="status" aria-live="polite">
-        <div className="boot__brand">
-          <span className="brand__dot" aria-hidden="true" />
-          <span className="boot__word">КАДР</span>
-        </div>
-        <Spinner className="muted" />
+        <span className="brand__frame boot__frame" aria-hidden="true">KADR</span>
+        <span className="boot__bar" aria-hidden="true" />
+        <span className="sr-only">Загружаем KADR</span>
       </div>
     );
   }
@@ -247,7 +253,7 @@ function Shell() {
 
   return (
     <div className="app-shell">
-      <SideNav route={route} />
+      <TopNav route={route} />
       <div className="app-main">
         <MobileTop route={route} />
         <main className="app-content" id="main">

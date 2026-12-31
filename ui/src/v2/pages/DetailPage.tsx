@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  ArrowLeft, Bookmark, BookmarkCheck, ChevronDown, ChevronRight, Clapperboard,
-  ExternalLink, Heart, Play, RotateCcw, Star, Tv, Users,
+  ArrowLeft, Bookmark, Check, ChevronDown, Clapperboard, ExternalLink, Heart, Play, RotateCcw, Star, Tv,
 } from "lucide-react";
 import { displayTitle, pick, formatRuntime, formatSeasons, formatTime, type ApiTitle, type Lang } from "../../data";
 import { kindWord, ratingOf } from "../../model";
@@ -11,10 +10,14 @@ import {
   fetchMedia, fetchRelated, fetchTitle, fetchWatchProviders, itemIdFor,
   type ApiEpisode, type MediaPayload, type TitleDetail, type WatchProvidersPayload,
 } from "../lib/api";
-import { goBackOr, navigate } from "../lib/router";
+import { useAmbient } from "../lib/ambient";
+import { resolvedTheme, usePrefs } from "../lib/prefs";
+import { goBackOr } from "../lib/router";
 import { getRememberedTitle } from "../lib/search";
 import { openSourcePicker, setPreferredSource } from "../lib/sourcePicker";
-import { Button, Chip, EmptyState, SectionHead, Sheet, Skeleton, TitleCard } from "../components/ui";
+import { Button, Chip, EmptyState, Rail, Sheet, Skeleton, TitleCard } from "../components/ui";
+import { cn } from "../lib/cn";
+import { titleSize } from "../lib/titleSize";
 
 type Props = { id: string };
 
@@ -44,6 +47,32 @@ function formatAirDate(value: string | null | undefined): string {
 function ratioOf(pos: number, dur: number): number {
   if (!dur || dur <= 0) return 0;
   return Math.max(0, Math.min(1, pos / dur));
+}
+
+/** Кадр серии; если его нет, приглушённый фон сериала. */
+function EpisodeStill({ src, fallback, ratio }: { src: string | null; fallback: string | null; ratio: number }) {
+  const [failed, setFailed] = useState(false);
+  const own = Boolean(src) && !failed;
+  const image = own ? src : fallback;
+  return (
+    <span className="detail-ep__still" aria-hidden="true">
+      {image && <img src={image} alt="" loading="lazy" decoding="async" className={own ? undefined : "is-fallback"} onError={() => setFailed(true)} />}
+      <span className="detail-ep__play"><Play size={17} fill="currentColor" strokeWidth={0} /></span>
+      {ratio > 0.01 && ratio < 0.97 && (
+        <span className="title-card__progress"><span style={{ width: `${Math.round(ratio * 100)}%` }} /></span>
+      )}
+    </span>
+  );
+}
+
+function VideoThumb({ videoKey }: { videoKey: string }) {
+  const [failed, setFailed] = useState(false);
+  return (
+    <span className="detail-video__thumb" aria-hidden="true">
+      {!failed && <img src={`https://i.ytimg.com/vi/${encodeURIComponent(videoKey)}/hqdefault.jpg`} alt="" loading="lazy" onError={() => setFailed(true)} />}
+      <span className="detail-ep__play is-visible"><Play size={17} fill="currentColor" strokeWidth={0} /></span>
+    </span>
+  );
 }
 
 export default function DetailPage({ id }: Props) {
@@ -234,14 +263,18 @@ export default function DetailPage({ id }: Props) {
     }
   };
 
+  const heroImage = title ? resolveArtwork(title).backdrop ?? resolveArtwork(title).poster : null;
+  useAmbient(heroImage, resolvedTheme(usePrefs().theme));
+
   if (loading && !title) {
     return (
-      <div className="page detail-page" aria-busy="true">
-        <Skeleton className="detail-skel detail-skel--hero" />
-        <div className="detail-skel-body">
-          <Skeleton className="detail-skel detail-skel--line" style={{ width: "38%" }} />
-          <Skeleton className="detail-skel detail-skel--title" style={{ width: "62%" }} />
-          <Skeleton className="detail-skel detail-skel--line" style={{ width: "46%" }} />
+      <div className="detail" aria-busy="true" aria-label="Загрузка">
+        <div className="detail-hero detail-hero--plain detail-hero--loading">
+          <div className="detail-hero__inner">
+            <Skeleton className="detail-skel detail-skel--line" />
+            <Skeleton className="detail-skel detail-skel--title" />
+            <Skeleton className="detail-skel detail-skel--btn" />
+          </div>
         </div>
       </div>
     );
@@ -249,12 +282,12 @@ export default function DetailPage({ id }: Props) {
 
   if (error && !title) {
     return (
-      <div className="page detail-page">
+      <div className="page">
         <EmptyState
-          icon={<Clapperboard size={24} strokeWidth={1.4} />}
+          icon={<Clapperboard size={26} strokeWidth={1.7} />}
           title="Не удалось открыть фильм"
           text={error || "Проверьте соединение и попробуйте ещё раз."}
-          action={<Button variant="soft" onClick={() => setTick((n) => n + 1)}><RotateCcw size={16} /> Повторить</Button>}
+          action={<Button variant="primary" onClick={() => setTick((n) => n + 1)}><RotateCcw size={16} /> Повторить</Button>}
         />
       </div>
     );
@@ -271,15 +304,15 @@ export default function DetailPage({ id }: Props) {
   const rating = ratingRaw != null && Number.isFinite(Number(ratingRaw)) ? Number(ratingRaw).toFixed(1) : null;
   const genres = (title.genres ?? []).map((g) => pick(g.name, lang)).filter(Boolean);
   const synopsis = pick(title.synopsis ?? null, lang);
-  const synopsisLong = synopsis.length > 360;
+  const synopsisLong = synopsis.length > 240;
   const yearText = title.year ? String(title.year) + (title.end_year && title.end_year !== title.year ? `–${title.end_year}` : "") : "";
   const runtime = isSeries ? formatSeasons(title.seasons_count ?? seasons.length, lang) : formatRuntime(title.runtime_minutes, lang);
   const directors = (title.directors ?? []).map((d) => d.name).filter(Boolean);
 
   const mainLabel = (() => {
     if (isSeries) {
-      if (activeEpisode) return `Продолжить · S${activeEpisode.ep.season} E${activeEpisode.ep.episode}`;
-      if (lastSeriesProgress) return `Продолжить · S${lastSeriesProgress.season} E${lastSeriesProgress.episode}`;
+      if (activeEpisode) return `Продолжить · сезон ${activeEpisode.ep.season}, серия ${activeEpisode.ep.episode}`;
+      if (lastSeriesProgress) return `Продолжить · сезон ${lastSeriesProgress.season}, серия ${lastSeriesProgress.episode}`;
       return "Смотреть первую серию";
     }
     if (movieResumable && movieProgress) return `Продолжить · ${formatTime(movieProgress.position_secs)}`;
@@ -311,97 +344,151 @@ export default function DetailPage({ id }: Props) {
   };
 
   return (
-    <div className="page detail-page">
-      <button type="button" className="detail-back" onClick={back}>
-        <ArrowLeft size={16} strokeWidth={1.7} /> Назад
-      </button>
-
-      <section className={`detail-hero${backdrop ? " has-image" : ""}`} aria-label={name}>
-        {backdrop && <img className="detail-hero__backdrop" src={backdrop} alt="" aria-hidden="true" />}
-        <div className="detail-hero__shade" aria-hidden="true" />
-        <div className="detail-hero__inner">
-          <div className="detail-hero__poster">
-            {poster ? <img src={poster} alt={name} loading="eager" /> : <div className="detail-hero__poster-fallback"><span>{name.slice(0, 1)}</span></div>}
+    <div className="detail">
+      <section className={cn("detail-hero", backdrop ? "on-image" : "detail-hero--plain", !backdrop && poster && "has-poster")} aria-label={name}>
+        {backdrop && (
+          <div className="detail-hero__media" aria-hidden="true">
+            <img className="detail-hero__backdrop" src={backdrop} alt="" />
+            <span className="detail-hero__shade" />
           </div>
-          <div className="detail-hero__body">
-            <div className="detail-hero__eyebrow">{isSeries ? "Сериал" : "Фильм"}{yearText ? ` · ${yearText}` : ""}{rating != null ? ` · ★ ${rating.replace(".", ",")}` : ""}</div>
-            <h1 className="detail-hero__title">{name}</h1>
-            {original && <p className="detail-hero__original">{original}</p>}
-            <div className="detail-hero__meta">
-              {rating != null && <span className="detail-hero__rating"><Star size={14} fill="currentColor" strokeWidth={0} aria-hidden="true" /> {String(rating).replace(".", ",")}</span>}
-              {runtime && <span>{runtime}</span>}
-              {title.kind === "movie" && <span>{kindWord(title.kind, ru)}</span>}
+        )}
+        <div className="detail-hero__inner">
+          <button type="button" className="btn detail-back" onClick={back}>
+            <ArrowLeft size={18} strokeWidth={2} aria-hidden="true" /> Назад
+          </button>
+
+          {!backdrop && poster && (
+            <div className="detail-hero__poster">
+              <img src={poster} alt="" loading="eager" />
             </div>
-            {genres.length > 0 && (
-              <div className="detail-genres">
-                {genres.map((g) => <span key={g} className="detail-genre">{g}</span>)}
-              </div>
-            )}
-            {synopsis && (
-              <div className="detail-hero__synopsis">
-                <p className={!expanded && synopsisLong ? "detail-clamp" : undefined}>{synopsis}</p>
-                {synopsisLong && (
-                  <button type="button" className="detail-more" onClick={() => setExpanded((v) => !v)}>
-                    {expanded ? "Свернуть" : "Читать полностью"}
-                    <ChevronDown size={14} style={{ transform: expanded ? "rotate(180deg)" : undefined }} />
-                  </button>
+          )}
+
+          <div className="detail-hero__body">
+            <div className="detail-hero__meta">
+              {rating != null && (
+                <span className="detail-hero__score" aria-label={`Рейтинг ${rating}`}>
+                  <Star size={15} fill="currentColor" strokeWidth={0} aria-hidden="true" /> {rating.replace(".", ",")}
+                </span>
+              )}
+              {yearText && <span>{yearText}</span>}
+              <span>{kindWord(title.kind, ru)}</span>
+              {runtime && <span>{runtime}</span>}
+            </div>
+            <h1 className={cn("detail-hero__title", titleSize(name))}>{name}</h1>
+            {original && <p className="detail-hero__original">{original}</p>}
+
+            <div className="detail-hero__deck">
+              <div className="detail-hero__controls">
+                <div className="detail-hero__actions">
+                  {(isSeries ? Boolean(playTarget) : true) && (
+                    <Button variant="primary" size="lg" className="detail-play" onClick={playMain} disabled={playBusy}>
+                      {playBusy ? <span className="spinner" aria-hidden="true" /> : app.output === "tv" ? <Tv size={20} strokeWidth={2} aria-hidden="true" /> : <Play size={19} fill="currentColor" strokeWidth={0} aria-hidden="true" />}
+                      {playBusy ? "Отправляем на ТВ…" : mainLabel}
+                    </Button>
+                  )}
+                  {movieResumable && movieProgress && (
+                    <Button size="lg" onClick={() => openPickerFor({ position: 0 })} disabled={playBusy}>
+                      <RotateCcw size={18} strokeWidth={2} aria-hidden="true" /> Сначала
+                    </Button>
+                  )}
+                  <div className="detail-marks" role="group" aria-label="Мои отметки">
+                    <button type="button" className="detail-mark" onClick={() => void app.toggleFavorite(id)} aria-pressed={fav}>
+                      <Heart size={22} strokeWidth={1.9} fill={fav ? "currentColor" : "none"} aria-hidden="true" />
+                      <span>{fav ? "В избранном" : "Избранное"}</span>
+                    </button>
+                    <button type="button" className="detail-mark" onClick={() => void app.toggleWatchlist(id)} aria-pressed={inWatchlist}>
+                      <Bookmark size={22} strokeWidth={1.9} fill={inWatchlist ? "currentColor" : "none"} aria-hidden="true" />
+                      <span>{inWatchlist ? "В списке" : "Позже"}</span>
+                    </button>
+                    <button type="button" className="detail-mark" onClick={() => setRatingOpen(true)} aria-label={myRating?.rating != null ? `Ваша оценка ${myRating.rating}. Изменить` : "Оценить"}>
+                      {myRating?.rating != null ? (
+                        <b className="detail-mark__score">{myRating.rating}</b>
+                      ) : (
+                        <Star size={22} strokeWidth={1.9} aria-hidden="true" />
+                      )}
+                      <span>{myRating?.rating != null ? "Моя оценка" : "Оценить"}</span>
+                    </button>
+                  </div>
+                </div>
+                {app.output === "tv" && (
+                  <p className="detail-hero__tvhint">Фильм откроется на телевизоре. Плеер на этом устройстве не запустится.</p>
+                )}
+                {playError && (
+                  <div className="detail-error" role="alert">
+                    <span>{playError}</span>
+                    <button type="button" onClick={() => app.clearTvCastError()}>Скрыть</button>
+                  </div>
                 )}
               </div>
-            )}
-            <div className="detail-hero__actions">
-              {(isSeries ? Boolean(playTarget) : true) && (
-                <Button variant="primary" size="lg" onClick={playMain} disabled={playBusy}>
-                  {playBusy ? <span className="spinner" aria-hidden="true" /> : app.output === "tv" ? <Tv size={19} strokeWidth={1.8} /> : <Play size={19} fill="currentColor" strokeWidth={0} />}
-                  {playBusy ? "Отправляем на ТВ…" : mainLabel}
-                </Button>
+              {synopsis && (
+                <div className="detail-synopsis">
+                  <p className={!expanded && synopsisLong ? "detail-clamp" : undefined}>{synopsis}</p>
+                  {synopsisLong && (
+                    <button type="button" className="link-quiet" onClick={() => setExpanded((v) => !v)} aria-expanded={expanded}>
+                      {expanded ? "Свернуть" : "Читать полностью"}
+                      <ChevronDown size={16} style={{ transform: expanded ? "rotate(180deg)" : undefined }} aria-hidden="true" />
+                    </button>
+                  )}
+                </div>
               )}
-              {movieResumable && movieProgress && (
-                <Button variant="ghost" size="lg" onClick={() => openPickerFor({ position: 0 })} disabled={playBusy}>
-                  <RotateCcw size={17} /> Сначала
-                </Button>
-              )}
-              <Button variant={fav ? "accent" : "ghost"} size="lg" onClick={() => void app.toggleFavorite(id)} aria-pressed={fav}>
-                <Heart size={18} fill={fav ? "currentColor" : "none"} /> {fav ? "В избранном" : "Избранное"}
-              </Button>
-              <Button variant={inWatchlist ? "soft" : "ghost"} size="lg" onClick={() => void app.toggleWatchlist(id)} aria-pressed={inWatchlist}>
-                {inWatchlist ? <BookmarkCheck size={18} /> : <Bookmark size={18} />} {inWatchlist ? "В списке" : "Смотреть позже"}
-              </Button>
-              <Button variant={myRating ? "soft" : "ghost"} size="lg" onClick={() => setRatingOpen(true)}>
-                <Star size={17} fill={myRating ? "currentColor" : "none"} /> {myRating ? `Ваша оценка · ${myRating.rating}` : "Оценить"}
-              </Button>
             </div>
-            {app.output === "tv" && (
-              <p className="detail-hero__tvhint"><Tv size={14} /> Поток откроется на подключённом телевизоре. Плеер на этом устройстве не запустится.</p>
-            )}
-            {playError && (
-              <div className="detail-error" role="alert">
-                <span>{playError}</span>
-                <button type="button" onClick={() => app.clearTvCastError()}>Скрыть</button>
-              </div>
-            )}
           </div>
         </div>
       </section>
 
-      {directors.length > 0 && (
-        <div className="detail-credits">
-          <span className="detail-credits__label">Режиссёр</span>
-          <span className="detail-credits__names">{directors.join(", ")}</span>
-        </div>
+      <div className="detail-content">
+      {(directors.length > 0 || genres.length > 0 || providerGroups.length > 0) && (
+        <section className="detail-about" aria-label="О фильме">
+          <dl className="detail-facts">
+            {directors.length > 0 && (
+              <div>
+                <dt>{directors.length > 1 ? "Режиссёры" : "Режиссёр"}</dt>
+                <dd>{directors.join(", ")}</dd>
+              </div>
+            )}
+            {genres.length > 0 && (
+              <div>
+                <dt>{genres.length > 1 ? "Жанры" : "Жанр"}</dt>
+                <dd>{genres.join(", ")}</dd>
+              </div>
+            )}
+            {providerGroups.map((g) => (
+              <div key={g.label}>
+                <dt>{g.label}</dt>
+                <dd>{g.items.map((p) => p.name).join(", ")}</dd>
+              </div>
+            ))}
+            {providerGroups.length > 0 && (providers?.link || providers?.attribution) && (
+              <div className="detail-facts__note">
+                <dt className="sr-only">Источник данных</dt>
+                <dd>
+                  {providers?.link && (
+                    <a href={providers.link} target="_blank" rel="noopener noreferrer">
+                      Открыть на {providers.provider === "tmdb" ? "TMDB" : "сервисе"} <ExternalLink size={13} aria-hidden="true" />
+                    </a>
+                  )}
+                  {providers?.attribution && <span>{providers.attribution}</span>}
+                </dd>
+              </div>
+            )}
+          </dl>
+        </section>
       )}
 
       {isSeries && episodes.length > 0 && (
-        <section className="detail-section detail-episodes" aria-label="Серии">
-          <SectionHead eyebrow="Эпизоды" title="Серии" action={<span className="detail-count">{episodes.length} {ru ? (episodes.length % 10 === 1 && episodes.length % 100 !== 11 ? "серия" : [2, 3, 4].includes(episodes.length % 10) && ![12, 13, 14].includes(episodes.length % 100) ? "серии" : "серий") : "эпизодов"}</span>} />
-          {seasons.length > 1 && (
-            <div className="detail-seasons scroll-row" role="tablist" aria-label="Сезоны">
-              {seasons.map(([s, list]) => (
-                <Chip key={s} active={season === s} onClick={() => setSeason(s)}>
-                  Сезон {s} <span className="detail-chip-count">{list.length}</span>
-                </Chip>
-              ))}
-            </div>
-          )}
+        <section className="detail-section" aria-label="Серии">
+          <div className="detail-ep-head">
+            <h2 className="detail-heading">Серии</h2>
+            {seasons.length > 1 ? (
+              <div className="detail-seasons scroll-row" role="tablist" aria-label="Сезоны">
+                {seasons.map(([s, list]) => (
+                  <Chip key={s} role="tab" aria-selected={season === s} aria-label={`Сезон ${s}, серий: ${list.length}`} onClick={() => setSeason(s)}>
+                    Сезон {s}
+                  </Chip>
+                ))}
+              </div>
+            ) : null}
+          </div>
           <ol className="detail-ep-list">
             {seasonEpisodes.map((ep) => {
               const p = progressFor(ep.season, ep.episode);
@@ -412,23 +499,25 @@ export default function DetailPage({ id }: Props) {
               return (
                 <li key={ep.id || `${ep.season}-${ep.episode}`} className={`detail-ep${active ? " is-active" : ""}`}>
                   <button type="button" className="detail-ep__btn" onClick={() => playEpisode(ep)} disabled={playBusy} aria-label={`Смотреть: сезон ${ep.season}, серия ${ep.episode} — ${episodeTitle(ep, lang)}`}>
-                    <span className="detail-ep__num" aria-hidden="true">{String(ep.episode).padStart(2, "0")}</span>
+                    <EpisodeStill src={ep.still_url ?? null} fallback={backdrop} ratio={ratio} />
+                    <span className="detail-ep__index" aria-hidden="true">{ep.episode}</span>
                     <span className="detail-ep__body">
-                      <span className="detail-ep__top">
-                        <span className="detail-ep__label">S{ep.season} · E{ep.episode}</span>
-                        {active && <span className="detail-ep__tag">Вы остановились здесь</span>}
-                        {ratio >= 0.97 && <span className="detail-ep__tag detail-ep__tag--done">Просмотрено</span>}
+                      <span className="detail-ep__name">
+                        {episodeTitle(ep, lang)}
                       </span>
-                      <span className="detail-ep__name">{episodeTitle(ep, lang)}</span>
-                      {metaBits.length > 0 && <span className="detail-ep__meta">{metaBits.join(" · ")}</span>}
+                      <span className="detail-ep__meta">
+                        {active && <span className="detail-ep__tag">Вы остановились здесь</span>}
+                        {ratio >= 0.97 && (
+                          <span className="detail-ep__tag detail-ep__tag--done">
+                            <Check size={14} strokeWidth={2.6} aria-hidden="true" /> Просмотрено
+                          </span>
+                        )}
+                        {metaBits.map((bit) => (
+                          <span key={bit}>{bit}</span>
+                        ))}
+                      </span>
                       {epSyn && <span className="detail-ep__syn">{epSyn}</span>}
-                      {ratio > 0.01 && ratio < 0.97 && (
-                        <span className="detail-ep__progress" aria-label={`Просмотрено ${Math.round(ratio * 100)}%`}>
-                          <span style={{ width: `${Math.round(ratio * 100)}%` }} />
-                        </span>
-                      )}
                     </span>
-                    <span className="detail-ep__play" aria-hidden="true"><Play size={16} fill="currentColor" strokeWidth={0} /></span>
                   </button>
                 </li>
               );
@@ -437,91 +526,62 @@ export default function DetailPage({ id }: Props) {
         </section>
       )}
 
-      {(trailerVideos.length > 0 || providerGroups.length > 0) && (
-        <section className="detail-section detail-extras">
-          {trailerVideos.length > 0 && (
-            <div className="detail-extra">
-              <h2 className="detail-extra__title">Трейлеры и видео</h2>
-              <div className="detail-extra__links">
-                {trailerVideos.slice(0, 4).map((v) => (
-                  <a key={v.key} className="detail-video" href={`https://www.youtube.com/watch?v=${encodeURIComponent(v.key)}`} target="_blank" rel="noopener noreferrer">
-                    <span className="detail-video__icon"><Play size={14} fill="currentColor" strokeWidth={0} /></span>
-                    <span className="detail-video__name">{v.name || "Трейлер"}</span>
-                    {v.language && <span className="detail-video__lang">{v.language.toUpperCase()}</span>}
-                    <ExternalLink size={14} className="detail-video__ext" />
-                  </a>
-                ))}
-              </div>
-            </div>
-          )}
-          {providerGroups.length > 0 && (
-            <div className="detail-extra">
-              <h2 className="detail-extra__title">Где ещё смотреть</h2>
-              <div className="detail-providers">
-                {providerGroups.map((g) => (
-                  <div key={g.label} className="detail-provider-row">
-                    <span className="detail-provider-row__label">{g.label}</span>
-                    <span className="detail-provider-row__names">{g.items.map((p) => p.name).join(", ")}</span>
-                  </div>
-                ))}
-              </div>
-              {providers?.link && (
-                <a className="detail-provider-link" href={providers.link} target="_blank" rel="noopener noreferrer">
-                  Открыть на {providers.provider === "tmdb" ? "TMDB" : "сервисе"} <ExternalLink size={13} />
-                </a>
-              )}
-              {providers?.attribution && <p className="detail-provider-note">{providers.attribution}</p>}
-            </div>
-          )}
+      {trailerVideos.length > 0 && (
+        <section className="detail-section" aria-label="Трейлеры и видео">
+          <div className="rail__head">
+            <h2 className="detail-heading">Трейлеры и видео</h2>
+          </div>
+          <div className="detail-videos">
+            {trailerVideos.slice(0, 4).map((v) => (
+              <a key={v.key} className="detail-video" href={`https://www.youtube.com/watch?v=${encodeURIComponent(v.key)}`} target="_blank" rel="noopener noreferrer">
+                <VideoThumb videoKey={v.key} />
+                <span className="detail-video__name">{v.name || "Трейлер"}</span>
+                <span className="detail-video__meta">
+                  YouTube{v.language ? `, ${v.language.toUpperCase()}` : ""} <ExternalLink size={13} aria-hidden="true" />
+                </span>
+              </a>
+            ))}
+          </div>
         </section>
       )}
 
-      {!isSeries && castList.length > 0 && (
-        <section className="detail-section" aria-label="Актёры">
-          <SectionHead eyebrow="В ролях" title="Актёры" />
-          <div className="detail-cast scroll-row">
+      {castList.length > 0 && (
+        <section className="detail-section" aria-label="В ролях">
+          <div className="rail__head">
+            <h2 className="detail-heading">В ролях</h2>
+          </div>
+          <ul className={cn("detail-cast", !castList.some((c) => c.profile_url) && "detail-cast--names")}>
             {castList.slice(0, 18).map((c, i) => (
-              <div key={`${c.name}-${i}`} className="detail-actor">
-                <div className="detail-actor__avatar">
-                  {c.profile_url ? <img src={c.profile_url} alt="" loading="lazy" /> : <span>{(c.name || "?").trim().slice(0, 1)}</span>}
-                </div>
-                <div className="detail-actor__name">{c.name}</div>
-                {c.character && <div className="detail-actor__role">{c.character}</div>}
-              </div>
+              <li key={`${c.name}-${i}`} className="detail-actor">
+                {castList.some((x) => x.profile_url) && (
+                  <span className="detail-actor__photo" aria-hidden="true">
+                    {c.profile_url ? <img src={c.profile_url} alt="" loading="lazy" /> : (c.name || "?").trim().slice(0, 1)}
+                  </span>
+                )}
+                <span className="detail-actor__name">{c.name}</span>
+                {c.character && <span className="detail-actor__role">{c.character}</span>}
+              </li>
             ))}
-          </div>
-        </section>
-      )}
-
-      {isSeries && castList.length > 0 && (
-        <section className="detail-section" aria-label="Актёры">
-          <SectionHead eyebrow="В ролях" title="Актёры" />
-          <div className="detail-cast detail-cast--compact">
-            {castList.slice(0, 14).map((c, i) => (
-              <span key={`${c.name}-${i}`} className="detail-cast-chip"><Users size={13} /> {c.name}</span>
-            ))}
-          </div>
+          </ul>
         </section>
       )}
 
       {related.length > 0 && (
-        <section className="detail-section" aria-label="Похожие">
-          <SectionHead eyebrow="Если понравилось" title="Похожие" action={<button type="button" className="link-quiet" onClick={() => navigate("/catalog")}>Весь каталог <ChevronRight size={14} /></button>} />
-          <div className="detail-related">
-            {related.slice(0, 12).map((t) => (
-              <div key={t.id} className="detail-related__item"><TitleCard title={t} lang={lang} /></div>
-            ))}
-          </div>
-        </section>
+        <Rail className="detail-section" title="Похожие" action={<a className="link-quiet home-more" href="#/catalog">Весь каталог</a>}>
+          {related.slice(0, 12).map((t) => (
+            <TitleCard key={t.id} title={t} lang={lang} />
+          ))}
+        </Rail>
       )}
+      </div>
 
       <Sheet open={ratingOpen} onClose={() => !ratingSaving && setRatingOpen(false)} title={`Оценить «${name}»`} footer={
         <div className="detail-rate__foot">
           {myRating && <Button variant="quiet" onClick={() => void saveRating(null)} disabled={ratingSaving}>Убрать оценку</Button>}
-          <Button variant="ghost" onClick={() => setRatingOpen(false)} disabled={ratingSaving}>Закрыть</Button>
+          <Button onClick={() => setRatingOpen(false)} disabled={ratingSaving}>Закрыть</Button>
         </div>
       }>
-        <p className="detail-rate__hint">Десятибалльная шкала — как в киножурнале. Оценка влияет на рекомендации для вас.</p>
+        <p className="detail-rate__hint">Оценка влияет на рекомендации для вас.</p>
         <div className="detail-rate__grid" role="group" aria-label="Оценка от 1 до 10">
           {RATING_VALUES.map((n) => (
             <button key={n} type="button" className={`detail-rate__num${myRating?.rating === n ? " is-active" : ""}`} onClick={() => void saveRating(n)} disabled={ratingSaving} aria-pressed={myRating?.rating === n}>

@@ -1,4 +1,4 @@
-/* KADR v2 · reset + shared typography / layout helpers */
+/* KADR · Aperture: reset + shared typography / layout helpers */
 
 /* Safe-area insets: browser env() by default, exact WebView insets injected by the Android app. */
 :root {
@@ -21,7 +21,8 @@
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
-  scroll-behavior: smooth;
+  scroll-padding-block: calc(var(--header-h) + 12px) 16px;
+  background: var(--bg);
 }
 
 body {
@@ -48,9 +49,9 @@ h1, h2, h3, h4, h5, h6, p, figure, blockquote, dl, dd {
 }
 
 h1, h2, h3, h4 {
-  font-weight: 500;
+  font-weight: 600;
   line-height: var(--leading-snug);
-  letter-spacing: -0.015em;
+  letter-spacing: -0.01em;
   text-wrap: balance;
 }
 
@@ -98,8 +99,8 @@ input, textarea {
 }
 
 ::selection {
-  background: var(--accent);
-  color: var(--accent-contrast);
+  background: var(--text);
+  color: var(--bg);
 }
 
 :focus {
@@ -107,9 +108,8 @@ input, textarea {
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 4px solid var(--accent);
   outline-offset: 3px;
-  border-radius: 6px;
 }
 
 * {
@@ -153,8 +153,8 @@ input, textarea {
   width: 100%;
   max-width: var(--content-max);
   margin: 0 auto;
-  padding: var(--page-pad-y) var(--page-pad-x) 88px;
-  animation: v2-rise var(--dur-slow) var(--ease-out) both;
+  padding: calc(var(--header-h) + var(--safe-top) + var(--page-pad-y)) var(--page-pad-x) 112px;
+  animation: v2-fade var(--dur-base) var(--ease-soft) both;
 }
 
 .page--narrow {
@@ -166,29 +166,17 @@ input, textarea {
 }
 
 .eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
   margin: 0;
-  font-size: var(--text-xs);
-  font-weight: 600;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--text-2);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--text-3);
 }
 
-.eyebrow::before {
-  content: "";
-  width: 18px;
-  height: 1px;
-  background: currentColor;
-  opacity: 0.7;
-}
-
-.serif {
+.serif,
+.display {
   font-family: var(--font-display);
-  font-weight: 400;
-  letter-spacing: -0.01em;
+  font-weight: var(--display-weight);
+  letter-spacing: -0.005em;
 }
 
 .muted {

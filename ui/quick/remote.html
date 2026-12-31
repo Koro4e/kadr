@@ -4,138 +4,186 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<meta name="theme-color" content="#07080a">
+<meta name="theme-color" content="#0a0a09" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f6f5ed" media="(prefers-color-scheme: light)">
 <meta name="referrer" content="no-referrer">
 <title>KADR · Пульт</title>
 <style>
-* { -webkit-box-sizing: border-box; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-html, body { margin: 0; padding: 0; background: #07080a; color: #f4f6f8; }
-body { min-height: 100vh; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  background: radial-gradient(120% 70% at 50% 0%, #191b20 0%, #0b0c10 46%, #07080a 100%) fixed; }
-.wrap { max-width: 460px; margin: 0 auto; padding: 18px 16px calc(26px + env(safe-area-inset-bottom, 0px)); }
-.top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
-.brand { font-family: "Courier New", monospace; font-weight: 700; letter-spacing: .3em; font-size: 15px; color: #f4f1ea; }
-.brand b { color: #e2b56a; }
-.badge { display: inline-flex; align-items: center; font-family: "Courier New", monospace; font-size: 10px; letter-spacing: .16em; text-transform: uppercase;
-  padding: 6px 10px; border-radius: 99px; border: 1px solid rgba(255,255,255,.1); color: rgba(238,242,246,.55); background: rgba(255,255,255,.03); }
-.badge i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 7px; background: #7c8794; }
-.badge.on { color: #9be3bd; border-color: rgba(111,211,157,.3); }
-.badge.on i { background: #6fd39d; box-shadow: 0 0 10px rgba(111,211,157,.8); }
-.badge.off { color: #f0a79b; border-color: rgba(224,106,90,.3); }
-.badge.off i { background: #e06a5a; }
-.tvname { font-size: 22px; font-weight: 650; letter-spacing: .01em; line-height: 1.2; }
-.tvsub { margin-top: 4px; font-family: "Courier New", monospace; font-size: 11px; letter-spacing: .08em; color: rgba(238,242,246,.42); }
-.card { margin-top: 14px; padding: 16px; border-radius: 22px; border: 1px solid rgba(255,255,255,.09);
-  background: linear-gradient(180deg, rgba(255,255,255,.06) 0%, rgba(255,255,255,.025) 100%); }
-.kicker { font-family: "Courier New", monospace; font-size: 10px; letter-spacing: .28em; text-transform: uppercase; color: rgba(238,242,246,.42); }
-.now-status { display: inline-block; margin-top: 10px; font-family: "Courier New", monospace; font-size: 10px; letter-spacing: .14em; text-transform: uppercase;
-  padding: 5px 9px; border-radius: 99px; color: #e9c07c; border: 1px solid rgba(226,181,106,.3); background: rgba(226,181,106,.07); }
-.now-status.live { color: #9be3bd; border-color: rgba(111,211,157,.32); background: rgba(111,211,157,.08); }
-.now-status.paused { color: #e9c07c; }
-.now-status.off { color: rgba(238,242,246,.45); border-color: rgba(255,255,255,.1); background: rgba(255,255,255,.02); }
-.now-title { margin-top: 10px; font-size: 20px; font-weight: 650; line-height: 1.28; word-break: break-word; }
-.now-sub { margin-top: 4px; font-size: 13px; line-height: 1.4; color: rgba(238,242,246,.55); min-height: 18px; word-break: break-word; }
-.timebar { margin-top: 14px; height: 5px; border-radius: 99px; background: rgba(255,255,255,.09); overflow: hidden; }
-.timefill { display: block; height: 100%; width: 0%; border-radius: 99px; background: linear-gradient(90deg, #b98a45, #e9c07c); transition: width .25s linear; }
-.times { display: flex; justify-content: space-between; margin-top: 8px; font-family: "Courier New", monospace; font-size: 12px; letter-spacing: .04em; color: rgba(238,242,246,.6); }
-.times span:first-child { color: #f4f6f8; }
+/*__FONTS__*/
+:root { color-scheme: dark;
+  --bg: #0a0a09; --surface: #191917; --surface-2: #252523; --surface-3: #383835; --text: #f7f6ed; --text-2: #c8c8bf; --text-3: #aaa9a1;
+  --accent: #d3ff40; --on-accent: #121409; --fill: rgba(255,255,255,.17); --danger: #ff8078; --danger-soft: rgba(255,104,94,.15);
+  --sans: "KadrUI", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+@media (prefers-color-scheme: light) { :root { color-scheme: light;
+  --bg: #f6f5ed; --surface: #ffffff; --surface-2: #eae9df; --surface-3: #d6d6cc; --text: #111112; --text-2: #4d4d51; --text-3: #68686c;
+  --accent: #486000; --on-accent: #ffffff; --fill: rgba(0,0,0,.15); --danger: #c02a20; --danger-soft: rgba(192,42,32,.1); } }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); }
+body { font-family: var(--sans); font-weight: 500; font-size: 15px; line-height: 1.45; -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%; }
+button { -webkit-appearance: none; appearance: none; margin: 0; padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+svg { display: block; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+svg .f { fill: currentColor; stroke: none; }
+svg text { fill: currentColor; stroke: none; font-family: var(--sans); font-size: 9.5px; font-weight: 700; }
+.brand { display: inline-flex; align-items: center; gap: 8px; height: 32px; font-size: 22px; font-weight: 700; line-height: 1; letter-spacing: -.03em; }
+.mark { width: 26px; height: 26px; }
+.mark path { fill: var(--accent); stroke: none; }
 
-.pad { display: flex; align-items: stretch; justify-content: space-between; margin-top: 14px; }
-.btn { -webkit-appearance: none; appearance: none; border: 1px solid rgba(255,255,255,.1); background: rgba(255,255,255,.045); color: #f4f6f8;
-  border-radius: 18px; font-family: inherit; font-size: 15px; font-weight: 600; padding: 0 10px; height: 62px; min-width: 62px; cursor: pointer;
-  display: inline-flex; align-items: center; justify-content: center; flex-direction: column; line-height: 1.15; transition: background .12s, transform .08s; }
-.btn:active { background: rgba(255,255,255,.12); transform: scale(.97); }
-.btn small { display: block; margin-top: 3px; font-family: "Courier New", monospace; font-size: 9px; font-weight: 400; letter-spacing: .1em; color: rgba(238,242,246,.48); text-transform: uppercase; }
-.btn.play { flex: 1; margin: 0 10px; height: 74px; border-radius: 22px; font-size: 17px; background: linear-gradient(180deg, #ecc784, #c89a52); color: #14100a; border-color: rgba(255,255,255,.18);
-  box-shadow: 0 12px 30px -12px rgba(226,181,106,.55); }
-.btn.play:active { background: #d9ad63; }
-.btn.play span { font-size: 22px; line-height: 1; }
-.btn.play small { color: rgba(20,16,10,.62); }
-.btn.wide { flex: 1; }
-.btn.wide + .btn.wide { margin-left: 10px; }
-.btn.danger { color: #f0a79b; border-color: rgba(224,106,90,.28); background: rgba(224,106,90,.07); }
-.btn.ghost { color: rgba(238,242,246,.8); }
-.btn.small { height: 46px; min-width: 46px; border-radius: 14px; font-size: 18px; padding: 0 14px; }
-.btn.small:disabled { opacity: .32; }
-.btn.on { color: #e9c07c; border-color: rgba(226,181,106,.4); background: rgba(226,181,106,.12); }
+/* Перемотка пальцем: тонкая полоса, но зона касания 44 px */
+.seek { --p: 0%; -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 44px; margin: 0; padding: 0; background: transparent; cursor: pointer; touch-action: pan-y; }
+.seek::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--accent) var(--p), var(--fill) var(--p)); }
+.seek::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; margin-top: -7px; border: 0; border-radius: 50%; background: var(--accent); transition: transform .12s ease; }
+.seek:active::-webkit-slider-thumb { transform: scale(1.35); }
+.seek::-moz-range-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--accent) var(--p), var(--fill) var(--p)); }
+.seek::-moz-range-thumb { width: 20px; height: 20px; border: 0; border-radius: 50%; background: var(--accent); }
+.seek:disabled { cursor: default; }
+.seek:disabled::-webkit-slider-thumb { opacity: 0; }
+.seek:disabled::-moz-range-thumb { opacity: 0; }
+.times { display: flex; justify-content: space-between; margin-top: -6px; font-size: 13px; line-height: 1.4; color: var(--text-2); font-feature-settings: "tnum"; }
+.times span:first-child { color: var(--text); font-weight: 600; }
 
-.row { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; }
-.volval { font-family: "Courier New", monospace; font-size: 13px; color: #e9c07c; min-width: 54px; text-align: center; }
-.audio-btn { width: 100%; justify-content: space-between; flex-direction: row; margin-top: 10px; padding: 0 16px; }
+/* Главный ряд: пуск по центру под большим пальцем, рядом перемотка, по краям серии */
+.transport { display: flex; align-items: center; justify-content: space-between; }
+.t { display: flex; align-items: center; justify-content: center; flex: none; border-radius: 50%; transition: background-color .15s ease, transform .1s ease; }
+.t:active { transform: scale(.94); background: var(--surface-3); }
+.t.ep { width: 44px; height: 44px; width: clamp(44px, 13vw, 54px); height: clamp(44px, 13vw, 54px); color: var(--text-2); }
+.t.sk { width: 58px; height: 58px; width: clamp(54px, 16.4vw, 66px); height: clamp(54px, 16.4vw, 66px); background: var(--surface-2); }
+.t.sk svg { width: 34px; height: 34px; }
+.t.play { width: 92px; height: 92px; width: clamp(84px, 26vw, 104px); height: clamp(84px, 26vw, 104px); background: var(--accent); color: var(--on-accent); }
+.t.play:active { background: var(--accent); }
+.t.play svg { width: 44px; height: 44px; }
+.t.play .i-pause, .t.play.is-playing .i-play { display: none; }
+.t.play.is-playing .i-pause { display: block; }
+.wrap { display: flex; flex-direction: column; max-width: 480px; min-height: 100vh; min-height: 100dvh; margin: 0 auto;
+  padding: calc(14px + env(safe-area-inset-top, 0px)) calc(18px + env(safe-area-inset-right, 0px)) calc(18px + env(safe-area-inset-bottom, 0px)) calc(18px + env(safe-area-inset-left, 0px)); }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.badge { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-2); }
+.badge i { width: 8px; height: 8px; border-radius: 50%; background: var(--text-3); }
+.badge.on i { background: var(--accent); }
+.badge.off { color: var(--danger); }
+.badge.off i { background: var(--danger); }
+
+/* Экран телевизора: что и где идёт. Занимает верх, до которого палец не достаёт */
+.stage { position: relative; flex: 1; display: flex; flex-direction: column; justify-content: space-between; min-height: 168px; margin-top: 16px; padding: 18px 20px 20px; border-radius: 22px; background: var(--surface); overflow: hidden; }
+.stage .bigmark { position: absolute; right: -34px; top: 50%; width: 250px; height: 250px; margin-top: -150px; }
+.stage .bigmark path { fill: var(--surface-2); stroke: none; }
+.stage > div { position: relative; }
+.tvname { font-size: 15px; font-weight: 600; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tvsub { font-size: 13px; line-height: 1.35; color: var(--text-2); overflow: hidden; overflow-wrap: break-word; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.now { padding-top: 16px; }
+.now-status { font-size: 14px; font-weight: 600; line-height: 1.3; color: var(--text-2); }
+.now-status.live { color: var(--accent); }
+.now-status.bad { color: var(--danger); }
+.now-title { margin-top: 6px; font-weight: 700; font-size: 32px; font-size: clamp(27px, 8.6vw, 38px); line-height: 1.12; letter-spacing: -.03em; overflow-wrap: break-word; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
+.now-sub { margin-top: 8px; color: var(--text-2); overflow-wrap: break-word; }
+.now-sub:empty { display: none; }
+
+.line { margin-top: 8px; }
+.controls { margin-top: 14px; }
+/* Громкость: одна широкая качалка, проценты и уровень видны между кнопками */
+.sound { position: relative; display: flex; align-items: center; height: 64px; margin-top: 20px; border-radius: 32px; background: var(--surface); }
+.sound button { display: flex; align-items: center; justify-content: center; flex: none; width: 72px; height: 64px; border-radius: 32px; transition: background-color .15s ease; }
+.sound button:active { background: var(--surface-3); }
+.sound svg { width: 26px; height: 26px; }
+.level { flex: 1; min-width: 0; text-align: center; }
+.volval { display: block; font-size: 16px; font-weight: 600; line-height: 1.3; font-feature-settings: "tnum"; white-space: nowrap; }
+.volbar { display: block; height: 4px; margin-top: 6px; border-radius: 2px; background: var(--fill); overflow: hidden; }
+.volbar i { display: block; width: 100%; height: 100%; border-radius: 2px; background: var(--text); transition: width .15s ease; }
+.sound.is-muted .volbar i { opacity: .3; }
+
+.extra { display: flex; gap: 8px; margin-top: 10px; }
+.btn { display: flex; align-items: center; justify-content: center; gap: 8px; flex: 1 1 0; min-width: 0; height: 52px; padding: 0 12px; border-radius: 26px; background: var(--surface); font-size: 14px; font-weight: 600; line-height: 1.2; transition: background-color .15s ease, transform .1s ease; }
+.btn:active { background: var(--surface-3); transform: scale(.98); }
+.btn svg { width: 22px; height: 22px; }
+.btn.danger { color: var(--danger); background: var(--danger-soft); }
+#btnMute .i-off, #btnMute.on .i-on { display: none; }
+#btnMute.on .i-off { display: block; }
+#btnMute.on { background: var(--text); color: var(--bg); }
+.btn.audio-btn { justify-content: space-between; gap: 12px; width: 100%; margin-top: 8px; padding: 0 20px; }
 .audio-btn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.audio-btn small { margin-top: 0; margin-left: 10px; }
-.hint { margin-top: 12px; text-align: center; font-size: 12px; color: rgba(238,242,246,.36); line-height: 1.5; }
+.audio-btn small { flex: none; font-size: 14px; font-weight: 600; color: var(--accent); }
+.hint { margin-top: 12px; text-align: center; font-size: 12px; line-height: 1.45; color: var(--text-3); }
 .hidden { display: none !important; }
 
-.overlay { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 20; display: none; align-items: center; justify-content: center; padding: 24px;
-  background: rgba(7,8,10,.9); text-align: center; }
+/* Нет связи: полноценный экран, а не окно поверх мёртвых кнопок */
+.overlay { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 20; display: none; align-items: flex-end; justify-content: center; background: var(--bg);
+  padding: 24px calc(18px + env(safe-area-inset-right, 0px)) calc(24px + env(safe-area-inset-bottom, 0px)) calc(18px + env(safe-area-inset-left, 0px)); }
 .overlay.show { display: flex; }
-.overlay-box { max-width: 340px; }
-.overlay-title { font-size: 20px; font-weight: 650; }
-.overlay-text { margin-top: 10px; font-size: 14px; line-height: 1.55; color: rgba(238,242,246,.62); }
-.overlay-btn { margin-top: 18px; height: 48px; padding: 0 22px; border-radius: 14px; border: 1px solid rgba(226,181,106,.4); background: rgba(226,181,106,.12); color: #e9c07c;
-  font: inherit; font-weight: 600; cursor: pointer; }
-.toast { position: fixed; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%) translateY(16px); opacity: 0; pointer-events: none;
-  padding: 10px 16px; border-radius: 99px; background: rgba(20,22,27,.96); border: 1px solid rgba(255,255,255,.12); font-size: 13px; color: #f4f6f8;
-  transition: opacity .18s, transform .18s; z-index: 30; max-width: 86vw; text-align: center; }
-.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-@media (max-height: 640px) { .card { margin-top: 10px; padding: 13px; } .btn { height: 54px; } .btn.play { height: 64px; } .now-title { font-size: 18px; margin-top: 8px; } }
+.overlay .brand { position: absolute; left: calc(18px + env(safe-area-inset-left, 0px)); top: calc(14px + env(safe-area-inset-top, 0px)); }
+.overlay-box { width: 100%; max-width: 444px; }
+.overlay-title { font-weight: 700; font-size: 34px; font-size: clamp(29px, 9.2vw, 40px); line-height: 1.1; letter-spacing: -.03em; overflow-wrap: break-word; }
+.overlay-text { margin-top: 14px; font-size: 16px; line-height: 1.5; color: var(--text-2); }
+.overlay-btn { width: 100%; height: 58px; margin-top: 28px; padding: 0 20px; border-radius: 29px; background: var(--accent); color: var(--on-accent); font-size: 16px; font-weight: 600; }
+.overlay-btn:active { opacity: .86; }
+.toast { position: fixed; left: 50%; top: calc(58px + env(safe-area-inset-top, 0px)); z-index: 30; max-width: calc(100vw - 36px); padding: 12px 20px; border-radius: 22px;
+  background: var(--text); color: var(--bg); font-size: 14px; font-weight: 600; text-align: center; opacity: 0; pointer-events: none; transform: translate(-50%, -10px); transition: opacity .18s ease, transform .18s ease; }
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+@media (max-height: 700px) { .stage { margin-top: 10px; padding: 14px 18px 16px; min-height: 132px; } .now-title { font-size: 26px; -webkit-line-clamp: 2; } .line { margin-top: 2px; } .controls { margin-top: 6px; } .t.play { width: 84px; height: 84px; } .sound { height: 56px; margin-top: 12px; } .sound button { height: 56px; } .btn { height: 46px; } .hint { display: none; } }
+@media (max-height: 600px) and (orientation: portrait) { .tvsub { display: none; } .now { padding-top: 8px; } .now-title { font-size: 23px; } .now-sub { margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .stage { min-height: 116px; } .sound { margin-top: 8px; } }
+/* Телефон на боку: экран слева, управление справа */
+@media (max-height: 520px) and (orientation: landscape) { .wrap { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto 1fr auto; column-gap: 20px; max-width: 900px; } .top { grid-column: 1; } .stage { grid-column: 1; grid-row: 2; } .line { grid-column: 1; grid-row: 3; } .controls { grid-column: 2; grid-row: 1 / span 3; align-self: center; margin: 0; }
+  .transport .ep { width: 44px; height: 44px; } .transport .sk { width: 56px; height: 56px; } }
+@media (prefers-reduced-motion: reduce) { * { transition-duration: 1ms !important; } }
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="top">
-    <div class="brand">KA<b>D</b>R · ПУЛЬТ</div>
+    <div class="brand" aria-label="KADR"><svg class="mark" viewBox="0 0 28 28" aria-hidden="true"><path d="M19.0 14.0L28.0 14.0L27.5 17.7L18.8 15.3ZM18.3 16.5L26.1 21.0L23.8 24.0L17.5 17.6ZM16.5 18.3L21.0 26.1L17.5 27.6L15.3 18.8ZM14.0 19.0L14.0 28.0L10.3 27.5L12.7 18.8ZM11.5 18.3L7.0 26.1L4.0 23.8L10.4 17.5ZM9.7 16.5L1.9 21.0L0.4 17.5L9.2 15.3ZM9.0 14.0L0.0 14.0L0.5 10.3L9.2 12.7ZM9.7 11.5L1.9 7.0L4.2 4.0L10.5 10.4ZM11.5 9.7L7.0 1.9L10.5 0.4L12.7 9.2ZM14.0 9.0L14.0 0.0L17.7 0.5L15.3 9.2ZM16.5 9.7L21.0 1.9L24.0 4.2L17.6 10.5ZM18.3 11.5L26.1 7.0L27.6 10.5L18.8 12.7Z"/></svg>KADR</div>
     <div class="badge" id="badge"><i></i><span id="badgeText">Подключение…</span></div>
   </div>
 
-  <div class="tvname" id="tvName">Телевизор</div>
-  <div class="tvsub" id="tvSub">KADR · мгновенный пульт по QR</div>
+  <div class="stage">
+    <svg class="bigmark" viewBox="0 0 28 28" aria-hidden="true"><path d="M19.0 14.0L28.0 14.0L27.5 17.7L18.8 15.3ZM18.3 16.5L26.1 21.0L23.8 24.0L17.5 17.6ZM16.5 18.3L21.0 26.1L17.5 27.6L15.3 18.8ZM14.0 19.0L14.0 28.0L10.3 27.5L12.7 18.8ZM11.5 18.3L7.0 26.1L4.0 23.8L10.4 17.5ZM9.7 16.5L1.9 21.0L0.4 17.5L9.2 15.3ZM9.0 14.0L0.0 14.0L0.5 10.3L9.2 12.7ZM9.7 11.5L1.9 7.0L4.2 4.0L10.5 10.4ZM11.5 9.7L7.0 1.9L10.5 0.4L12.7 9.2ZM14.0 9.0L14.0 0.0L17.7 0.5L15.3 9.2ZM16.5 9.7L21.0 1.9L24.0 4.2L17.6 10.5ZM18.3 11.5L26.1 7.0L27.6 10.5L18.8 12.7Z"/></svg>
+    <div>
+      <div class="tvname" id="tvName">Телевизор</div>
+      <div class="tvsub" id="tvSub">Мгновенный пульт по QR</div>
+    </div>
+    <div class="now">
+      <div class="now-status" id="nowStatus">Ожидание</div>
+      <div class="now-title" id="nowTitle">Ничего не запущено</div>
+      <div class="now-sub" id="nowSub"></div>
+    </div>
+  </div>
 
-  <div class="card">
-    <div class="kicker">Сейчас на ТВ</div>
-    <div class="now-status off" id="nowStatus">Ожидание</div>
-    <div class="now-title" id="nowTitle">Ничего не запущено</div>
-    <div class="now-sub" id="nowSub"></div>
-    <div class="timebar"><i class="timefill" id="timeFill"></i></div>
+  <div class="line">
+    <input class="seek" id="seek" type="range" min="0" max="1" step="1" value="0" disabled aria-label="Перемотка">
     <div class="times"><span id="timeCur">0:00</span><span id="timeDur">0:00</span></div>
   </div>
 
-  <div class="pad">
-    <button class="btn" id="btnBack" type="button" aria-label="Назад на 10 секунд">−10<span></span><small>назад</small></button>
-    <button class="btn play" id="btnToggle" type="button" aria-label="Пауза или играть"><span id="toggleIcon">▶</span><small id="toggleLabel">пауза</small></button>
-    <button class="btn" id="btnFwd" type="button" aria-label="Вперёд на 10 секунд">+10<small>вперёд</small></button>
-  </div>
-
-  <div class="pad">
-    <button class="btn wide ghost" id="btnPrev" type="button" aria-label="Предыдущая серия">◀<small>серия / назад</small></button>
-    <button class="btn wide danger" id="btnStop" type="button" aria-label="Стоп">■<small>стоп</small></button>
-    <button class="btn wide ghost" id="btnNext" type="button" aria-label="Следующая серия">▶<small>серия / вперёд</small></button>
-  </div>
-
-  <div class="card">
-    <div class="kicker">Громкость</div>
-    <div class="row">
-      <button class="btn small" id="btnVolDown" type="button" aria-label="Тише">−</button>
-      <span class="volval" id="volVal">100%</span>
-      <button class="btn small" id="btnMute" type="button" aria-label="Без звука">🔇</button>
-      <span class="volval" id="muteVal">звук</span>
-      <button class="btn small" id="btnVolUp" type="button" aria-label="Громче">+</button>
+  <section class="controls">
+    <div class="transport" role="group" aria-label="Воспроизведение">
+      <button class="t ep" id="btnPrev" type="button" aria-label="Предыдущая серия"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M19 6.2v11.6a.9.9 0 0 1-1.4.74l-8.7-5.8a.9.9 0 0 1 0-1.5l8.7-5.8a.9.9 0 0 1 1.4.76z"/><path d="M5.5 5.5v13"/></svg></button>
+      <button class="t sk" id="btnBack" type="button" aria-label="Назад на 10 секунд"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M15 6h1a11 11 0 1 1-11 11M19 2l-4 4 4 4"/><text x="16" y="20.6" text-anchor="middle">10</text></svg></button>
+      <button class="t play" id="btnToggle" type="button" aria-label="Воспроизвести"><svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M7 4.6v14.8a1 1 0 0 0 1.5.86l12.3-7.4a1 1 0 0 0 0-1.72L8.5 3.74A1 1 0 0 0 7 4.6z"/></svg><svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M6.5 4h3a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-3a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM14.5 4h3a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-3a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z"/></svg></button>
+      <button class="t sk" id="btnFwd" type="button" aria-label="Вперёд на 10 секунд"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M17 6h-1a11 11 0 1 0 11 11M13 2l4 4-4 4"/><text x="16" y="20.6" text-anchor="middle">10</text></svg></button>
+      <button class="t ep" id="btnNext" type="button" aria-label="Следующая серия"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M5 6.2v11.6a.9.9 0 0 0 1.4.74l8.7-5.8a.9.9 0 0 0 0-1.5l-8.7-5.8A.9.9 0 0 0 5 6.2z"/><path d="M18.5 5.5v13"/></svg></button>
     </div>
-    <button class="btn audio-btn hidden" id="btnAudio" type="button"><span id="audioLabel">Озвучка</span><small>сменить</small></button>
-  </div>
+    <div class="sound" id="sound" role="group" aria-label="Громкость">
+      <button id="btnVolDown" type="button" aria-label="Тише"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+      <div class="level"><span class="volval" id="volVal">100%</span><span class="volbar"><i id="volFill"></i></span></div>
+      <button id="btnVolUp" type="button" aria-label="Громче"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button>
+    </div>
+    <div class="extra">
+      <button class="btn" id="btnMute" type="button" aria-pressed="false"><svg class="i-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg><svg class="i-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5"/></svg><span id="muteVal">Без звука</span></button>
+      <button class="btn danger" id="btnStop" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect class="f" x="5.5" y="5.5" width="13" height="13" rx="3"/></svg><span>Стоп</span></button>
+    </div>
+    <button class="btn audio-btn hidden" id="btnAudio" type="button"><span id="audioLabel">Озвучка</span><small>Сменить</small></button>
+  </section>
 
-  <div class="hint" id="hint">Пульт открывается по QR с экрана ТВ и управляет только этим телевизором.</div>
+  <div class="hint" id="hint">Управляет только этим телевизором</div>
 </div>
 
 <div class="overlay" id="overlay">
-  <div class="overlay-box">
+  <div class="brand" aria-hidden="true"><svg class="mark" viewBox="0 0 28 28" aria-hidden="true"><path d="M19.0 14.0L28.0 14.0L27.5 17.7L18.8 15.3ZM18.3 16.5L26.1 21.0L23.8 24.0L17.5 17.6ZM16.5 18.3L21.0 26.1L17.5 27.6L15.3 18.8ZM14.0 19.0L14.0 28.0L10.3 27.5L12.7 18.8ZM11.5 18.3L7.0 26.1L4.0 23.8L10.4 17.5ZM9.7 16.5L1.9 21.0L0.4 17.5L9.2 15.3ZM9.0 14.0L0.0 14.0L0.5 10.3L9.2 12.7ZM9.7 11.5L1.9 7.0L4.2 4.0L10.5 10.4ZM11.5 9.7L7.0 1.9L10.5 0.4L12.7 9.2ZM14.0 9.0L14.0 0.0L17.7 0.5L15.3 9.2ZM16.5 9.7L21.0 1.9L24.0 4.2L17.6 10.5ZM18.3 11.5L26.1 7.0L27.6 10.5L18.8 12.7Z"/></svg>KADR</div>
+  <div class="overlay-box" role="status" aria-live="polite">
     <div class="overlay-title" id="overlayTitle">Подключение к телевизору…</div>
     <div class="overlay-text" id="overlayText">Если пульт не открывается, обновите QR-код на экране ТВ.</div>
     <button class="overlay-btn" id="overlayBtn" type="button">Подключиться снова</button>
   </div>
 </div>
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status"></div>
 
 <script>
 (function () {
@@ -145,10 +193,10 @@ body { min-height: 100vh; font-family: -apple-system, BlinkMacSystemFont, "Segoe
   var $ = function (id) { return document.getElementById(id); };
   var el = {
     badge: $('badge'), badgeText: $('badgeText'), tvName: $('tvName'), tvSub: $('tvSub'),
-    nowStatus: $('nowStatus'), nowTitle: $('nowTitle'), nowSub: $('nowSub'), timeFill: $('timeFill'), timeCur: $('timeCur'), timeDur: $('timeDur'),
-    btnBack: $('btnBack'), btnToggle: $('btnToggle'), btnFwd: $('btnFwd'), toggleIcon: $('toggleIcon'), toggleLabel: $('toggleLabel'),
+    nowStatus: $('nowStatus'), nowTitle: $('nowTitle'), nowSub: $('nowSub'), seek: $('seek'), timeCur: $('timeCur'), timeDur: $('timeDur'),
+    btnBack: $('btnBack'), btnToggle: $('btnToggle'), btnFwd: $('btnFwd'),
     btnPrev: $('btnPrev'), btnStop: $('btnStop'), btnNext: $('btnNext'),
-    volVal: $('volVal'), muteVal: $('muteVal'), btnVolDown: $('btnVolDown'), btnVolUp: $('btnVolUp'), btnMute: $('btnMute'),
+    sound: $('sound'), volVal: $('volVal'), volFill: $('volFill'), muteVal: $('muteVal'), btnVolDown: $('btnVolDown'), btnVolUp: $('btnVolUp'), btnMute: $('btnMute'),
     btnAudio: $('btnAudio'), audioLabel: $('audioLabel'), hint: $('hint'),
     overlay: $('overlay'), overlayTitle: $('overlayTitle'), overlayText: $('overlayText'), overlayBtn: $('overlayBtn'), toast: $('toast')
   };
@@ -162,7 +210,8 @@ body { min-height: 100vh; font-family: -apple-system, BlinkMacSystemFont, "Segoe
     ws: null, open: false, gotHello: false, revoked: false, tries: 0, retryTimer: null,
     receiver: null, state: null, now: null,
     basePos: 0, baseAt: 0, duration: 0,
-    lastPos: 0, lastDur: 0
+    lastPos: 0, lastDur: 0,
+    scrubbing: false, seekTo: 0, seekHold: 0, vol: 1, volHold: 0
   };
 
   function setText(node, value) { if (node) node.textContent = value == null ? '' : String(value); }
@@ -209,7 +258,9 @@ body { min-height: 100vh; font-family: -apple-system, BlinkMacSystemFont, "Segoe
   function applyState(st, keepPos) {
     if (!st || typeof st !== 'object') return;
     S.state = st;
-    if (!keepPos || !isNum(st.position) || Math.abs(st.position - S.basePos) > 1.5) {
+    // Сразу после перемотки телевизор ещё присылает старое место: не отбрасываем ползунок назад
+    var stale = Date.now() < S.seekHold && isNum(st.position) && Math.abs(st.position - S.seekTo) > 4;
+    if (!stale && (!keepPos || !isNum(st.position) || Math.abs(st.position - S.basePos) > 1.5)) {
       S.basePos = isNum(st.position) ? Math.max(0, st.position) : 0;
       S.baseAt = Date.now();
     }
@@ -221,7 +272,7 @@ body { min-height: 100vh; font-family: -apple-system, BlinkMacSystemFont, "Segoe
     if (!r || typeof r !== 'object') return;
     S.receiver = r;
     setText(el.tvName, r.name || 'Телевизор');
-    var sub = 'KADR · пульт по QR';
+    var sub = 'Мгновенный пульт по QR';
     if (r.claimed) sub = 'Подключён телефон: ' + (r.owner_name || '—');
     if (r.online === false) sub = 'Телевизор не в сети';
     setText(el.tvSub, sub);
@@ -238,28 +289,56 @@ body { min-height: 100vh; font-family: -apple-system, BlinkMacSystemFont, "Segoe
     return Math.max(0, pos);
   }
 
+  function renderTime(pos, dur) {
+    if (S.scrubbing) return;
+    var on = dur > 0;
+    el.seek.disabled = !on;
+    el.seek.max = on ? String(Math.floor(dur)) : '1';
+    el.seek.value = on ? String(Math.floor(pos)) : '0';
+    paintSeek(on ? pos : 0, dur);
+  }
+  function paintSeek(pos, dur) {
+    var pct = dur > 0 ? Math.min(100, Math.max(0, pos / dur * 100)) : 0;
+    el.seek.style.setProperty('--p', pct.toFixed(2) + '%');
+    el.seek.setAttribute('aria-valuetext', fmtTime(pos) + ' из ' + fmtTime(dur));
+    setText(el.timeCur, fmtTime(pos));
+    setText(el.timeDur, fmtTime(dur));
+  }
+  // Быстрые нажатия складываются, не дожидаясь ответа телевизора
+  function currentVol() {
+    var st = S.state || {};
+    if (Date.now() < S.volHold) return S.vol;
+    return isNum(st.volume) ? Math.max(0, Math.min(1, st.volume)) : 1;
+  }
+  function stepVol(delta) {
+    var next = Math.max(0, Math.min(1, Math.round((currentVol() + delta) * 10) / 10));
+    if (!command('volume', { volume: next })) return;
+    S.vol = next; S.volHold = Date.now() + 1500;
+    render();
+  }
+
   function render() {
     var st = S.state || {};
     var now = S.now;
     var online = !S.receiver || S.receiver.online !== false;
 
     // Badge
-    if (!S.open) { setBadge('off', S.revoked ? 'отключён' : 'нет связи'); }
+    if (!S.open) { setBadge('off', S.revoked ? 'Отключён' : 'Нет связи'); }
     else if (!online) { setBadge('off', 'ТВ не в сети'); }
-    else { setBadge('on', 'на связи'); }
+    else { setBadge('on', 'На связи'); }
 
     // Now playing
     var status = st.status || 'idle';
     var hasMedia = Boolean(now && now.title) || (status !== 'idle' && status !== '');
     var statusEl = el.nowStatus;
     if (!online) {
-      statusEl.className = 'now-status off'; setText(statusEl, 'ТВ не в сети');
+      statusEl.className = 'now-status bad'; setText(statusEl, 'ТВ не в сети');
     } else if (status === 'playing' || status === 'buffering' || status === 'loading') {
       statusEl.className = 'now-status live'; setText(statusEl, STATUS_LABEL[status] || status);
     } else if (status === 'paused') {
       statusEl.className = 'now-status paused'; setText(statusEl, STATUS_LABEL[status] || status);
     } else {
-      statusEl.className = 'now-status' + (status === 'error' || status === 'unsupported' ? ' off' : '');
+      statusEl.className = 'now-status' + (status === 'error' || status === 'unsupported' ? ' bad' : '');
       setText(statusEl, STATUS_LABEL[status] || status || 'Ожидание');
     }
 
@@ -281,22 +360,22 @@ body { min-height: 100vh; font-family: -apple-system, BlinkMacSystemFont, "Segoe
     // Time
     var pos = hasMedia ? currentPos() : 0;
     var dur = hasMedia ? S.duration : 0;
-    setText(el.timeCur, fmtTime(pos));
-    setText(el.timeDur, fmtTime(dur));
-    var pct = dur > 0 ? Math.min(100, Math.max(0, pos / dur * 100)) : 0;
-    el.timeFill.style.width = pct.toFixed(2) + '%';
+    renderTime(pos, dur);
 
     // Play/pause
     var playing = Boolean(st.playing) || status === 'playing' || status === 'buffering';
-    setText(el.toggleIcon, playing ? '❚❚' : '▶');
-    setText(el.toggleLabel, playing ? 'пауза' : 'играть');
+    el.btnToggle.className = 't play' + (playing ? ' is-playing' : '');
+    el.btnToggle.setAttribute('aria-label', playing ? 'Пауза' : 'Играть');
 
     // Volume
-    var vol = isNum(st.volume) ? Math.max(0, Math.min(1, st.volume)) : 1;
-    setText(el.volVal, Math.round(vol * 100) + '%');
+    var vol = currentVol();
     var muted = Boolean(st.muted);
-    el.btnMute.className = 'btn small' + (muted ? ' on' : '');
-    setText(el.muteVal, muted ? 'без звука' : 'звук');
+    setText(el.volVal, muted ? 'Звук выключен' : Math.round(vol * 100) + '%');
+    el.volFill.style.width = Math.round(vol * 100) + '%';
+    el.sound.className = 'sound' + (muted ? ' is-muted' : '');
+    el.btnMute.className = 'btn' + (muted ? ' on' : '');
+    el.btnMute.setAttribute('aria-pressed', muted ? 'true' : 'false');
+    setText(el.muteVal, muted ? 'Включить звук' : 'Без звука');
 
     // Audio tracks
     var tracks = st.audio_tracks && st.audio_tracks.length ? st.audio_tracks : [];
@@ -394,7 +473,7 @@ body { min-height: 100vh; font-family: -apple-system, BlinkMacSystemFont, "Segoe
     if (type === 'revoked') {
       S.revoked = true;
       showOverlay('Пульт отключён', 'Сессия завершена или ТВ обновил QR-код. Наведите камеру на новый QR на экране телевизора.', false);
-      setBadge('off', 'отключён');
+      setBadge('off', 'Отключён');
       try { if (S.ws) S.ws.close(); } catch (e) {}
       return;
     }
@@ -413,24 +492,27 @@ body { min-height: 100vh; font-family: -apple-system, BlinkMacSystemFont, "Segoe
   function bind(id, fn) {
     var node = $(id);
     if (!node) return;
-    node.addEventListener('click', function (ev) { ev.preventDefault(); fn(); }, false);
+    node.addEventListener('click', function (ev) { ev.preventDefault(); fn();
+    }, false);
   }
   bind('btnToggle', function () { command('toggle'); });
   bind('btnBack', function () { command('seek_by', { delta: -10 }); });
   bind('btnFwd', function () { command('seek_by', { delta: 10 }); });
+  el.seek.addEventListener('input', function () { S.scrubbing = true; paintSeek(Number(el.seek.value), S.duration); }, false);
+  el.seek.addEventListener('change', function () {
+    var pos = Number(el.seek.value);
+    S.scrubbing = false;
+    if (command('seek', { position: pos })) { S.basePos = pos; S.baseAt = Date.now(); S.seekTo = pos; S.seekHold = Date.now() + 2000; }
+    render();
+  }, false);
+  // Палец вернулся на место или жест отменён: события change нет, ползунок снова следует за фильмом
+  function endScrub() { setTimeout(function () { if (S.scrubbing) { S.scrubbing = false; render(); } }, 60); }
+  ['mouseup', 'touchend', 'touchcancel', 'blur'].forEach(function (name) { el.seek.addEventListener(name, endScrub, false); });
   bind('btnPrev', function () { command('prev'); });
   bind('btnNext', function () { command('next'); });
   bind('btnStop', function () { command('stop'); });
-  bind('btnVolDown', function () {
-    var vol = S.state && isNum(S.state.volume) ? S.state.volume : 1;
-    var next = Math.max(0, Math.round((vol - 0.1) * 10) / 10);
-    command('volume', { volume: next });
-  });
-  bind('btnVolUp', function () {
-    var vol = S.state && isNum(S.state.volume) ? S.state.volume : 1;
-    var next = Math.min(1, Math.round((vol + 0.1) * 10) / 10);
-    command('volume', { volume: next });
-  });
+  bind('btnVolDown', function () { stepVol(-0.1); });
+  bind('btnVolUp', function () { stepVol(0.1); });
   bind('btnMute', function () {
     var muted = Boolean(S.state && S.state.muted);
     command('mute', { muted: !muted });
@@ -458,9 +540,7 @@ body { min-height: 100vh; font-family: -apple-system, BlinkMacSystemFont, "Segoe
     var dur = S.duration;
     if (Math.abs(pos - S.lastPos) < 0.2 && Math.abs(dur - S.lastDur) < 0.2) return;
     S.lastPos = pos; S.lastDur = dur;
-    setText(el.timeCur, fmtTime(pos));
-    setText(el.timeDur, fmtTime(dur));
-    el.timeFill.style.width = (dur > 0 ? Math.min(100, Math.max(0, pos / dur * 100)) : 0).toFixed(2) + '%';
+    renderTime(pos, dur);
   }, 250);
 
   document.addEventListener('visibilitychange', function () {

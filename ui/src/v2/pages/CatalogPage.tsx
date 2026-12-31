@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
-import { ChevronDown, SlidersHorizontal } from "lucide-react";
-import { displayTitle, type ApiTitle } from "../../data";
+import { ChevronDown, SlidersHorizontal, Star, X } from "lucide-react";
+import { displayTitle, type ApiTitle, type Lang } from "../../data";
 import { genreNamesOf, normalizeGenreKey, ratingOf, type SortMode } from "../../model";
+import { resolveArtwork } from "../../artworkUrls";
 import { useApp } from "../state/AppContext";
 import { fetchDiscover } from "../lib/api";
-import { navigate } from "../lib/router";
+import { hrefFor, navigate, titleHref } from "../lib/router";
 import { Button, Chip, EmptyState, Segmented, Skeleton, TitleCard } from "../components/ui";
 
 type KindFilter = "all" | "movie" | "series";
@@ -97,6 +98,37 @@ function sortCatalog(items: ApiTitle[], mode: SortMode): ApiTitle[] {
   return out;
 }
 
+/** Большой кадр внутри сетки: задаёт ритм подборке, ведёт туда же, куда обычная карточка. */
+export function SpreadCard({ title, lang }: { title: ApiTitle; lang: Lang }) {
+  const art = resolveArtwork(title);
+  const [failed, setFailed] = useState(false);
+  const src = art.backdrop && !failed ? art.backdrop : art.poster;
+  const name = displayTitle(title, lang);
+  const rating = ratingOf(title);
+  const genres = genreNamesOf(title, lang).slice(0, 2).join(", ");
+  return (
+    <a className="spread on-image" href={hrefFor(titleHref(title.id))} aria-label={name}>
+      {src && <img className="spread__art" src={src} alt="" decoding="async" onError={() => setFailed(true)} />}
+      <span className="spread__copy">
+        <span className={name.length > 18 ? "spread__name is-long" : "spread__name"}>{name}</span>
+        <span className="spread__meta">
+          {rating ? (
+            <span className="spread__score">
+              <Star size={13} fill="currentColor" strokeWidth={0} aria-hidden="true" />
+              {rating.toFixed(1).replace(".", ",")}
+            </span>
+          ) : null}
+          {title.year ? <span>{title.year}</span> : null}
+          {genres && <span className="spread__genres">{genres}</span>}
+        </span>
+      </span>
+    </a>
+  );
+}
+
+/** Второй разворот замыкает четвёртый ряд широкой сетки: 2 + 12 + 2 постера между кадрами. */
+const TAIL_SPREAD = 17;
+
 export default function CatalogPage({ initialKind }: { initialKind?: "movie" | "series" }) {
   const app = useApp();
   const { catalog, lang } = app;
@@ -165,6 +197,10 @@ export default function CatalogPage({ initialKind }: { initialKind?: "movie" | "
   const shown = filtered.slice(0, limit);
   const rest = filtered.length - shown.length;
   const loading = (app.loading && catalog.length === 0) || (tmdbLoading && allTitles.length === 0);
+  const hasSpreads = Boolean(shown[0] && resolveArtwork(shown[0]).backdrop);
+  const isSpread = (t: ApiTitle, i: number) =>
+    hasSpreads && (i === 0 || (i === TAIL_SPREAD && Boolean(resolveArtwork(t).backdrop)));
+  const genreLabel = genre ? genres.find((g) => normalizeGenreKey(g) === genre) : undefined;
   const hasFilters = Boolean(genre) || sort !== "rating";
 
   const changeKind = (next: KindFilter) => {
@@ -179,22 +215,26 @@ export default function CatalogPage({ initialKind }: { initialKind?: "movie" | "
 
   return (
     <div className="page catalog-page">
-      <header className="page-head catalog-head">
-        <div>
-          <div className="eyebrow page-head__eyebrow">Библиотека</div>
-          <h1 className="page-title">{title}</h1>
-          <p className="page-head__sub">
-            {loading
-              ? "Собираем каталог…"
-              : `${allTitles.length} ${plural(allTitles.length, "название", "названия", "названий")} в онлайн-каталоге — популярное, новинки и лучшее из TMDB.`}
-          </p>
-        </div>
-        <div className="page-head__actions catalog-head__actions">
-          <div className="catalog-count" aria-live="polite">
-            <span className="catalog-count__num">{filtered.length}</span>
-            <span className="catalog-count__label">{plural(filtered.length, "название", "названия", "названий")}</span>
+      <header className="catalog-head">
+        <h1 className="page-title">
+          {title}
+          <span className="catalog-head__count" aria-live="polite" aria-label={`${filtered.length} ${plural(filtered.length, "название", "названия", "названий")}`}>
+            {loading ? "" : filtered.length}
+          </span>
+        </h1>
+        {genres.length > 0 && (
+          <div className="catalog-genres" role="group" aria-label="Жанры">
+            <Chip active={genre === null} onClick={() => setGenre(null)}>Все жанры</Chip>
+            {genres.map((g) => {
+              const key = normalizeGenreKey(g);
+              return (
+                <Chip key={key} active={genre === key} onClick={() => setGenre(genre === key ? null : key)}>
+                  {g}
+                </Chip>
+              );
+            })}
           </div>
-        </div>
+        )}
       </header>
 
       <div className="catalog-controls">
@@ -209,6 +249,12 @@ export default function CatalogPage({ initialKind }: { initialKind?: "movie" | "
               { value: "series", label: <span>Сериалы <em className="catalog-seg__count">{kindCounts.series}</em></span> },
             ]}
           />
+          {genreLabel && (
+            <button type="button" className="chip catalog-active" aria-label={`Сбросить жанр: ${genreLabel}`} onClick={() => setGenre(null)}>
+              {genreLabel}
+              <X size={15} aria-hidden="true" />
+            </button>
+          )}
           <label className="select-field catalog-sort">
             <SlidersHorizontal size={16} strokeWidth={1.6} aria-hidden="true" />
             <span className="sr-only">Сортировка</span>
@@ -220,19 +266,6 @@ export default function CatalogPage({ initialKind }: { initialKind?: "movie" | "
             <ChevronDown size={15} strokeWidth={1.7} aria-hidden="true" />
           </label>
         </div>
-        {genres.length > 0 && (
-          <div className="catalog-genres scroll-row" role="group" aria-label="Жанры">
-            <Chip active={genre === null} onClick={() => setGenre(null)}>Все жанры</Chip>
-            {genres.map((g) => {
-              const key = normalizeGenreKey(g);
-              return (
-                <Chip key={key} active={genre === key} onClick={() => setGenre(genre === key ? null : key)}>
-                  {g}
-                </Chip>
-              );
-            })}
-          </div>
-        )}
       </div>
 
       {loading ? (
@@ -262,14 +295,14 @@ export default function CatalogPage({ initialKind }: { initialKind?: "movie" | "
         <>
           <div className="catalog-grid">
             {shown.map((t, i) => (
-              <div key={t.id} className="catalog-item" style={{ "--i": Math.min(i, 18) } as CSSProperties}>
-                <TitleCard title={t} lang={lang} />
+              <div key={t.id} className={isSpread(t, i) ? "catalog-item catalog-item--spread" : "catalog-item"} style={{ "--i": Math.min(i, 18) } as CSSProperties}>
+                {isSpread(t, i) ? <SpreadCard title={t} lang={lang} /> : <TitleCard title={t} lang={lang} />}
               </div>
             ))}
           </div>
           {rest > 0 && (
             <div className="catalog-more">
-              <Button variant="soft" size="lg" onClick={() => setLimit((n) => n + PAGE_SIZE)}>
+              <Button size="lg" onClick={() => setLimit((n) => n + PAGE_SIZE)}>
                 Показать ещё
                 <span className="catalog-more__rest">{rest}</span>
               </Button>

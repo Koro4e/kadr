@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">KADR</string>
+    <string name="brand_mark" translatable="false">KADR</string>
     <string name="connection_setup">Настройка сервера</string>
     <string name="connection_local">На телефоне</string>
     <string name="change_server">Сменить адрес</string>
 
-    <string name="setup_kicker">ЛОКАЛЬНАЯ СЕТЬ</string>
     <string name="setup_title">Подключение к KADR</string>
     <string name="setup_subtitle">KADR может работать прямо на телефоне: встроенный сервер откроет интерфейс с 127.0.0.1 и LAN-шлюз для ТВ и пульта. Или подключитесь к KADR на другом устройстве в сети.</string>
     <string name="setup_mode_local">На этом телефоне (локальный хост)</string>
@@ -32,7 +32,6 @@
     <string name="fallback_local_started">KADR на ПК недоступен — запускаем сервер прямо на телефоне.</string>
     <string name="setup_help">Режим «На этом телефоне»: ядро KADR запускается внутри приложения, база хранится в приватной папке приложения, интерфейс открывается с 127.0.0.1. Если включён LAN-шлюз, ТВ и второй пульт в той же Wi‑Fi могут открыть http://IP-телефона:8791/ (страница привязки — /remote, ТВ — /tv). На телефоне без ПК доступны встроенные плагины каталога и онлайн-резолвер (127.0.0.1:8790); метаданные TMDB работают при наличии токена и сети.\n\nРежим «Другой KADR в LAN»: укажите адрес LAN-шлюза KADR на ПК (например, http://192.168.1.10:8791/). Первый вход: код из «Настройки → Пульт» на ПК или 6-значный код с экрана ТВ на странице /remote.</string>
 
-    <string name="launch_kicker">ЛОКАЛЬНЫЙ ХОСТ</string>
     <string name="launch_starting_title">Запуск KADR на телефоне</string>
     <string name="launch_starting_detail">Ядро поднимает локальный сервер на 127.0.0.1:%1$d.\nLAN-шлюз для ТВ и пульта: %2$s.</string>
     <string name="launch_gateway_on">порт %1$d (0.0.0.0)</string>
@@ -41,7 +40,6 @@
     <string name="launch_failed_title">Сервер KADR не запустился</string>
     <string name="launch_stopped_reason">Локальный сервер был остановлен.</string>
 
-    <string name="error_connection_kicker">НЕТ СВЯЗИ</string>
     <string name="error_connection_title">Не удалось открыть KADR</string>
     <string name="error_connection_detail">Проверьте, что сервер KADR запущен, а телефон и сервер в одной сети.\n\n%1$s</string>
     <string name="error_connection_http">Ошибка сервера %1$d.</string>

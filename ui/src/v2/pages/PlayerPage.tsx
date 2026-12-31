@@ -10,13 +10,8 @@ import {
   type SyntheticEvent,
 } from "react";
 import {
-  AlertTriangle,
   ArrowLeft,
-  AudioLines,
   Check,
-  ChevronRight,
-  Clapperboard,
-  Gauge,
   ListVideo,
   Maximize,
   Minimize,
@@ -24,6 +19,7 @@ import {
   PictureInPicture2,
   Play,
   RotateCcw,
+  RotateCw,
   Settings as SettingsIcon,
   SkipForward,
   Tv,
@@ -52,6 +48,7 @@ import {
   type ApiProgress,
 } from "../../data";
 import { resolveArtwork } from "../../artworkUrls";
+import { providerLabel } from "../components/SourcePickerSheet";
 import { Button, Sheet, Spinner } from "../components/ui";
 import {
   errorText,
@@ -62,6 +59,7 @@ import {
   type ProgressPayload,
   type TitleDetail,
 } from "../lib/api";
+import { useAmbient } from "../lib/ambient";
 import { navigate, replaceLocation, titleHref, watchHref } from "../lib/router";
 import { getRememberedTitle } from "../lib/search";
 import { getPreferredSource, openSourcePicker, setPreferredSource } from "../lib/sourcePicker";
@@ -135,10 +133,6 @@ function sortEpisodes(rows: ApiEpisode[]): ApiEpisode[] {
   return [...rows]
     .filter((ep) => ep && Number.isFinite(Number(ep.season)) && Number.isFinite(Number(ep.episode)))
     .sort((a, b) => a.season - b.season || a.episode - b.episode);
-}
-
-function episodeCode(season: number, episode: number): string {
-  return `S${season} E${episode}`;
 }
 
 function episodeName(ep: ApiEpisode | undefined, lang: "ru" | "en"): string {
@@ -226,6 +220,28 @@ function bufferedEnd(video: HTMLVideoElement): number {
   } catch {
     return 0;
   }
+}
+
+/** Технический id плагина (org.kadr.xxx) → человеческое имя; обычные имена не трогаем. */
+function providerName(raw: string): string {
+  return /^(org\.kadr|source|lampac)\./.test(raw) ? providerLabel(raw) : raw;
+}
+
+/** Длинные названия набираются мельче, чтобы не занимать больше трёх строк. */
+function titleSize(text: string): string {
+  return text.length > 30 ? " is-long" : text.length > 16 ? " is-medium" : "";
+}
+
+/** Цвет кадра живёт, пока на экране сам плеер (в ТВ-режиме его задаёт пульт). */
+function PlayerAmbient({ image }: { image: string | null | undefined }) {
+  useAmbient(image);
+  return null;
+}
+
+/** Кадр фильма во весь экран под загрузкой, ошибкой и финалом. */
+function PlayerArt({ image }: { image: string | null | undefined }) {
+  if (!image) return null;
+  return <img className="player__art" src={image} alt="" aria-hidden="true" />;
 }
 
 /* ─────────────────────────────── component ─────────────────────────────── */
@@ -327,7 +343,9 @@ export default function PlayerPage({
       : undefined);
   const episodeNameText = episodeName(episodeRow, app.lang);
   const episodeCodeText =
-    isSeries && target?.season != null && target.episode != null ? episodeCode(target.season, target.episode) : "";
+    isSeries && target?.season != null && target.episode != null
+      ? app.tr(`Сезон ${target.season}, серия ${target.episode}`, `Season ${target.season}, episode ${target.episode}`)
+      : "";
   const artwork = useMemo(
     () => (detail ? resolveArtwork(detail.title) : { poster: null, backdrop: null }),
     [detail],
@@ -361,7 +379,7 @@ export default function PlayerPage({
 
   const videoInteractive = phase === "ready" || phase === "playing";
   const showLoader = phase === "boot" || phase === "resolving";
-  const showCenterPlay = videoInteractive && isPaused && !settingsOpen && !seasonsOpen;
+  const showCenterPlay = videoInteractive && isPaused && needsTap && !settingsOpen && !seasonsOpen;
   const showBuffering = videoInteractive && waiting && !isPaused && !needsTap;
   const shouldAutoHide =
     videoInteractive && !isPaused && !settingsOpen && !seasonsOpen && !needsTap;
@@ -381,7 +399,7 @@ export default function PlayerPage({
   const audioTracks = snap?.audioTracks ?? [];
   const activeAudio = snap?.audioTrackIndex ?? -1;
   const activeLevel = snap?.manualLevel ?? null;
-  const sourceLabel = streamInfo ? [streamInfo.provider, streamInfo.quality].filter(Boolean).join(" · ") : "";
+  const sourceLabel = streamInfo ? [providerName(streamInfo.provider), streamInfo.quality].filter(Boolean).join(" · ") : "";
   const engineLabel = !streamInfo
     ? ""
     : snap?.engine === "hls.js"
@@ -1577,6 +1595,9 @@ export default function PlayerPage({
     );
 
   const loaderTitle = titleName || app.tr("Кино начинается", "The film is about to begin");
+  const nextTitle = nextEpisode
+    ? nextEpisode.name || app.tr(`Серия ${nextEpisode.episode}`, `Episode ${nextEpisode.episode}`)
+    : "";
   const isNotFound = phase === "notfound";
   const isError = phase === "error";
   const isEnded = phase === "ended";
@@ -1584,10 +1605,11 @@ export default function PlayerPage({
   return (
     <div
       ref={containerRef}
-      className={`player${controlsVisible ? "" : " is-controls-hidden"}${isFullscreen ? " is-fullscreen" : ""}${settingsOpen ? " is-settings-open" : ""}`}
+      className={`player on-image${controlsVisible ? "" : " is-controls-hidden"}${isFullscreen ? " is-fullscreen" : ""}${settingsOpen ? " is-settings-open" : ""}`}
       onPointerMove={wakeControls}
       onPointerDown={wakeControls}
     >
+      <PlayerAmbient image={backdrop} />
       <video
         ref={videoRef}
         className="player__video"
@@ -1611,26 +1633,17 @@ export default function PlayerPage({
 
       {/* ── loading overlay ── */}
       {showLoader && (
-        <div className="player__loader" role="status" aria-live="polite">
-          {backdrop && (
-            <div
-              className="player__backdrop"
-              aria-hidden="true"
-              style={{ backgroundImage: `url("${backdrop.replace(/"/g, '\\"')}")` }}
-            />
-          )}
-          <div className="player__loader-inner">
-            <div className="player__brand" aria-label="KADR">
-              <span className="player__brand-dot" aria-hidden="true" />
-              <span className="player__brand-word">КАДР</span>
-            </div>
-            <div className="player__loader-spinner" aria-hidden="true">
-              <Spinner className="spinner--lg" />
-            </div>
-            {phase === "resolving" && episodeCodeText && (
-              <div className="player__loader-code">{episodeCodeText}</div>
-            )}
-            <h1 className="player__loader-title">{loaderTitle}</h1>
+        <div className="player__screen player__loader">
+          <PlayerArt image={backdrop} />
+          <button type="button" className="player__icon-btn player__screen-back" onClick={goToTitle} aria-label={app.tr("К фильму", "Back to film")}>
+            <ArrowLeft size={22} strokeWidth={2} />
+          </button>
+          <div className="player__copy" role="status" aria-live="polite">
+            {phase === "resolving" && episodeCodeText && <p className="player__lead">{episodeCodeText}</p>}
+            <h1 className={`player__display${titleSize(loaderTitle)}`}>{loaderTitle}</h1>
+            <span className="player__loader-bar" aria-hidden="true">
+              <i />
+            </span>
             <p className="player__loader-status">
               {phase === "boot"
                 ? app.tr("Готовим экран…", "Preparing the screen…")
@@ -1638,7 +1651,7 @@ export default function PlayerPage({
             </p>
             <p className="player__loader-hint">
               {phase === "boot"
-                ? app.tr("Ещё мгновение — и начнём просмотр.", "One moment — your screening is about to begin.")
+                ? app.tr("Ещё мгновение, и начнём просмотр.", "One moment, your screening is about to begin.")
                 : app.tr(
                     "Подбираем доступный поток. Обычно это занимает несколько секунд.",
                     "Matching you with an available stream. This usually takes a few seconds.",
@@ -1649,30 +1662,11 @@ export default function PlayerPage({
       )}
 
       {/* ── top chrome ── */}
-      {!showLoader && !isNotFound && (
+      {videoInteractive && (
         <header className="player__top player__chrome">
           <button type="button" className="player__icon-btn player__back" onClick={goToTitle} aria-label={app.tr("К фильму", "Back to film")}>
-            <ArrowLeft size={22} strokeWidth={1.8} />
+            <ArrowLeft size={22} strokeWidth={2} />
           </button>
-          <div className="player__heading">
-            <h1 className="player__title" title={titleName}>
-              {titleName}
-            </h1>
-            <div className="player__sub">
-              {episodeCodeText && (
-                <span className="player__ep">
-                  {episodeCodeText}
-                  {episodeNameText ? ` · ${episodeNameText}` : ""}
-                </span>
-              )}
-              {sourceLabel && (
-                <span className="player__source-chip" title={sourceLabel}>
-                  <span className="player__live-dot" aria-hidden="true" />
-                  <span className="player__source-text">{sourceLabel}</span>
-                </span>
-              )}
-            </div>
-          </div>
           <div className="player__top-actions">
             <button
               type="button"
@@ -1724,17 +1718,15 @@ export default function PlayerPage({
         <div className="player__center-wrap">
           <button
             type="button"
-            className={`player__center-play${needsTap ? " is-tap" : ""}`}
+            className="player__center-play"
             onClick={togglePlay}
             aria-label={app.tr("Смотреть", "Play")}
           >
             <Play size={34} strokeWidth={0} fill="currentColor" aria-hidden="true" />
           </button>
-          {needsTap && (
-            <span className="player__tap-hint" role="status">
-              {app.tr("Нажмите, чтобы начать просмотр", "Tap to start watching")}
-            </span>
-          )}
+          <span className="player__tap-hint" role="status">
+            {app.tr("Нажмите, чтобы начать просмотр", "Tap to start watching")}
+          </span>
         </div>
       )}
 
@@ -1749,10 +1741,7 @@ export default function PlayerPage({
       {settingsOpen && videoInteractive && (
         <aside id="player-settings" className="player__settings" role="dialog" aria-modal="false" aria-label={app.tr("Настройки воспроизведения", "Playback settings")}>
           <div className="player__settings-head">
-            <div>
-              <span className="player__eyebrow">{app.tr("Плеер", "Player")}</span>
-              <h2 className="player__settings-title">{app.tr("Настройки", "Settings")}</h2>
-            </div>
+            <h2 className="player__settings-title">{app.tr("Настройки", "Settings")}</h2>
             <button
               type="button"
               className="player__icon-btn player__settings-close"
@@ -1768,10 +1757,7 @@ export default function PlayerPage({
 
           <div className="player__settings-scroll">
             <section className="player__settings-section">
-              <div className="player__settings-label">
-                <Gauge size={15} strokeWidth={1.7} />
-                <span>{app.tr("Скорость", "Speed")}</span>
-              </div>
+              <h3 className="player__settings-label">{app.tr("Скорость", "Speed")}</h3>
               <div className="player__speeds" role="group" aria-label={app.tr("Скорость воспроизведения", "Playback speed")}>
                 {SPEEDS.map((value) => (
                   <button
@@ -1789,10 +1775,7 @@ export default function PlayerPage({
 
             {audioTracks.length > 0 && (
               <section className="player__settings-section">
-                <div className="player__settings-label">
-                  <AudioLines size={15} strokeWidth={1.7} />
-                  <span>{app.tr("Звук", "Audio")}</span>
-                </div>
+                <h3 className="player__settings-label">{app.tr("Звук", "Audio")}</h3>
                 <div className="player__tracks" role="group" aria-label={app.tr("Звуковая дорожка", "Audio track")}>
                   {audioTracks.map((track, index) => {
                     const active = activeAudio === index;
@@ -1820,10 +1803,7 @@ export default function PlayerPage({
 
             {qualityOptions.length > 0 && (
               <section className="player__settings-section">
-                <div className="player__settings-label">
-                  <Clapperboard size={15} strokeWidth={1.7} />
-                  <span>{app.tr("Качество", "Quality")}</span>
-                </div>
+                <h3 className="player__settings-label">{app.tr("Качество", "Quality")}</h3>
                 <div className="player__qualities" role="group" aria-label={app.tr("Качество видео", "Video quality")}>
                   <button
                     type="button"
@@ -1854,17 +1834,15 @@ export default function PlayerPage({
               </section>
             )}
 
-            <section className="player__source-section">
-              <div className="player__settings-label">
-                <span>{app.tr("Источник", "Source")}</span>
-              </div>
+            <section className="player__settings-section">
+              <h3 className="player__settings-label">{app.tr("Источник", "Source")}</h3>
               <div className="player__source-card">
-                <span className="player__source-engine">{engineLabel || "ONLINE"}</span>
                 <div className="player__source-meta">
-                  <strong>{streamInfo?.provider || app.tr("Онлайн-поток", "Online stream")}</strong>
+                  <strong>{providerName(streamInfo?.provider || "") || app.tr("Онлайн-поток", "Online stream")}</strong>
                   <span>
                     {[
                       streamInfo?.quality || "",
+                      engineLabel && !(streamInfo?.quality || "").toUpperCase().includes(engineLabel) ? engineLabel : "",
                       snap && snap.bufferSec > 0
                         ? app.tr(`буфер ${Math.round(snap.bufferSec)} с`, `buffer ${Math.round(snap.bufferSec)} s`)
                         : "",
@@ -1873,9 +1851,9 @@ export default function PlayerPage({
                       .join(" · ") || app.tr("Поток подключён", "Stream connected")}
                   </span>
                 </div>
-                <button type="button" className="player__source-change" onClick={openSourcePickerOverlay}>
+                <Button className="player__source-change" onClick={openSourcePickerOverlay}>
                   {app.tr("Другой источник", "Another source")}
-                </button>
+                </Button>
               </div>
             </section>
           </div>
@@ -1883,8 +1861,27 @@ export default function PlayerPage({
       )}
 
       {/* ── bottom chrome ── */}
-      {!showLoader && !isNotFound && (
+      {videoInteractive && (
         <footer className="player__bottom player__chrome">
+          <div className="player__heading">
+            <h1 className={`player__title${titleSize(titleName)}`} title={titleName}>
+              {titleName}
+            </h1>
+            <div className="player__sub">
+              {episodeCodeText && (
+                <span className="player__ep">
+                  {episodeCodeText}
+                  {episodeNameText ? `. ${episodeNameText}` : ""}
+                </span>
+              )}
+              {sourceLabel && (
+                <span className="player__source" title={sourceLabel}>
+                  {sourceLabel}
+                </span>
+              )}
+            </div>
+          </div>
+
           <div className="player__timeline">
             <span className="player__time" aria-label={app.tr("Прошло", "Elapsed")}>
               {formatTime(displayedTime)}
@@ -1921,20 +1918,6 @@ export default function PlayerPage({
 
           <div className="player__controls">
             <div className="player__controls-side player__controls-left">
-              <button
-                type="button"
-                className="player__icon-btn player__play-toggle"
-                onClick={togglePlay}
-                aria-label={isPaused ? app.tr("Воспроизвести", "Play") : app.tr("Пауза", "Pause")}
-                disabled={!videoInteractive}
-              >
-                {isPaused ? (
-                  <Play size={22} strokeWidth={1.8} fill="currentColor" aria-hidden="true" />
-                ) : (
-                  <Pause size={22} strokeWidth={1.8} fill="currentColor" aria-hidden="true" />
-                )}
-              </button>
-
               <div className="player__volume">
                 <button
                   type="button"
@@ -1960,18 +1943,51 @@ export default function PlayerPage({
               </div>
             </div>
 
+            <div className="player__transport">
+              <button
+                type="button"
+                className="player__skip"
+                onClick={() => {
+                  seekBy(-10);
+                  wakeControls();
+                }}
+                aria-label={app.tr("Назад на 10 секунд", "Back 10 seconds")}
+                title={app.tr("Назад на 10 секунд", "Back 10 seconds")}
+                disabled={duration <= 0}
+              >
+                <RotateCcw size={26} strokeWidth={1.9} aria-hidden="true" />
+                <span aria-hidden="true">10</span>
+              </button>
+              <button
+                type="button"
+                className="player__play-toggle"
+                onClick={togglePlay}
+                aria-label={isPaused ? app.tr("Воспроизвести", "Play") : app.tr("Пауза", "Pause")}
+                disabled={!videoInteractive}
+              >
+                {isPaused ? (
+                  <Play size={34} strokeWidth={0} fill="currentColor" aria-hidden="true" />
+                ) : (
+                  <Pause size={34} strokeWidth={0} fill="currentColor" aria-hidden="true" />
+                )}
+              </button>
+              <button
+                type="button"
+                className="player__skip"
+                onClick={() => {
+                  seekBy(10);
+                  wakeControls();
+                }}
+                aria-label={app.tr("Вперёд на 10 секунд", "Forward 10 seconds")}
+                title={app.tr("Вперёд на 10 секунд", "Forward 10 seconds")}
+                disabled={duration <= 0}
+              >
+                <RotateCw size={26} strokeWidth={1.9} aria-hidden="true" />
+                <span aria-hidden="true">10</span>
+              </button>
+            </div>
+
             <div className="player__controls-side player__controls-right">
-              {isSeries && (
-                <button
-                  type="button"
-                  className="player__icon-btn player__series-btn"
-                  onClick={openSeasons}
-                  aria-label={app.tr("Серии", "Episodes")}
-                  title={app.tr("Серии", "Episodes")}
-                >
-                  <ListVideo size={21} strokeWidth={1.8} />
-                </button>
-              )}
               <button
                 type="button"
                 className="player__speed-btn"
@@ -2016,117 +2032,106 @@ export default function PlayerPage({
 
       {/* ── error overlay ── */}
       {isError && (
-        <div className="player__state player__state--error" role="alert">
-          <div className="player__state-icon" aria-hidden="true">
-            <AlertTriangle size={28} strokeWidth={1.7} />
-          </div>
-          <span className="player__eyebrow">KADR · {app.tr("Онлайн-показ", "Online screening")}</span>
-          <h2 className="player__state-title">{app.tr("Не удалось включить видео", "We couldn't start the video")}</h2>
-          <p className="player__state-text">{errorMessage}</p>
-          <div className="player__state-actions">
-            <Button variant="primary" size="lg" onClick={restart}>
-              <RotateCcw size={18} strokeWidth={1.9} />
-              {app.tr("Повторить", "Try again")}
-            </Button>
-            <Button variant="accent" size="lg" onClick={openSourcePickerOverlay}>
-              {app.tr("Выбрать другой источник", "Choose another source")}
-            </Button>
-            {isSeries && (
-              <Button variant="soft" size="lg" onClick={openSeasons}>
-                <ListVideo size={18} strokeWidth={1.9} />
-                {app.tr("Выбрать серию", "Choose episode")}
+        <div className="player__screen player__state" role="alert">
+          <PlayerArt image={backdrop} />
+          <div className="player__copy">
+            <p className="player__lead">{[titleName, episodeCodeText].filter(Boolean).join(". ")}</p>
+            <h1 className="player__display is-medium">{app.tr("Не удалось включить видео", "We couldn't start the video")}</h1>
+            <p className="player__state-text">{errorMessage}</p>
+            <p className="player__state-hint">
+              {isSeries
+                ? app.tr(
+                    "Можно попробовать ещё раз или выбрать другую серию: источник подберётся заново.",
+                    "Try again or pick another episode: a fresh source will be matched automatically.",
+                  )
+                : app.tr(
+                    "Можно попробовать ещё раз: источник подберётся заново.",
+                    "Try again: a fresh source will be matched automatically.",
+                  )}
+            </p>
+            <div className="player__actions">
+              <Button variant="primary" size="lg" onClick={restart}>
+                <RotateCcw size={18} strokeWidth={2} />
+                {app.tr("Повторить", "Try again")}
               </Button>
-            )}
-            <Button variant="ghost" size="lg" onClick={goToTitle}>
-              {app.tr("К фильму", "Back to film")}
-            </Button>
+              <Button size="lg" onClick={openSourcePickerOverlay}>
+                {app.tr("Выбрать другой источник", "Choose another source")}
+              </Button>
+              {isSeries && (
+                <Button size="lg" onClick={openSeasons}>
+                  <ListVideo size={18} strokeWidth={2} />
+                  {app.tr("Выбрать серию", "Choose episode")}
+                </Button>
+              )}
+              <Button variant="quiet" size="lg" onClick={goToTitle}>
+                {app.tr("К фильму", "Back to film")}
+              </Button>
+            </div>
           </div>
-          <p className="player__state-hint">
-            {app.tr(
-              "Можно попробовать ещё раз или выбрать другую серию — источник подберётся заново.",
-              "Try again or pick another episode — a fresh source will be matched automatically.",
-            )}
-          </p>
         </div>
       )}
 
       {/* ── not found overlay ── */}
       {isNotFound && (
-        <div className="player__state player__state--notfound" role="alert">
-          <div className="player__state-icon" aria-hidden="true">
-            <Clapperboard size={28} strokeWidth={1.7} />
-          </div>
-          <span className="player__eyebrow">KADR · {app.tr("Онлайн-показ", "Online screening")}</span>
-          <h2 className="player__state-title">{app.tr("Фильм не найден", "Film not found")}</h2>
-          <p className="player__state-text">{errorMessage}</p>
-          <div className="player__state-actions">
-            <Button variant="primary" size="lg" onClick={goToTitle}>
-              <ArrowLeft size={18} strokeWidth={1.9} />
-              {app.tr("К фильму", "Back to film")}
-            </Button>
-            <Button variant="ghost" size="lg" onClick={restart}>
-              <RotateCcw size={18} strokeWidth={1.9} />
-              {app.tr("Повторить", "Try again")}
-            </Button>
+        <div className="player__screen player__state" role="alert">
+          <div className="player__copy">
+            <h1 className="player__display">{app.tr("Фильм не найден", "Film not found")}</h1>
+            <p className="player__state-text">{errorMessage}</p>
+            <div className="player__actions">
+              <Button variant="primary" size="lg" onClick={goToTitle}>
+                <ArrowLeft size={18} strokeWidth={2} />
+                {app.tr("К фильму", "Back to film")}
+              </Button>
+              <Button size="lg" onClick={restart}>
+                <RotateCcw size={18} strokeWidth={2} />
+                {app.tr("Повторить", "Try again")}
+              </Button>
+            </div>
           </div>
         </div>
       )}
 
       {/* ── ended overlay ── */}
       {isEnded && (
-        <div className="player__ended" role="dialog" aria-modal="true" aria-label={app.tr("Просмотр завершён", "Screening complete")}>
-          <div className="player__ended-card">
-            <span className="player__eyebrow">KADR · {app.tr("Конец показа", "End of screening")}</span>
-            <h2 className="player__ended-title">{app.tr("Просмотр завершён", "Screening complete")}</h2>
-            <p className="player__ended-film">
-              {titleName}
-              {episodeCodeText ? <span> · {episodeCodeText}</span> : null}
+        <div className="player__screen player__ended" role="dialog" aria-modal="true" aria-label={app.tr("Просмотр завершён", "Screening complete")}>
+          <PlayerArt image={backdrop} />
+          <div className="player__copy">
+            <p className="player__lead">
+              {app.tr("Просмотр завершён", "Screening complete")}
+              {nextEpisode ? `. ${titleName}, ${episodeCodeText.toLowerCase()}` : ""}
             </p>
-
-            {nextEpisode && (
-              <div className="player__next">
-                <div className="player__next-icon" aria-hidden="true">
-                  <SkipForward size={20} strokeWidth={1.8} />
-                </div>
-                <div className="player__next-text">
-                  <span className="player__next-label">{app.tr("Далее", "Up next")}</span>
-                  <strong>
-                    {episodeCode(nextEpisode.season, nextEpisode.episode)}
-                    {nextEpisode.name ? ` — ${nextEpisode.name}` : ""}
-                  </strong>
-                </div>
-                {app.settings.autoplay_next !== false && countdown != null && (
-                  <div className="player__countdown">
-                    <span className="player__countdown-num" aria-hidden="true">
-                      {countdown}
-                    </span>
-                    <span className="player__countdown-label">
-                      {app.tr(`через ${countdown} с`, `in ${countdown} s`)}
-                    </span>
-                    <button
-                      type="button"
-                      className="player__link-btn"
-                      onClick={() => setCountdown(null)}
-                    >
-                      {app.tr("Отмена", "Cancel")}
-                    </button>
-                  </div>
-                )}
-              </div>
+            {nextEpisode ? (
+              <>
+                <h1 className={`player__display${titleSize(nextTitle)}`}>
+                  <span className="sr-only">{app.tr("Далее: ", "Up next: ")}</span>
+                  {nextTitle}
+                </h1>
+                <p className="player__next-meta">
+                  {app.tr(
+                    `Далее: сезон ${nextEpisode.season}, серия ${nextEpisode.episode}`,
+                    `Up next: season ${nextEpisode.season}, episode ${nextEpisode.episode}`,
+                  )}
+                </p>
+              </>
+            ) : (
+              <>
+                <h1 className={`player__display${titleSize(titleName)}`}>{titleName}</h1>
+                {episodeCodeText && <p className="player__next-meta">{episodeCodeText}</p>}
+              </>
             )}
 
-            <div className="player__ended-actions">
+            <div className="player__actions">
               {nextEpisode && (
                 <Button variant="primary" size="lg" onClick={goToNextEpisode}>
-                  <SkipForward size={18} strokeWidth={1.9} />
+                  <SkipForward size={18} strokeWidth={2} />
                   {app.tr("Следующая серия", "Next episode")}
                 </Button>
               )}
-              <Button variant={nextEpisode ? "ghost" : "primary"} size="lg" onClick={replay}>
-                <RotateCcw size={18} strokeWidth={1.9} />
+              <Button variant={nextEpisode ? "soft" : "primary"} size="lg" onClick={replay}>
+                <RotateCcw size={18} strokeWidth={2} />
                 {app.tr("Смотреть снова", "Watch again")}
               </Button>
-              <Button variant="ghost" size="lg" onClick={goToTitle}>
+              <Button size="lg" onClick={goToTitle}>
                 {app.tr("К фильму", "Back to film")}
               </Button>
               {!nextEpisode && !isSeries && (
@@ -2136,6 +2141,20 @@ export default function PlayerPage({
               )}
             </div>
           </div>
+          {nextEpisode && app.settings.autoplay_next !== false && countdown != null && (
+            <div className="player__countdown">
+              <span className="player__countdown-num" key={countdown} aria-hidden="true">
+                {countdown}
+              </span>
+              <span className="player__countdown-row">
+                <span className="player__countdown-label">{app.tr(`Начнётся через ${countdown} с`, `Starts in ${countdown} s`)}</span>
+                <Button onClick={() => setCountdown(null)}>{app.tr("Отмена", "Cancel")}</Button>
+              </span>
+              <span className="player__countdown-bar" aria-hidden="true">
+                <i style={{ "--p-count": 1 - countdown / NEXT_COUNTDOWN_SECS } as CSSProperties} />
+              </span>
+            </div>
+          )}
         </div>
       )}
 
@@ -2149,6 +2168,7 @@ export default function PlayerPage({
           }}
           title={app.tr("Серии", "Episodes")}
           wide
+          overlayClassName="player-sheet on-image"
         >
           <div className="psheet">
             {seasonNumbers.length > 1 && (
@@ -2177,6 +2197,7 @@ export default function PlayerPage({
                     ? clamp(displayedTime / totalDuration, 0, 1)
                     : 0;
                 const ratio = liveRatio || progressRatio(stored);
+                const watched = !isCurrent && ratio >= 0.98;
                 const name = episodeName(ep, app.lang);
                 return (
                   <button
@@ -2185,31 +2206,30 @@ export default function PlayerPage({
                     className={`psheet__ep${isCurrent ? " is-current" : ""}`}
                     onClick={() => openEpisode(ep)}
                   >
-                    <span className="psheet__ep-num">{String(ep.episode).padStart(2, "0")}</span>
+                    <span className="psheet__ep-num">{ep.episode}</span>
                     <span className="psheet__ep-body">
                       <span className="psheet__ep-title">
                         {name || app.tr(`Серия ${ep.episode}`, `Episode ${ep.episode}`)}
                       </span>
-                      <span className="psheet__ep-meta">
-                        {episodeCode(ep.season, ep.episode)}
-                        {ep.runtime_minutes ? ` · ${formatRuntime(ep.runtime_minutes, app.lang)}` : ""}
-                      </span>
-                      {ratio > 0 && (
+                      {ep.runtime_minutes ? (
+                        <span className="psheet__ep-meta">{formatRuntime(ep.runtime_minutes, app.lang)}</span>
+                      ) : null}
+                      {ratio > 0 && !watched && (
                         <span className="psheet__bar" aria-hidden="true">
                           <i style={{ width: `${Math.round(clamp(ratio, 0, 1) * 100)}%` }} />
                         </span>
                       )}
                     </span>
                     {isCurrent ? (
-                      <span className="psheet__now">
-                        <span className="psheet__now-dot" aria-hidden="true" />
-                        {app.tr("Сейчас", "Now")}
+                      <span className="psheet__side">{app.tr("Сейчас", "Now")}</span>
+                    ) : watched ? (
+                      <span className="psheet__side">
+                        <Check size={18} strokeWidth={2.2} aria-hidden="true" />
+                        <span className="sr-only">{app.tr("Просмотрено", "Watched")}</span>
                       </span>
                     ) : ratio > 0 ? (
-                      <span className="psheet__pct">{Math.round(clamp(ratio, 0, 1) * 100)}%</span>
-                    ) : (
-                      <ChevronRight size={18} strokeWidth={1.7} className="psheet__chevron" aria-hidden="true" />
-                    )}
+                      <span className="psheet__side">{Math.round(clamp(ratio, 0, 1) * 100)}%</span>
+                    ) : null}
                   </button>
                 );
               })}

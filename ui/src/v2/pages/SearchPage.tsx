@@ -18,6 +18,8 @@ import {
   searchLocalIndex,
   useRemoteSearch,
 } from "../lib/search";
+import { resolveArtwork } from "../../artworkUrls";
+import { SpreadCard } from "./CatalogPage";
 import { useApp } from "../state/AppContext";
 
 const RECENT_KEY = "kadr.v2.recent";
@@ -201,21 +203,23 @@ export default function SearchPage() {
     window.requestAnimationFrame(() => inputRef.current?.focus({ preventScroll: true }));
   };
 
+  /* Полная подборка раскладывается в три ряда: кадр слева, постеры, кадр справа. */
+  const picksHaveSpreads =
+    topRated.length === PICKS_LIMIT &&
+    [topRated[0], topRated[PICKS_LIMIT - 1]].every((title) => Boolean(title && resolveArtwork(title).backdrop));
+  const isPickSpread = (i: number) => picksHaveSpreads && (i === 0 || i === PICKS_LIMIT - 1);
+
   const hasSuggestions = recent.length > 0 || topGenres.length > 0;
 
   return (
     <div className="page search-page">
       <header className="search-hero">
-        <p className="eyebrow search-hero__eyebrow">Поиск</p>
-        <h1 className="page-title search-title">
-          Найдите своё кино<span className="search-title__dot" aria-hidden="true">.</span>
-        </h1>
-        <p className="search-lead">Сразу по каталогу и TMDB: название, актёр, режиссёр, год или жанр.</p>
+        <h1 className="sr-only">Поиск по каталогу и TMDB</h1>
 
         <form className="search-form" role="search" aria-label="Поиск по каталогу и TMDB" onSubmit={handleSubmit}>
           <label className="sr-only" htmlFor="v2-search-input">Поиск по каталогу и TMDB</label>
           <div className="search-field">
-            <Search className="search-field__icon" size={24} strokeWidth={1.6} aria-hidden="true" />
+            <Search className="search-field__icon" size={34} strokeWidth={2.2} aria-hidden="true" />
             <input
               ref={inputRef}
               id="v2-search-input"
@@ -224,7 +228,7 @@ export default function SearchPage() {
               name="q"
               value={query}
               onChange={(event) => handleChange(event.target.value)}
-              placeholder="Название, актёр, режиссёр, жанр…"
+              placeholder="Что посмотрим?"
               maxLength={QUERY_MAX}
               autoComplete="off"
               autoCorrect="off"
@@ -239,10 +243,11 @@ export default function SearchPage() {
                 aria-label="Очистить запрос"
                 onClick={clearQuery}
               >
-                <X size={18} strokeWidth={1.7} aria-hidden="true" />
+                <X size={22} strokeWidth={2} aria-hidden="true" />
               </button>
             )}
           </div>
+          <p className="search-lead">Название, актёр, режиссёр, год или жанр. Ищем сразу в каталоге и TMDB.</p>
         </form>
       </header>
 
@@ -259,11 +264,11 @@ export default function SearchPage() {
                         <button
                           key={term}
                           type="button"
-                          className="search-chip search-chip--recent"
+                          className="chip"
                           onClick={() => runSearch(term)}
                         >
                           <Clock size={14} strokeWidth={1.7} aria-hidden="true" />
-                          <span className="search-chip__text">{term}</span>
+                          <span>{term}</span>
                         </button>
                       ))}
                     </div>
@@ -273,15 +278,15 @@ export default function SearchPage() {
                 {topGenres.length > 0 && (
                   <section className="search-block" aria-labelledby="search-genres-title">
                     <h2 className="search-block__title" id="search-genres-title">Популярные жанры</h2>
-                    <div className="search-chips">
+                    <div className="search-index">
                       {topGenres.map((genre) => (
                         <button
                           key={genre}
                           type="button"
-                          className="search-chip search-chip--genre"
+                          className="search-index__item"
                           onClick={() => runSearch(genre)}
                         >
-                          <span className="search-chip__text">{genre}</span>
+                          <span>{genre}</span>
                         </button>
                       ))}
                     </div>
@@ -292,24 +297,16 @@ export default function SearchPage() {
 
             {topRated.length > 0 ? (
               <section className="search-picks" aria-labelledby="search-picks-title">
-                <div className="search-section-head">
-                  <div>
-                    <p className="eyebrow search-section-head__eyebrow">Подборка</p>
-                    <h2 className="search-section-title" id="search-picks-title">Высокий рейтинг</h2>
-                  </div>
-                  <p className="search-section-note">
-                    Лучшие оценки каталога — с чего начать.
-                  </p>
-                </div>
-                <div className="search-grid search-grid--picks" role="list" aria-label="Фильмы и сериалы с высоким рейтингом">
+                <h2 className="search-picks__title" id="search-picks-title">Высокий рейтинг</h2>
+                <div className="catalog-grid" role="list" aria-label="Фильмы и сериалы с высоким рейтингом">
                   {topRated.map((title, i) => (
                     <div
                       key={title.id}
-                      className="search-item"
+                      className={cn("catalog-item", isPickSpread(i) && "catalog-item--spread")}
                       role="listitem"
                       style={{ "--i": Math.min(i, 12) } as CSSProperties}
                     >
-                      <TitleCard title={title} lang={lang} />
+                      {isPickSpread(i) ? <SpreadCard title={title} lang={lang} /> : <TitleCard title={title} lang={lang} />}
                     </div>
                   ))}
                 </div>
@@ -352,12 +349,12 @@ export default function SearchPage() {
             </div>
 
             {showLoader ? (
-              <div className="search-grid search-grid--skeleton" aria-hidden="true">
+              <div className="catalog-grid" aria-hidden="true">
                 {Array.from({ length: 6 }, (_, i) => (
-                  <div className="search-skel" key={i}>
-                    <Skeleton className="search-skel__poster" />
-                    <Skeleton className="search-skel__line" />
-                    <Skeleton className="search-skel__line search-skel__line--short" />
+                  <div className="catalog-skel" key={i} style={{ "--i": i } as CSSProperties}>
+                    <Skeleton className="catalog-skel__poster" />
+                    <Skeleton className="catalog-skel__line" />
+                    <Skeleton className="catalog-skel__line catalog-skel__line--sm" />
                   </div>
                 ))}
               </div>
@@ -371,21 +368,21 @@ export default function SearchPage() {
                     : "Онлайн-поиск TMDB сейчас недоступен — проверен только локальный каталог. Попробуйте другое название, имя актёра, режиссёра или жанр."
                 }
                 action={
-                  <Button variant="accent" onClick={clearQuery}>
+                  <Button variant="primary" onClick={clearQuery}>
                     Сбросить запрос
                   </Button>
                 }
               />
             ) : (
               <div
-                className="search-grid search-grid--results"
+                className="catalog-grid"
                 role="list"
                 aria-label="Найденные фильмы и сериалы"
               >
                 {localResults.map((title, i) => (
                   <div
                     key={title.id}
-                    className="search-item"
+                    className="catalog-item"
                     role="listitem"
                     style={{ "--i": Math.min(i, 12) } as CSSProperties}
                   >
@@ -395,7 +392,7 @@ export default function SearchPage() {
                 {remoteResults.map((entry, i) => (
                   <div
                     key={entry.key}
-                    className="search-item"
+                    className="catalog-item"
                     role="listitem"
                     style={{ "--i": Math.min(localResults.length + i, 12) } as CSSProperties}
                   >

@@ -1,253 +1,263 @@
-/* KADR v2 · Каталог */
-
-.catalog-page {
-  padding-bottom: 72px;
-}
+/* KADR · каталог: афиша с крупным заголовком, указателем жанров и кадрами-разворотами.
+   Сетка и .spread общие с поиском. */
 
 .catalog-head {
-  margin-bottom: 34px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: end;
+  gap: 24px clamp(40px, 6vw, 112px);
+  margin-bottom: 28px;
 }
 
-.catalog-head__actions {
-  align-items: flex-end;
+.catalog-head .page-title {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.12em;
+  font-size: clamp(56px, 7.2vw, 132px);
+  line-height: 0.94;
+  white-space: nowrap;
 }
 
-.catalog-count {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 8px;
-  color: var(--text-3);
-}
-
-.catalog-count__num {
-  font-family: var(--font-display);
-  font-size: 30px;
+.catalog-head__count {
+  min-width: 2ch;
+  padding-top: 0.35em;
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: clamp(14px, 1.25vw, 22px);
+  font-weight: 500;
   line-height: 1;
-  color: var(--text);
+  letter-spacing: 0;
 }
 
-.catalog-count__label {
-  font-size: 13px;
-  letter-spacing: 0.01em;
-}
-
-/* controls */
-
-.catalog-controls {
+/* Все жанры видны сразу: это указатель, а не лента с обрезанным краем. */
+.catalog-genres {
   display: flex;
-  flex-direction: column;
-  gap: 16px;
-  margin-bottom: 34px;
-}
-
-.catalog-controls__row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 18px;
   flex-wrap: wrap;
+  gap: 0 4px;
+  justify-self: end;
+  max-width: 740px;
+  margin-right: -13px;
 }
+
+.catalog-genres .chip,
+.my-page .my-tab {
+  min-height: 40px;
+  padding: 0 13px;
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--text-2);
+  font-size: 15px;
+}
+
+.catalog-genres .chip:hover,
+.my-page .my-tab:hover { background: var(--fill); color: var(--text); }
+
+.catalog-genres .chip[aria-pressed="true"],
+.my-page .my-tab[aria-selected="true"] { background: var(--accent); color: var(--on-accent); }
+
+/* Кольцо фокуса внутри пилюли: ленты обрезают всё, что выходит наружу. */
+.catalog-genres .chip:focus-visible,
+.my-page .my-tab:focus-visible { outline-width: 3px; outline-offset: -3px; }
+.catalog-genres .chip[aria-pressed="true"]:focus-visible,
+.my-page .my-tab[aria-selected="true"]:focus-visible { outline-color: var(--on-accent); outline-offset: -6px; }
+
+/* Тип и сортировка едут вместе со страницей под шапкой. */
+.catalog-controls {
+  position: sticky;
+  z-index: 20;
+  top: calc(var(--header-h) + var(--safe-top));
+  margin: 0 calc(var(--page-pad-x) * -1) 12px;
+  padding: 12px var(--page-pad-x);
+  background: var(--bg);
+}
+
+.catalog-controls__row { display: flex; align-items: center; gap: 10px; }
+.catalog-controls .seg { flex: none; }
+.catalog-sort { flex: none; margin-left: auto; }
+.catalog-sort > svg:first-child { display: none; }
+
+.catalog-active {
+  min-height: 44px;
+  border-radius: var(--r-pill);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.catalog-active:hover { background: var(--text); color: var(--bg); }
 
 .catalog-seg__count {
+  margin-left: 3px;
+  font-family: var(--font-mono);
+  font-size: 12px;
   font-style: normal;
-  font-size: 11.5px;
   font-weight: 500;
-  color: var(--text-3);
-  margin-left: 5px;
-  font-variant-numeric: tabular-nums;
 }
 
-.seg__item[aria-selected="true"] .catalog-seg__count {
-  color: var(--text-2);
-}
-
-.catalog-sort {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  min-height: 44px;
-  padding: 0 14px;
-  border-radius: var(--r-pill);
-  border: 1px solid var(--line);
-  background: transparent;
-  color: var(--text-2);
-  font-size: 13.5px;
-  transition: border-color var(--dur-fast), color var(--dur-fast), background var(--dur-fast);
-}
-
-.catalog-sort:hover,
-.catalog-sort:focus-within {
-  border-color: var(--line-strong);
-  color: var(--text);
-  background: var(--surface);
-}
-
-.catalog-sort > svg:first-child {
-  color: var(--text-3);
-  flex: none;
-}
-
-.catalog-sort select {
-  appearance: none;
-  -webkit-appearance: none;
-  background: transparent;
-  border: 0;
-  color: inherit;
-  font: inherit;
-  padding: 0 2px;
-  cursor: pointer;
-  outline: none;
-}
-
-.catalog-sort select option {
-  color: var(--ink);
-  background: var(--paper);
-}
-
-.catalog-sort > svg:last-child {
-  color: var(--text-3);
-  pointer-events: none;
-  flex: none;
-}
-
-.catalog-genres {
-  margin: 0 calc(var(--page-pad-x) * -1);
-  padding: 2px var(--page-pad-x);
-}
-
-/* grid */
+/* ── сетка ── */
 
 .catalog-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(158px, 1fr));
-  gap: 32px 20px;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 40px clamp(14px, 1.4vw, 24px);
 }
 
 .catalog-item {
   min-width: 0;
-  animation: v2-rise var(--dur-med) var(--ease-out) both;
-  animation-delay: calc(var(--i, 0) * 22ms);
+  animation: v2-rise var(--dur-slow) calc(var(--i, 0) * 22ms) var(--ease-out) both;
 }
 
-.catalog-item .title-card__name {
-  margin-top: 12px;
-  font-size: 14.5px;
-}
+.catalog-item--spread { grid-column: span 4; }
 
-.catalog-item .title-card__meta {
-  margin-top: 5px;
-  font-size: 12.5px;
-}
-
-/* skeletons */
-
-.catalog-skel {
+.spread {
+  position: relative;
   display: flex;
-  flex-direction: column;
-  gap: 10px;
-  animation: v2-rise var(--dur-med) var(--ease-out) both;
-  animation-delay: calc(var(--i, 0) * 30ms);
+  align-items: flex-end;
+  height: 100%;
+  min-height: 300px;
+  overflow: hidden;
+  border-radius: var(--r-lg);
+  background: #161613;
 }
 
-.catalog-skel__poster {
+.spread__art {
+  position: absolute;
+  inset: 0;
   width: 100%;
-  aspect-ratio: 2 / 3;
-  border-radius: var(--r-md);
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 28%;
+  transition: transform 900ms var(--ease-out);
 }
 
-.catalog-skel__line {
-  height: 13px;
-  border-radius: 6px;
+.spread::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(10, 10, 9, 0.88) 0%, rgba(10, 10, 9, 0.5) 34%, rgba(10, 10, 9, 0) 68%);
 }
 
-.catalog-skel__line--sm {
-  height: 10px;
-  margin-top: -2px;
+.spread:hover .spread__art { transform: scale(1.025); }
+.spread:focus-visible { outline: 4px solid var(--accent); outline-offset: 3px; }
+:root[data-theme="light"] .spread:focus-visible { outline-color: #59720a; }
+
+.spread__copy {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: 16px;
+  width: 100%;
+  padding: clamp(20px, 2.2vw, 36px);
 }
 
-/* more */
-
-.catalog-more {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-  margin-top: 48px;
-}
-
-.catalog-more__rest {
-  font-size: 11.5px;
+.spread__name {
+  max-width: 14ch;
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: clamp(32px, 4.1vw, 76px);
   font-weight: 600;
-  color: var(--text-3);
-  padding: 2px 7px;
-  border-radius: var(--r-pill);
-  background: var(--surface-2);
-  margin-left: 2px;
+  line-height: 1;
+  letter-spacing: -0.055em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.spread__name.is-long { max-width: 18ch; font-size: clamp(25px, 3vw, 54px); }
+
+.spread__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  color: var(--text-2);
+  font-size: 15px;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
 
-.catalog-more__hint {
-  font-size: 12.5px;
-  color: var(--text-3);
+.spread__score { display: inline-flex; align-items: center; gap: 6px; color: var(--accent); }
+
+.catalog-skel__poster { aspect-ratio: 2 / 3; }
+.catalog-skel__line { height: 15px; margin-top: 12px; border-radius: 4px; }
+.catalog-skel__line--sm { width: 45%; height: 12px; margin-top: 8px; }
+
+.catalog-more {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 64px;
 }
 
-@media (max-width: 767px) {
-  .catalog-head {
-    margin-bottom: 24px;
-  }
+.catalog-more__rest { font-family: var(--font-mono); font-weight: 500; }
+.catalog-more__hint { color: var(--text-3); font-size: 14px; }
 
-  .catalog-count {
-    display: none;
-  }
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .catalog-head { grid-template-columns: minmax(0, 1fr); gap: 20px; margin-bottom: 12px; }
+  .catalog-genres { justify-self: start; max-width: none; margin-left: -13px; }
+}
 
-  .catalog-controls {
-    gap: 12px;
-    margin-bottom: 24px;
-  }
+@media (max-width: 1023px) {
+  .catalog-head { display: contents; }
+  .catalog-head .page-title { margin-bottom: 20px; font-size: clamp(46px, 11.5vw, 104px); }
 
-  .catalog-controls__row {
-    gap: 10px;
-  }
-
-  .catalog-sort {
-    flex: 1 1 auto;
-    justify-content: space-between;
-    min-width: 0;
-  }
-
-  .catalog-sort select {
-    flex: 1 1 auto;
-    min-width: 0;
-  }
-
+  /* Указатель становится лентой: на касании она быстрее, чем пять строк жанров. */
   .catalog-genres {
+    flex-wrap: nowrap;
+    justify-self: stretch;
+    max-width: none;
     margin: 0 calc(var(--page-pad-x) * -1);
-    padding: 2px var(--page-pad-x);
-  }
-}
-
-@media (max-width: 560px) {
-  .catalog-controls__row .seg {
-    width: 100%;
+    padding: 4px calc(var(--page-pad-x) - 13px);
     overflow-x: auto;
+    scrollbar-width: none;
   }
+  .catalog-genres::-webkit-scrollbar { display: none; }
+  .catalog-genres .chip { flex: none; min-height: 44px; }
+  .catalog-genres .chip[aria-pressed="true"] { margin: 0 4px; }
 
-  .catalog-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 22px 12px;
-  }
-
-  .catalog-item .title-card__name {
-    margin-top: 9px;
-    font-size: 13px;
-  }
-
-  .catalog-item .title-card__meta {
-    font-size: 11.5px;
-    margin-top: 4px;
-  }
-
-  .catalog-more {
-    margin-top: 34px;
-  }
+  .catalog-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px 16px; }
+  .catalog-item--spread { grid-column: 1 / -1; }
+  .search-picks .catalog-item--spread:last-child { grid-column: span 2; }
+  .spread { min-height: clamp(300px, 46vw, 440px); }
+  .search-picks .catalog-item:last-child .spread { min-height: 0; }
+  .search-picks .catalog-item:last-child .spread__name { font-size: 30px; }
 }
+
+@media (max-width: 640px) {
+  .catalog-head .page-title { font-size: clamp(44px, 14.5vw, 76px); }
+  .catalog-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 12px; }
+  .search-picks .catalog-item--spread:last-child { grid-column: 1 / -1; }
+  .spread,
+  .search-picks .catalog-item:last-child .spread { min-height: 104vw; }
+  .spread__copy { gap: 12px; padding: 18px; }
+  .spread__name,
+  .search-picks .catalog-item:last-child .spread__name { font-size: clamp(30px, 9.6vw, 48px); }
+  .spread__name.is-long,
+  .search-picks .catalog-item:last-child .spread__name.is-long { font-size: clamp(24px, 7.4vw, 38px); }
+
+  .catalog-controls { padding-block: 8px; }
+  .catalog-controls__row { gap: 8px; }
+  .catalog-controls .seg { flex: 1 1 auto; min-width: 0; }
+  .catalog-controls .seg__item { flex: 1 1 auto; min-height: 40px; padding: 0 8px; }
+  .catalog-seg__count { display: none; }
+  /* Полное имя жанра уже подсвечено в ленте; здесь остаётся только сброс. */
+  .catalog-active { justify-content: center; width: 48px; min-height: 48px; padding: 0; font-size: 0; gap: 0; }
+  /* Сортировка на телефоне: одна иконка, системный список открывается по нажатию. */
+  .catalog-sort { width: 48px; height: 48px; justify-content: center; border-radius: var(--r-pill); background: var(--surface-2); }
+  .catalog-sort > svg:first-child { display: block; }
+  .catalog-sort > svg:last-child { display: none; }
+  .catalog-sort select { position: absolute; inset: 0; height: 100%; padding: 0; opacity: 0; }
+  .catalog-sort:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .catalog-more { flex-direction: column; margin-top: 44px; }
+}
+
+/* Keep filter coordinates above row one while navigating the grid by D-pad.
+   A sticky bar otherwise overtakes cards that have scrolled above the viewport. */
+.page:has(.catalog-grid :focus-visible) .catalog-controls {
+  position: relative;
+  top: auto;
+}
+.catalog-controls :focus-visible { outline-offset: -4px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .spread:hover .spread__art { transform: none; }
+}
+:root[data-reduced-motion="true"] .spread:hover .spread__art { transform: none; }

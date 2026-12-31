@@ -2,6 +2,9 @@
 //   - cloudflare-worker/src/quick-page.js  (exported string for the Cloudflare Worker)
 //   - crates/sc-cli/assets/quick_remote.html (included by the LAN gateway /r/<key>)
 // Source: ui/quick/remote.html. Pure ES5 JS (var/function), no external requests.
+// Fonts are static woff2 subsets embedded as data: URLs. The LAN remote with the D-pad
+// (crates/sc-cli/src/remote_page.html) is edited by hand; only its font block between
+// /*fonts:start*/ and /*fonts:end*/ is refreshed here.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -9,7 +12,19 @@ import { createRequire } from "node:module";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const srcFile = path.join(root, "ui", "quick", "remote.html");
-const html = fs.readFileSync(srcFile, "utf8");
+
+const CYR = "U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116";
+const LAT = "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD";
+const fontFaces = [["KadrUI", "onest", 500], ["KadrUI", "onest", 600], ["KadrUI", "onest", 700]]
+  .flatMap(([family, pkg, weight]) => [["cyrillic", CYR], ["latin", LAT]].map(([subset, range]) => {
+    const file = path.join(root, "ui", "node_modules", "@fontsource", pkg, "files", `${pkg}-${subset}-${weight}-normal.woff2`);
+    return `@font-face{font-family:"${family}";font-weight:${weight};font-display:swap;src:url(data:font/woff2;base64,${fs.readFileSync(file, "base64")}) format("woff2");unicode-range:${range};}`;
+  }))
+  .join("\n");
+
+const source = fs.readFileSync(srcFile, "utf8");
+if (!source.includes("/*__FONTS__*/")) throw new Error("remote.html: /*__FONTS__*/ placeholder is missing");
+const html = source.replace("/*__FONTS__*/", () => fontFaces);
 
 if (!/<html/i.test(html) || !html.includes("/r/")) throw new Error("remote.html looks wrong");
 
@@ -50,3 +65,10 @@ fs.writeFileSync(
 );
 
 console.log(`quick remote: ${(Buffer.byteLength(html) / 1024).toFixed(1)} KiB -> ${path.relative(root, outLan)}, ${path.relative(root, outWorker)}`);
+
+const padFile = path.join(root, "crates", "sc-cli", "src", "remote_page.html");
+const pad = fs.readFileSync(padFile, "utf8");
+const fontBlock = /\/\*fonts:start\*\/[\s\S]*?\/\*fonts:end\*\//;
+if (!fontBlock.test(pad)) throw new Error("remote_page.html: font block markers are missing");
+fs.writeFileSync(padFile, pad.replace(fontBlock, () => `/*fonts:start*/\n${fontFaces}\n/*fonts:end*/`), "utf8");
+console.log(`LAN remote fonts: ${(fontFaces.length / 1024).toFixed(0)} KiB -> ${path.relative(root, padFile)}`);

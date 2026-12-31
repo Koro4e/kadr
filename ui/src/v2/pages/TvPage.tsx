@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
-import {
-  ChevronRight, Cloud, Film, KeyRound, MonitorPlay, Play, Power, RefreshCw, Smartphone, Tv,
-} from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { CircleAlert, Film, KeyRound, Play, RefreshCw, Smartphone, Tv } from "lucide-react";
+import { resolveArtwork } from "../../artworkUrls";
 import { displayTitle } from "../../data";
 import { CastRemote } from "../../cast/CastRemote";
 import { useApp } from "../state/AppContext";
+import { useAmbient } from "../lib/ambient";
+import { resolvedTheme, usePrefs } from "../lib/prefs";
 import { navigate } from "../lib/router";
 import { openSourcePicker } from "../lib/sourcePicker";
 import { pickTvUrl, readNativeServerInfo } from "../lib/native";
@@ -23,7 +24,6 @@ export default function TvPage() {
   // (otherwise a mere visit would silently redirect every catalog Play to TV).
   const [view, setView] = useState<OutputMode>("tv");
   const [tvUrl, setTvUrl] = useState<string | null>(null);
-  const [copiedTvUrl, setCopiedTvUrl] = useState(false);
   const { requestAutoClaim, cancelAutoClaim } = cast;
 
   const receiver = cast.activeReceiver;
@@ -73,17 +73,6 @@ export default function TvPage() {
       window.clearInterval(t);
     };
   }, [cast.linked, cast.cloud, lang]);
-
-  const copyText = async (text: string | null, done: (v: boolean) => void) => {
-    if (!text) return;
-    try {
-      await navigator.clipboard.writeText(text);
-      done(true);
-      window.setTimeout(() => done(false), 1800);
-    } catch {
-      // clipboard may be blocked in an insecure context
-    }
-  };
 
   // Explicit user gesture on the segment only: persist the global output pref.
   const onPickOutput = (mode: OutputMode) => {
@@ -158,115 +147,113 @@ export default function TvPage() {
     });
   };
 
+  // Кадр фильма, который сейчас на телевизоре: он же задаёт цвет прогресса и света.
+  const remoteView = view === "tv" && linked && Boolean(receiver);
+  const nowItem = receiver?.now || cast.load?.item;
+  const nowTitle = nowItem?.title_id ? app.catalogById.get(nowItem.title_id) : undefined;
+  const nowArt = nowTitle ? resolveArtwork(nowTitle) : { poster: null, backdrop: null };
+  const nowImage = nowArt.backdrop ?? nowItem?.poster ?? null;
+  const deviceArt = useMemo(() => {
+    for (const title of app.catalog) {
+      const art = resolveArtwork(title).backdrop;
+      if (art) return art;
+    }
+    return null;
+  }, [app.catalog]);
+  const [brokenDeviceArt, setBrokenDeviceArt] = useState<string | null>(null);
+  const showDeviceArt = Boolean(deviceArt) && brokenDeviceArt !== deviceArt;
+  useAmbient(remoteView ? nowImage : null, resolvedTheme(usePrefs().theme));
+
   return (
-    <div className={`page tv-page${view === "tv" && linked && receiver ? " tv-page--remote" : ""}`}>
+    <div className={`page tv-page${remoteView ? " tv-page--remote" : ""}`}>
       <header className="page-head tv-head">
-        <div>
-          <div className="eyebrow page-head__eyebrow">{ru ? "Телевизор" : "TV"}</div>
+        <div className="tv-head__text">
           <h1 className="page-title">
             {view === "tv"
               ? linked ? (ru ? "Ваш пульт" : "Your remote") : ru ? "Большой экран" : "The big screen"
               : ru ? "Где смотреть" : "Where to watch"}
           </h1>
-          <p className="page-head__sub">
-            {view === "tv"
-              ? ru
-                ? "Фильмы запускаются на телевизоре, а управление остаётся в приложении."
-                : "Films play on your TV while the controls stay in this app."
-              : ru
-                ? "Плеер работает прямо в KADR. Переключите вывод, когда захотите смотреть на телевизоре."
-                : "Playback happens right inside KADR. Switch the output whenever you want to watch on TV."}
-          </p>
+          {!remoteView && (
+            <p className="page-head__sub">
+              {view === "tv"
+                ? ru
+                  ? "Откройте KADR‑ТВ на телевизоре в той же Wi‑Fi сети — телефон найдёт его сам. Фильм пойдёт на экране, а управление останется в приложении."
+                  : "Open KADR TV on your television on the same Wi-Fi network — this phone will find it automatically. The film plays on the TV while the controls stay in this app."
+                : ru
+                  ? "Плеер работает прямо в KADR. Переключите вывод, когда захотите смотреть на телевизоре."
+                  : "Playback happens right inside KADR. Switch the output whenever you want to watch on TV."}
+            </p>
+          )}
         </div>
-      </header>
-
-      <div className="tv-output">
         <Segmented<OutputMode>
+          className="tv-output"
           ariaLabel={ru ? "Куда выводить видео" : "Where to play video"}
           value={view}
           onChange={(mode) => onPickOutput(mode)}
           options={[
             {
               value: "device",
-              label: (
-                <span className="tv-output__opt">
-                  <Smartphone size={16} strokeWidth={1.7} aria-hidden="true" />
-                  <span>
-                    <strong>{ru ? "На этом устройстве" : "This device"}</strong>
-                    <em>{ru ? "плеер внутри приложения" : "in-app player"}</em>
-                  </span>
-                </span>
-              ),
+              title: ru ? "Плеер внутри приложения" : "In-app player",
+              label: <><Smartphone size={17} aria-hidden="true" /> {ru ? "На этом устройстве" : "This device"}</>,
             },
             {
               value: "tv",
-              label: (
-                <span className="tv-output__opt">
-                  <Tv size={16} strokeWidth={1.7} aria-hidden="true" />
-                  <span>
-                    <strong>{ru ? "На телевизоре" : "On TV"}</strong>
-                    <em>
-                      {cast.linked
-                        ? (online ? cast.activeReceiver?.name || (ru ? "подключён" : "connected") : `${cast.activeReceiver?.name || (ru ? "ТВ" : "TV")} · ${ru ? "не в сети" : "offline"}`)
-                        : ru ? "пульт и трансляция" : "remote & casting"}
-                    </em>
-                  </span>
-                </span>
-              ),
+              title: cast.linked
+                ? `${cast.activeReceiver?.name || (ru ? "ТВ" : "TV")}${online ? "" : ` · ${ru ? "не в сети" : "offline"}`}`
+                : ru ? "Пульт и трансляция" : "Remote & casting",
+              label: <><Tv size={17} aria-hidden="true" /> {ru ? "На телевизоре" : "On TV"}</>,
             },
           ]}
         />
-      </div>
+      </header>
 
       {view === "device" ? (
-        <section className="tv-device" aria-label={ru ? "Плеер на этом устройстве" : "Player on this device"}>
-          <div className="tv-device__art" aria-hidden="true">
-            <div className="tv-device__glow" />
-            <div className="tv-device__screen">
-              <span className="tv-device__play"><Play size={28} fill="currentColor" strokeWidth={0} /></span>
-              <span className="tv-device__bar"><span /></span>
+        <section className={`tv-device${showDeviceArt ? " on-image" : ""}`} aria-label={ru ? "Плеер на этом устройстве" : "Player on this device"}>
+          {showDeviceArt && deviceArt && (
+            <div className="tv-device__media" aria-hidden="true">
+              <img src={deviceArt} alt="" onError={() => setBrokenDeviceArt(deviceArt)} />
             </div>
-          </div>
+          )}
           <div className="tv-device__body">
-            <div className="eyebrow">{ru ? "Онлайн-плеер" : "Online player"}</div>
-            <h2 className="tv-device__title">{ru ? "Смотрите прямо здесь — на телефоне или компьютере" : "Watch right here — on your phone or computer"}</h2>
+            <h2 className="tv-device__title">{ru ? "Смотрите прямо здесь" : "Watch right here"}</h2>
             <p className="tv-device__text">
               {ru
-                ? "Один и тот же интерфейс на всех экранах. Нажмите «Смотреть» у любого фильма или серии — плеер откроется в KADR, с паузой, перемоткой, выбором озвучки и субтитров."
-                : "The same interface on every screen. Press “Watch” on any film or episode — playback opens inside KADR with pause, seeking, audio tracks and subtitles."}
+                ? "Нажмите «Смотреть» у любого фильма или серии — на телефоне или компьютере плеер откроется в KADR, с паузой, перемоткой, выбором озвучки и субтитров."
+                : "Press “Watch” on any film or episode — on your phone or computer, playback opens inside KADR with pause, seeking, audio tracks and subtitles."}
             </p>
             <ul className="tv-device__list">
-              <li><Play size={15} aria-hidden="true" /> {ru ? "Продолжение с места остановки" : "Resume where you left off"}</li>
-              <li><Film size={15} aria-hidden="true" /> {ru ? "Онлайн-источники и сериалы" : "Online sources and series"}</li>
-              <li><Tv size={15} aria-hidden="true" /> {ru ? "На телевизор можно переключиться в любой момент" : "You can switch to TV at any time"}</li>
+              <li><Play size={17} aria-hidden="true" /> {ru ? "Продолжение с места остановки" : "Resume where you left off"}</li>
+              <li><Film size={17} aria-hidden="true" /> {ru ? "Онлайн-источники и сериалы" : "Online sources and series"}</li>
+              <li><Tv size={17} aria-hidden="true" /> {ru ? "На телевизор можно переключиться в любой момент" : "You can switch to TV at any time"}</li>
             </ul>
             <div className="tv-device__actions">
-              <Button variant="primary" size="lg" onClick={() => navigate("/catalog")}>{ru ? "Открыть каталог" : "Open catalog"} <ChevronRight size={18} aria-hidden="true" /></Button>
-              <Button variant="ghost" size="lg" onClick={() => setOutput("tv")}>{ru ? "Смотреть на телевизоре" : "Watch on TV"} <Tv size={17} aria-hidden="true" /></Button>
+              <Button variant="primary" size="lg" onClick={() => navigate("/catalog")}>{ru ? "Открыть каталог" : "Open catalog"}</Button>
+              <Button size="lg" onClick={() => setOutput("tv")}><Tv size={18} aria-hidden="true" /> {ru ? "Смотреть на телевизоре" : "Watch on TV"}</Button>
             </div>
             {cast.linked && cast.activeReceiver && (
-              <div className="tv-device__paired">
-                <span className={`tv-receiver__dot${online ? " is-online" : ""}`} aria-hidden="true" />
+              <p className="tv-device__paired">
                 {ru ? "Подключён телевизор: " : "Paired TV: "}<strong>{cast.activeReceiver.name}</strong>
-              </div>
+                {!online && (ru ? ", не в сети" : ", offline")}
+              </p>
             )}
           </div>
         </section>
       ) : !cast.loaded && !receiver ? (
-        <div className="tv-remote tv-remote--loading" aria-busy="true">
-          <div className="tv-remote__stage">
-            <Skeleton className="tv-skel tv-skel--poster" />
-            <div className="tv-skel-body"><Skeleton className="tv-skel tv-skel--line" /><Skeleton className="tv-skel tv-skel--title" /></div>
+        <div className="tv-remote__grid tv-loading" aria-busy="true" aria-label={ru ? "Загрузка" : "Loading"}>
+          <Skeleton className="tv-loading__stage" />
+          <div className="tv-loading__pad">
+            <Skeleton className="tv-loading__main" />
+            <Skeleton /><Skeleton /><Skeleton />
           </div>
-          <Skeleton className="tv-skel tv-skel--pad" />
         </div>
       ) : linked && receiver ? (
-        <div className="tv-remote-wrap">
+        <>
           <CastRemote
             ru={ru}
             receiver={receiver}
             cloud={cast.cloud}
             load={cast.load}
+            backdrop={nowArt.backdrop}
             pendingRequest={cast.pendingRequest}
             externalBusy={app.tvCastStatus.busy}
             externalError={app.tvCastStatus.error}
@@ -289,93 +276,55 @@ export default function TvPage() {
           />
 
           <div className="tv-morebar">
-            <button
-              type="button"
-              className="tv-linkbtn"
-              onClick={() => { setShowDevices((v) => !v); void cast.refresh(); }}
+            <Button
               aria-expanded={showDevices}
+              onClick={() => { setShowDevices((v) => !v); void cast.refresh(); }}
             >
-              <Tv size={15} aria-hidden="true" /> {ru ? "Подключить другой телевизор" : "Connect another TV"}
-            </button>
-            <span className="tv-morebar__hint">
-              <MonitorPlay size={14} aria-hidden="true" /> {ru ? "Код с экрана ТВ нужен только если автопоиск не сработал." : "A TV code is only needed if auto-discovery didn’t work."}
-            </span>
+              <Tv size={18} aria-hidden="true" /> {ru ? "Подключить другой телевизор" : "Connect another TV"}
+            </Button>
+            <Button variant="quiet" onClick={() => void cast.refresh()}>
+              <RefreshCw size={17} aria-hidden="true" /> {ru ? "Обновить" : "Refresh"}
+            </Button>
           </div>
 
           {showDevices && (
-            <div className="tv-more">
-              <div className="tv-more__head">
-                <div>
-                  <div className="tv-more__title">{ru ? "Подключиться к другому экрану" : "Pair with another screen"}</div>
-                  <p className="tv-more__hint">{ru ? "Выберите найденный телевизор или введите код с его экрана — текущая связь заменится." : "Pick a discovered TV or enter the code from its screen — it replaces the current link."}</p>
-                </div>
-                <Button variant="quiet" size="sm" onClick={() => { setShowDevices(false); void cast.refresh(); }}><RefreshCw size={15} aria-hidden="true" /> {ru ? "Обновить" : "Refresh"}</Button>
-              </div>
-              <ConnectFlow />
-            </div>
+            <section className="tv-more">
+              <h2 className="tv-more__title">{ru ? "Другой экран" : "Another screen"}</h2>
+              <p className="tv-more__hint">{ru ? "Выберите найденный телевизор или введите код с его экрана — текущая связь заменится." : "Pick a discovered TV or enter the code from its screen — it replaces the current link."}</p>
+              <ConnectFlow address={tvUrl} />
+            </section>
           )}
-        </div>
+        </>
       ) : (
-        <div className="tv-connect-wrap">
+        <div className="tv-setup">
           {app.tvCastStatus.error && (
             <div className="tv-error" role="alert">
-              <span>{app.tvCastStatus.error}</span>
-              <span className="tv-remote__alert-actions">
-                {pendingQueued && <button type="button" onClick={retryPending} disabled={app.tvCastStatus.busy}>{ru ? "Повторить" : "Retry"}</button>}
-                <button type="button" onClick={app.clearTvCastError}>{ru ? "Скрыть" : "Dismiss"}</button>
+              <CircleAlert size={18} aria-hidden="true" />
+              <span className="tv-error__text">{app.tvCastStatus.error}</span>
+              <span className="tv-error__actions">
+                {pendingQueued && <button type="button" className="btn btn--sm" onClick={retryPending} disabled={app.tvCastStatus.busy}>{ru ? "Повторить" : "Retry"}</button>}
+                <button type="button" className="btn btn--sm" onClick={app.clearTvCastError}>{ru ? "Скрыть" : "Dismiss"}</button>
               </span>
             </div>
           )}
           {pendingQueued && (
-            <div className="tv-pending tv-pending--page">
-              <div className="tv-pending__eyebrow">{ru ? "Ждёт отправки" : "Queued"}</div>
+            <div className="tv-pending">
+              <div className="tv-pending__label">{ru ? "Ждёт отправки" : "Queued"}</div>
               <div className="tv-pending__name">{queuedTitle || (ru ? "Выбранный фильм" : "Selected film")}</div>
               <p className="tv-pending__text">
                 {ru
-                  ? "Подключите телевизор — и фильм запустится на нём сразу после ввода кода."
-                  : "Pair your TV and the film will start on it as soon as the code is accepted."}
+                  ? "Подключите телевизор — и фильм запустится на нём сразу."
+                  : "Pair your TV and the film will start on it right away."}
               </p>
             </div>
           )}
-          <div className="tv-connect-card">
-            <div className="tv-connect-card__head">
-              <span className="tv-connect-card__icon" aria-hidden="true"><Power size={20} strokeWidth={1.6} /></span>
-              <div>
-                <h2 className="tv-connect-card__title">{ru ? "Подключите телевизор" : "Connect your TV"}</h2>
-                <p className="tv-connect-card__sub">
-                  {ru
-                    ? "Откройте KADR‑ТВ на телевизоре в той же Wi‑Fi сети — телефон найдёт его сам. Код нужен только для ручного подключения."
-                    : "Open KADR TV on your television on the same Wi-Fi network — this phone will find it automatically. A code is only needed for manual pairing."}
-                </p>
-              </div>
-            </div>
-            <ConnectFlow autoFocus={false} />
-          </div>
-          {tvUrl && !cast.cloud && (
-            <div className="tv-bookmark" role="note">
-              <div className="tv-bookmark__head">
-                <span className="tv-bookmark__kicker">{ru ? "Адрес для телевизора" : "TV address"}</span>
-                <span className="tv-bookmark__badge">{ru ? "прямой IP в вашей Wi‑Fi сети" : "direct IP on your Wi‑Fi"}</span>
-              </div>
-              <div className="tv-bookmark__row">
-                <code className="tv-bookmark__url" data-tv-url="">{tvUrl}</code>
-                <button type="button" className="tv-bookmark__copy" onClick={() => void copyText(tvUrl, setCopiedTvUrl)}>
-                  {copiedTvUrl ? (ru ? "Скопировано" : "Copied") : ru ? "Скопировать" : "Copy"}
-                </button>
-              </div>
-              <p className="tv-bookmark__hint">
-                {ru
-                  ? "Откройте этот адрес в браузере на телевизоре или ТВ‑приставке в той же Wi‑Fi сети. Это прямой IP телефона — адреса с окончанием .local для него не нужны."
-                  : "Open this address in the browser on the TV or TV box on the same Wi‑Fi network. This is the phone’s direct IP — no .local name lookup is needed."}
-              </p>
-            </div>
-          )}
-          <div className="tv-connect-foot">
-            <button type="button" className="tv-linkbtn" onClick={() => app.openTvSheet("pair")}>
-              <KeyRound size={15} aria-hidden="true" /> {ru ? "Ввести код в отдельном окне" : "Enter code in a dialog"}
-            </button>
-            <span className="tv-connect-foot__sep" aria-hidden="true">·</span>
-            <span className="tv-connect-foot__hint"><Cloud size={14} aria-hidden="true" /> {ru ? "Плеер на этом устройстве остаётся доступен — переключите вывод выше." : "In-app playback stays available — switch the output above."}</span>
+          <h2 className="sr-only">{ru ? "Подключите телевизор" : "Connect your TV"}</h2>
+          <ConnectFlow autoFocus={false} address={tvUrl} />
+          <div className="tv-setup__foot">
+            <Button variant="quiet" onClick={() => app.openTvSheet("pair")}>
+              <KeyRound size={17} aria-hidden="true" /> {ru ? "Ввести код в отдельном окне" : "Enter code in a dialog"}
+            </Button>
+            <p>{ru ? "Плеер на этом устройстве остаётся доступен — переключите вывод выше." : "In-app playback stays available — switch the output above."}</p>
           </div>
         </div>
       )}

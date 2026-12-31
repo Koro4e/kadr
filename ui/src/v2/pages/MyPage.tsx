@@ -6,22 +6,17 @@ import {
   useState,
   type FormEvent,
   type ReactNode,
+  type RefObject,
 } from "react";
+import { createPortal } from "react-dom";
 import {
   ArrowLeft,
-  Baby,
   Bookmark,
-  CalendarDays,
   Check,
   ChevronRight,
   CircleAlert,
-  Clapperboard,
-  Clock,
   Eye,
-  Film,
-  Folder,
   Heart,
-  Info,
   KeyRound,
   Lock,
   Pencil,
@@ -67,6 +62,7 @@ import {
   Spinner,
   Switch,
   TitleCard,
+  WideCard,
 } from "../components/ui";
 import {
   addToCollection,
@@ -94,6 +90,8 @@ import {
   type KidsPersist,
 } from "../../components/kidsPolicy";
 import { cn } from "../lib/cn";
+import { useAmbient } from "../lib/ambient";
+import { resolvedTheme, usePrefs } from "../lib/prefs";
 
 /* ── page model ───────────────────────────────────────────── */
 
@@ -211,15 +209,28 @@ export default function MyPage({ tab }: { tab?: string }) {
     collections: collectionsCount,
   };
 
+  const tabsRef = useRef<HTMLDivElement>(null);
+  const [tools, setTools] = useState<HTMLElement | null>(null);
+
+  // На телефоне лента разделов длиннее экрана: выбранный всегда виден.
+  useEffect(() => {
+    const row = tabsRef.current;
+    const current = row?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (!row || !current) return;
+    row.scrollLeft = current.offsetLeft - (row.clientWidth - current.offsetWidth) / 2;
+  }, [active]);
+
   return (
     <div className="page my-page">
       <header className="my-head">
-        <p className="eyebrow">Личное</p>
-        <h1 className="page-title my-title">Моё</h1>
-        <p className="my-sub">{TAB_SUBTITLES[active]}</p>
+        <div className="my-head__copy">
+          <h1 className="page-title">Моё</h1>
+          <p className="my-head__sub">{TAB_SUBTITLES[active]}</p>
+        </div>
+        <div className="my-head__tools" ref={setTools} />
       </header>
 
-      <div className="scroll-row my-tabs" role="tablist" aria-label="Разделы личного">
+      <div className="scroll-row my-tabs" role="tablist" aria-label="Разделы личного" ref={tabsRef}>
         {TABS.map((item) => {
           const isActive = item.key === active;
           const count = counts[item.key];
@@ -251,23 +262,82 @@ export default function MyPage({ tab }: { tab?: string }) {
         role="tabpanel"
         aria-labelledby={`my-tab-${active}`}
       >
-        {active === "continue" && <ContinueTab />}
+        {active === "continue" && <ContinueTab tools={tools} />}
         {active === "watchlist" && <WatchlistTab />}
         {active === "favorites" && <FavoritesTab />}
         {active === "ratings" && <RatingsTab />}
-        {active === "collections" && <CollectionsTab onCountChange={setCollectionsCount} />}
-        {active === "calendar" && <CalendarTab />}
+        {active === "collections" && <CollectionsTab tools={tools} onCountChange={setCollectionsCount} />}
+        {active === "calendar" && <CalendarTab tools={tools} />}
         {active === "kids" && <KidsTab />}
       </section>
     </div>
   );
 }
 
+/* ── shared pieces ────────────────────────────────────────── */
+
+/** Действие раздела живёт в шапке страницы, рядом с заголовком. */
+function HeadTools({ slot, children }: { slot: HTMLElement | null; children: ReactNode }) {
+  return slot ? createPortal(children, slot) : null;
+}
+
+/** Кадр, который не ломается без картинки: вместо неё — название. */
+function Art({ src, name, className }: { src: string | null | undefined; name: string; className?: string }) {
+  const [failed, setFailed] = useState(false);
+  useEffect(() => setFailed(false), [src]);
+  return (
+    <span className={cn("my-art", className)}>
+      {src && !failed ? (
+        <img src={src} alt="" loading="lazy" decoding="async" onError={() => setFailed(true)} />
+      ) : (
+        <span className="poster__fallback">{name}</span>
+      )}
+    </span>
+  );
+}
+
+type GhostKind = "frames" | "posters" | "scores" | "covers" | "days";
+
+/** Пустой раздел: справа силуэт того, что здесь появится. */
+function MyEmpty({ ghost, children }: { ghost: GhostKind; children: ReactNode }) {
+  const today = new Date();
+  const labels =
+    ghost === "scores"
+      ? ["10", "9", "8"]
+      : ghost === "days"
+        ? [0, 1, 2].map((n) => String(addDays(today, n).getDate()))
+        : ["", "", ""];
+  return (
+    <div className="my-empty">
+      {children}
+      <div className={`my-ghost my-ghost--${ghost}`} aria-hidden="true">
+        {labels.map((label, i) => (
+          <span className="my-ghost__item" key={i}>
+            {label && <span className="my-ghost__num">{label}</span>}
+            {ghost === "covers" ? (
+              <>
+                <i />
+                <i />
+                <i />
+              </>
+            ) : (
+              <i />
+            )}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 /* ── 1. Continue watching ─────────────────────────────────── */
 
-function ContinueTab() {
+function ContinueTab({ tools }: { tools: HTMLElement | null }) {
   const app = useApp();
   const [refreshing, setRefreshing] = useState(false);
+  const lead = app.continueList[0];
+  const leadArt = lead ? resolveArtwork(app.catalogById.get(lead.title?.id || lead.progress.title_id) ?? lead.title) : null;
+  useAmbient(leadArt?.backdrop ?? leadArt?.poster, resolvedTheme(usePrefs().theme));
 
   const handleRefresh = async () => {
     if (refreshing) return;
@@ -283,9 +353,8 @@ function ContinueTab() {
 
   if (app.continueList.length === 0) {
     return (
-      <div className="my-empty-frame">
+      <MyEmpty ghost="frames">
         <EmptyState
-          icon={<Clapperboard size={26} strokeWidth={1.4} />}
           title="Вы ещё ничего не смотрели"
           text="Начните с любой картины из каталога — KADR запомнит серию и место, на котором вы остановились."
           action={
@@ -294,30 +363,24 @@ function ContinueTab() {
             </a>
           }
         />
-      </div>
+      </MyEmpty>
     );
   }
 
   return (
     <>
-      <div className="my-toolbar">
-        <p className="my-toolbar__note">Можно продолжить с того же места.</p>
-        <Button
-          variant="ghost"
-          size="sm"
-          className="my-tool-btn"
-          onClick={() => void handleRefresh()}
-          disabled={refreshing}
-        >
-          <RefreshCw size={15} className={cn(refreshing && "is-spinning")} aria-hidden="true" />
+      <HeadTools slot={tools}>
+        <Button onClick={() => void handleRefresh()} disabled={refreshing}>
+          <RefreshCw size={17} className={cn(refreshing && "is-spinning")} aria-hidden="true" />
           {refreshing ? "Обновляем…" : "Обновить"}
         </Button>
-      </div>
-      <div className="my-continue-grid">
+      </HeadTools>
+      <div className="my-continue">
         {app.continueList.map((entry, index) => (
           <ContinueCard
             key={`${entry.progress.title_id || entry.title.id}-${entry.progress.episode_id ?? ""}-${entry.progress.season ?? ""}-${entry.progress.episode ?? ""}-${index}`}
             entry={entry}
+            lead={index === 0}
           />
         ))}
       </div>
@@ -325,7 +388,7 @@ function ContinueTab() {
   );
 }
 
-function ContinueCard({ entry }: { entry: ContinueEntry }) {
+function ContinueCard({ entry, lead }: { entry: ContinueEntry; lead: boolean }) {
   const app = useApp();
   const { lang } = app;
   const progress: ApiProgress = entry.progress;
@@ -336,7 +399,8 @@ function ContinueCard({ entry }: { entry: ContinueEntry }) {
   const name = displayTitle(title, lang);
   const href = hrefFor(titleHref(titleId));
   const hasEpisode = progress.season != null && progress.episode != null;
-  const episodeCode = hasEpisode ? `S${progress.season ?? 1} E${progress.episode}` : "";
+  const episode = hasEpisode ? `Сезон ${progress.season ?? 1}, серия ${progress.episode}` : "";
+  const art = resolveArtwork(title);
   const ratio = progressRatio(progress);
   const percent = Math.round(ratio * 100);
   const hasDuration = Number.isFinite(progress.duration_secs) && progress.duration_secs > 0;
@@ -359,28 +423,24 @@ function ContinueCard({ entry }: { entry: ContinueEntry }) {
     });
   };
 
-  return (
-    <article className="my-continue-card">
-      <a className="my-continue__poster" href={href} tabIndex={-1} aria-hidden="true">
-        <Poster title={title} lang={lang} />
-      </a>
-      <div className="my-continue__body">
-        <div className="my-continue__kicker">
-          {hasEpisode && <span className="my-continue__ep">{episodeCode}</span>}
-          <span>{kindWord(title)}</span>
-          {title.year ? <span>· {title.year}</span> : null}
-        </div>
-        <h3 className="my-continue__name">
-          <a href={href}>{name}</a>
-        </h3>
+  const facts = [episode, kindWord(title), title.year ? String(title.year) : ""].filter(Boolean);
 
-        <div className="my-continue__progress">
-          <div className="my-progress__row">
-            <span>
-              <strong className="my-progress__pct">{percent}%</strong> просмотрено
-            </span>
-            <span>{hasDuration ? formatRemaining(remaining, lang) : "Длительность неизвестна"}</span>
-          </div>
+  return (
+    <article className={cn("my-resume", lead && "my-resume--lead on-image")}>
+      <a className="my-resume__media" href={href} tabIndex={-1} aria-hidden="true">
+        <Art src={art.backdrop ?? art.poster} name={lead ? "" : name} />
+      </a>
+      <div className="my-resume__body">
+        <h2 className={cn("my-resume__name", name.length > 22 && "is-long")}>
+          <a href={href}>{name}</a>
+        </h2>
+        <p className="my-resume__facts">
+          {facts.map((fact) => (
+            <span key={fact}>{fact}</span>
+          ))}
+        </p>
+
+        <div className="my-progress">
           <div
             className="my-progress__track"
             role="progressbar"
@@ -391,22 +451,26 @@ function ContinueCard({ entry }: { entry: ContinueEntry }) {
           >
             <span className="my-progress__fill" style={{ width: `${Math.max(0, Math.min(100, percent))}%` }} />
           </div>
-          {hasDuration && (
-            <div className="my-progress__times" aria-hidden="true">
-              <span>{formatTime(Math.max(0, progress.position_secs))}</span>
-              <span>{formatTime(progress.duration_secs)}</span>
-            </div>
-          )}
+          <div className="my-progress__row">
+            <span>
+              <strong>{percent}%</strong>
+              {hasDuration && (
+                <span aria-hidden="true">
+                  {formatTime(Math.max(0, progress.position_secs))} из {formatTime(progress.duration_secs)}
+                </span>
+              )}
+            </span>
+            <span>{hasDuration ? formatRemaining(remaining, lang) : "Длительность неизвестна"}</span>
+          </div>
         </div>
 
-        <div className="my-continue__actions">
-          <Button variant="primary" className="my-continue__play" onClick={handlePlay}>
-            <Play size={15} fill="currentColor" strokeWidth={0} aria-hidden="true" />
+        <div className="my-resume__actions">
+          <Button variant="primary" size={lead ? "lg" : "md"} className="my-resume__play" onClick={handlePlay}>
+            <Play size={lead ? 18 : 15} fill="currentColor" strokeWidth={0} aria-hidden="true" />
             Продолжить
           </Button>
-          <a className="my-continue__details" href={href}>
+          <a className={cn("btn", lead && "btn--lg")} href={href} aria-label={`Подробнее: ${name}`}>
             Подробнее
-            <ChevronRight size={15} aria-hidden="true" />
           </a>
         </div>
       </div>
@@ -428,9 +492,8 @@ function WatchlistTab() {
 
   if (titles.length === 0) {
     return (
-      <div className="my-empty-frame">
+      <MyEmpty ghost="posters">
         <EmptyState
-          icon={<Bookmark size={25} strokeWidth={1.4} />}
           title="Список пуст"
           text="Отмечайте фильмы и сериалы закладкой — они появятся здесь и дождутся своего вечера."
           action={
@@ -439,7 +502,7 @@ function WatchlistTab() {
             </a>
           }
         />
-      </div>
+      </MyEmpty>
     );
   }
 
@@ -459,7 +522,7 @@ function WatchlistTab() {
                 void app.toggleWatchlist(title.id);
               }}
             >
-              <Bookmark size={17} strokeWidth={1.8} aria-hidden="true" />
+              <Bookmark size={18} fill="currentColor" strokeWidth={0} aria-hidden="true" />
             </button>
           </div>
         );
@@ -480,9 +543,8 @@ function FavoritesTab() {
 
   if (titles.length === 0) {
     return (
-      <div className="my-empty-frame">
+      <MyEmpty ghost="frames">
         <EmptyState
-          icon={<Heart size={25} strokeWidth={1.4} />}
           title="В избранном пока пусто"
           text="Нажмите на сердце на странице фильма — он появится здесь и будет всегда под рукой."
           action={
@@ -491,27 +553,27 @@ function FavoritesTab() {
             </a>
           }
         />
-      </div>
+      </MyEmpty>
     );
   }
 
   return (
-    <div className="my-grid">
+    <div className="my-frames">
       {titles.map((title) => {
         const name = displayTitle(title, app.lang);
         return (
           <div className="my-shelf-card" key={title.id}>
-            <TitleCard title={title} lang={app.lang} />
+            <WideCard title={title} lang={app.lang} />
             <button
               type="button"
-              className="my-remove my-remove--fav"
+              className="my-remove"
               aria-label={`Убрать «${name}» из избранного`}
               title="Убрать из избранного"
               onClick={() => {
                 void app.toggleFavorite(title.id);
               }}
             >
-              <Heart size={17} fill="currentColor" strokeWidth={0} aria-hidden="true" />
+              <Heart size={18} fill="currentColor" strokeWidth={0} aria-hidden="true" />
             </button>
           </div>
         );
@@ -580,9 +642,8 @@ function RatingsTab() {
 
   if (rows.length === 0) {
     return (
-      <div className="my-empty-frame">
+      <MyEmpty ghost="scores">
         <EmptyState
-          icon={<Star size={25} strokeWidth={1.4} />}
           title="Вы ещё не оценивали фильмы"
           text="Ставьте оценки от 1 до 10 и отмечайте просмотренное — здесь появится ваш личный дневник кино."
           action={
@@ -591,90 +652,66 @@ function RatingsTab() {
             </a>
           }
         />
-      </div>
+      </MyEmpty>
     );
   }
 
   return (
     <>
-      <div className="my-toolbar">
-        <p className="my-toolbar__note">Личный дневник: оценки и отметки о просмотре.</p>
-      </div>
-
-      <div className="my-rating-list">
+      <div className="my-diary">
         {rows.map(({ rating, title }) => {
           const name = displayTitle(title, lang);
           const href = hrefFor(titleHref(title.id));
-          const meta = [title.year ? String(title.year) : "", kindWord(title)].filter(Boolean).join(" · ");
+          const meta = [title.year ? String(title.year) : "", kindWord(title)].filter(Boolean);
           const isWatchedBusy = watchedBusyId === rating.title_id;
           return (
-            <article className="my-rating-row" key={rating.title_id}>
-              <a className="my-rating-poster" href={href} tabIndex={-1} aria-hidden="true">
+            <article className="my-entry" key={rating.title_id}>
+              {rating.rating != null ? (
+                <div className="my-entry__score" role="img" aria-label={`Ваша оценка: ${rating.rating} из 10`}>
+                  {rating.rating}
+                </div>
+              ) : (
+                <div className="my-entry__score my-entry__score--none">Без оценки</div>
+              )}
+              <a className="my-entry__poster" href={href} tabIndex={-1} aria-hidden="true">
                 <Poster title={title} lang={lang} />
               </a>
-              <div className="my-rating-body">
-                <div className="my-rating-top">
-                  <div className="my-rating-info">
-                    <h3 className="my-rating-name">
-                      <a href={href}>{name}</a>
-                    </h3>
-                    <div className="my-rating-meta">
-                      <span>{meta}</span>
-                      {rating.watched && (
-                        <span className="my-badge my-badge--done">
-                          <Check size={12} strokeWidth={2.2} aria-hidden="true" />
-                          Просмотрено
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                  {rating.rating != null ? (
-                    <div className="my-rating-score" aria-label={`Ваша оценка: ${rating.rating} из 10`}>
-                      <span className="my-rating-score__num serif" aria-hidden="true">
-                        {rating.rating}
-                      </span>
-                      <span className="my-rating-score__den" aria-hidden="true">
-                        /10
-                      </span>
-                    </div>
-                  ) : (
-                    <span className="my-rating-score-empty">Без оценки</span>
+              <div className="my-entry__info">
+                <h2 className="my-entry__name">
+                  <a href={href}>{name}</a>
+                </h2>
+                <p className="my-entry__meta">
+                  {meta.map((fact) => (
+                    <span key={fact}>{fact}</span>
+                  ))}
+                  {rating.watched && (
+                    <span className="my-entry__done">
+                      <Check size={15} strokeWidth={2.4} aria-hidden="true" />
+                      Просмотрено
+                    </span>
                   )}
-                </div>
-
-                <div className="my-rating-actions">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    aria-label={rating.rating != null ? `Изменить оценку: ${name}` : `Оценить: ${name}`}
-                    onClick={() => setEditId(rating.title_id)}
-                  >
-                    {rating.rating != null ? (
-                      <Pencil size={14} aria-hidden="true" />
-                    ) : (
-                      <Star size={14} aria-hidden="true" />
-                    )}
-                    {rating.rating != null ? "Изменить оценку" : "Оценить"}
-                  </Button>
-                  <Button
-                    variant={rating.watched ? "soft" : "ghost"}
-                    size="sm"
-                    className={cn("my-watched-btn", rating.watched && "is-on")}
-                    aria-pressed={rating.watched}
-                    aria-label={rating.watched ? `Снять отметку о просмотре: ${name}` : `Отметить просмотр: ${name}`}
-                    disabled={isWatchedBusy}
-                    onClick={() => {
-                      void toggleWatched(rating);
-                    }}
-                  >
-                    {rating.watched ? (
-                      <Check size={15} aria-hidden="true" />
-                    ) : (
-                      <Eye size={15} aria-hidden="true" />
-                    )}
-                    {rating.watched ? "Снять отметку" : "Отметить просмотр"}
-                  </Button>
-                </div>
+                </p>
+              </div>
+              <div className="my-entry__actions">
+                <Button
+                  aria-label={rating.rating != null ? `Изменить оценку: ${name}` : `Оценить: ${name}`}
+                  onClick={() => setEditId(rating.title_id)}
+                >
+                  {rating.rating != null ? <Pencil size={16} aria-hidden="true" /> : <Star size={16} aria-hidden="true" />}
+                  {rating.rating != null ? "Изменить оценку" : "Оценить"}
+                </Button>
+                <Button
+                  variant="quiet"
+                  aria-pressed={rating.watched}
+                  aria-label={rating.watched ? `Снять отметку о просмотре: ${name}` : `Отметить просмотр: ${name}`}
+                  disabled={isWatchedBusy}
+                  onClick={() => {
+                    void toggleWatched(rating);
+                  }}
+                >
+                  {rating.watched ? <X size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
+                  {rating.watched ? "Снять отметку" : "Отметить просмотр"}
+                </Button>
               </div>
             </article>
           );
@@ -689,7 +726,7 @@ function RatingsTab() {
                 <Poster title={editEntry.title} lang={lang} />
               </div>
               <div className="my-rate-film__copy">
-                <div className="my-rate-film__name serif">{displayTitle(editEntry.title, lang)}</div>
+                <div className="my-rate-film__name">{displayTitle(editEntry.title, lang)}</div>
                 <div className="my-rate-film__meta">
                   {currentScore != null ? `Сейчас: ${currentScore} из 10` : "Оценка ещё не выставлена"}
                   {editEntry.rating.watched ? " · Просмотрено" : ""}
@@ -725,7 +762,7 @@ function RatingsTab() {
             </div>
 
             <div className="my-sheet-actions">
-              <Button variant="ghost" onClick={handleCloseSheet} disabled={sheetBusy}>
+              <Button variant="soft" onClick={handleCloseSheet} disabled={sheetBusy}>
                 Отмена
               </Button>
               {currentScore != null && (
@@ -736,7 +773,7 @@ function RatingsTab() {
                   }}
                   disabled={sheetBusy}
                 >
-                  {sheetBusy ? <Spinner className="my-btn-spinner" /> : <Trash2 size={15} aria-hidden="true" />}
+                  {sheetBusy ? <Spinner /> : <Trash2 size={15} aria-hidden="true" />}
                   Убрать оценку
                 </Button>
               )}
@@ -750,9 +787,42 @@ function RatingsTab() {
 
 /* ── 5. Collections ───────────────────────────────────────── */
 
-function CollectionsTab({ onCountChange }: { onCountChange: (count: number) => void }) {
+/** Обложка подборки: три постера 2:3 вплотную складываются ровно в кадр 2:1. */
+function CollectionCover({ titles, name }: { titles: ApiTitle[]; name: string }) {
+  const { lang } = useApp();
+  if (titles.length === 0) {
+    return (
+      <span className="my-cover my-cover--empty" aria-hidden="true">
+        {name}
+      </span>
+    );
+  }
+  if (titles.length === 1) {
+    const art = resolveArtwork(titles[0]);
+    return (
+      <span className="my-cover" aria-hidden="true">
+        <Art src={art.backdrop ?? art.poster} name={displayTitle(titles[0], lang)} />
+      </span>
+    );
+  }
+  return (
+    <span className="my-cover" aria-hidden="true">
+      {titles.slice(0, 3).map((title) => (
+        <Art key={title.id} src={resolveArtwork(title).poster} name={displayTitle(title, lang)} />
+      ))}
+    </span>
+  );
+}
+
+function CollectionsTab({
+  tools,
+  onCountChange,
+}: {
+  tools: HTMLElement | null;
+  onCountChange: (count: number) => void;
+}) {
   const app = useApp();
-  const { lang, catalog, ru, toast } = app;
+  const { lang, catalog, catalogById, ru, toast } = app;
 
   const [collections, setCollections] = useState<CollectionInfo[]>([]);
   const [loading, setLoading] = useState(true);
@@ -995,27 +1065,28 @@ function CollectionsTab({ onCountChange }: { onCountChange: (count: number) => v
     }
   };
 
+  const heroTitle = detail?.items[0];
+  const heroArt = heroTitle ? resolveArtwork(heroTitle) : null;
+  const heroImage = heroArt?.backdrop ?? heroArt?.poster ?? null;
+  useAmbient(heroImage, resolvedTheme(usePrefs().theme));
+
   let content: ReactNode;
 
   if (openCollectionId !== null) {
     const updatedLabel = detail ? formatUpdated(detail.collection.updated_at) : "";
     content = (
       <div className="my-coll-detail">
-        <div className="my-coll-detail__bar">
-          <button type="button" className="my-back" onClick={closeDetail}>
-            <ArrowLeft size={16} strokeWidth={1.7} aria-hidden="true" />
-            Все коллекции
-          </button>
-        </div>
+        <button type="button" className="btn btn--quiet my-back" onClick={closeDetail}>
+          <ArrowLeft size={18} aria-hidden="true" />
+          Все коллекции
+        </button>
 
         {!detail && detailLoading && (
           <div className="my-coll-detail__skeleton" role="status">
             <span className="sr-only">Загружаем коллекцию…</span>
-            <Skeleton className="my-skel-line my-skel-line--xs" />
-            <Skeleton className="my-skel-line my-skel-line--title" />
-            <Skeleton className="my-skel-line my-skel-line--md" />
-            <div className="my-grid my-grid--detail" aria-hidden="true">
-              {[0, 1, 2, 3].map((i) => (
+            <Skeleton className="my-coll-hero my-coll-hero--skeleton" />
+            <div className="my-grid" aria-hidden="true">
+              {[0, 1, 2, 3, 4, 5].map((i) => (
                 <Skeleton key={i} className="my-skel-poster" />
               ))}
             </div>
@@ -1024,23 +1095,18 @@ function CollectionsTab({ onCountChange }: { onCountChange: (count: number) => v
 
         {!detail && !detailLoading && detailError && (
           <div className="my-info-card">
-            <span className="my-info-card__icon" aria-hidden="true">
-              <CircleAlert size={22} strokeWidth={1.5} />
-            </span>
             <div className="my-info-card__body">
               <h2 className="my-info-card__title">Не удалось открыть коллекцию</h2>
               <p className="my-info-card__text">{detailError}</p>
               <div className="my-info-card__actions">
                 <Button
                   variant="primary"
-                  size="sm"
-                  className="my-tool-btn"
                   onClick={() => void loadDetail(openCollectionId)}
                 >
                   <RefreshCw size={15} aria-hidden="true" />
                   Попробовать снова
                 </Button>
-                <Button variant="ghost" size="sm" className="my-tool-btn" onClick={closeDetail}>
+                <Button variant="soft" onClick={closeDetail}>
                   К списку
                 </Button>
               </div>
@@ -1050,34 +1116,19 @@ function CollectionsTab({ onCountChange }: { onCountChange: (count: number) => v
 
         {detail && (
           <>
-            <header className="my-coll-hero">
+            <header className={cn("my-coll-hero", heroImage && "on-image has-art")}>
+              {heroImage && <Art className="my-coll-hero__art" src={heroImage} name="" />}
               <div className="my-coll-hero__copy">
-                <p className="eyebrow">Коллекция</p>
-                <h2 className="my-coll-hero__title">{detail.collection.name}</h2>
+                <h2 className={cn("my-coll-hero__title", detail.collection.name.length > 22 && "is-long")}>
+                  {detail.collection.name}
+                </h2>
                 {detail.collection.description && (
                   <p className="my-coll-hero__desc">{detail.collection.description}</p>
                 )}
                 <p className="my-coll-hero__meta">
-                  <span className="my-coll-hero__count">
-                    <Film size={14} strokeWidth={1.7} aria-hidden="true" />
-                    {itemsCountLabel(detail.items.length, ru)}
-                  </span>
-                  {updatedLabel && (
-                    <>
-                      <span className="my-coll-hero__dot" aria-hidden="true">
-                        ·
-                      </span>
-                      <span>Обновлена {updatedLabel}</span>
-                    </>
-                  )}
-                  {detail.missing_ids.length > 0 && (
-                    <>
-                      <span className="my-coll-hero__dot" aria-hidden="true">
-                        ·
-                      </span>
-                      <span>{detail.missing_ids.length} нет в каталоге</span>
-                    </>
-                  )}
+                  <span>{itemsCountLabel(detail.items.length, ru)}</span>
+                  {updatedLabel && <span>Обновлена {updatedLabel}</span>}
+                  {detail.missing_ids.length > 0 && <span>{detail.missing_ids.length} нет в каталоге</span>}
                 </p>
               </div>
               <div className="my-coll-hero__actions">
@@ -1093,7 +1144,7 @@ function CollectionsTab({ onCountChange }: { onCountChange: (count: number) => v
                   <Plus size={16} aria-hidden="true" />
                   Добавить фильм
                 </Button>
-                <Button variant="ghost" onClick={() => setDeleteTarget(detail.collection)}>
+                <Button onClick={() => setDeleteTarget(detail.collection)}>
                   <Trash2 size={16} aria-hidden="true" />
                   Удалить
                 </Button>
@@ -1104,12 +1155,12 @@ function CollectionsTab({ onCountChange }: { onCountChange: (count: number) => v
               <section className="my-picker" id="my-coll-picker" aria-label="Добавить фильм в коллекцию">
                 <div className="my-picker__top">
                   <div>
-                    <h3 className="my-picker__title serif">Добавить из каталога</h3>
+                    <h3 className="my-picker__title">Добавить из каталога</h3>
                     <p className="my-picker__hint">Найдите фильм или сериал по названию.</p>
                   </div>
                   <button
                     type="button"
-                    className="my-icon-btn"
+                    className="btn btn--icon"
                     aria-label="Закрыть добавление фильмов"
                     onClick={() => {
                       setPickerOpen(false);
@@ -1120,12 +1171,12 @@ function CollectionsTab({ onCountChange }: { onCountChange: (count: number) => v
                   </button>
                 </div>
                 <div className="my-picker__search">
-                  <Search size={16} strokeWidth={1.7} aria-hidden="true" />
+                  <Search size={18} aria-hidden="true" />
                   <input
                     ref={pickerInputRef}
                     id="my-picker-search"
                     type="search"
-                    className="my-picker__input"
+                    className="field my-picker__input"
                     placeholder="Название фильма или сериала"
                     aria-label="Поиск по каталогу"
                     value={pickerQuery}
@@ -1146,13 +1197,14 @@ function CollectionsTab({ onCountChange }: { onCountChange: (count: number) => v
                             onClick={() => void handleAdd(title)}
                             disabled={addingId !== null}
                           >
+                            <Art className="my-picker__poster" src={resolveArtwork(title).poster} name="" />
                             <span className="my-picker__item-main">
                               <span className="my-picker__item-name">{name}</span>
                               <span className="my-picker__item-meta">{meta}</span>
                             </span>
                             <span className="my-picker__item-icon" aria-hidden="true">
                               {addingId === title.id ? (
-                                <Spinner className="my-btn-spinner" />
+                                <Spinner />
                               ) : (
                                 <Plus size={16} strokeWidth={1.8} />
                               )}
@@ -1175,7 +1227,7 @@ function CollectionsTab({ onCountChange }: { onCountChange: (count: number) => v
             )}
 
             {detail.items.length > 0 ? (
-              <div className="my-grid my-grid--detail">
+              <div className="my-grid">
                 {detail.items.map((title) => {
                   const name = displayTitle(title, lang);
                   const isRemoving = removingId === title.id;
@@ -1191,7 +1243,7 @@ function CollectionsTab({ onCountChange }: { onCountChange: (count: number) => v
                         onClick={() => void handleRemove(title)}
                       >
                         {isRemoving ? (
-                          <Spinner className="my-btn-spinner" />
+                          <Spinner />
                         ) : (
                           <X size={17} strokeWidth={1.8} aria-hidden="true" />
                         )}
@@ -1201,9 +1253,8 @@ function CollectionsTab({ onCountChange }: { onCountChange: (count: number) => v
                 })}
               </div>
             ) : (
-              <div className="my-empty-frame">
+              <MyEmpty ghost="posters">
                 <EmptyState
-                  icon={<Folder size={26} strokeWidth={1.4} />}
                   title="В коллекции пока пусто"
                   text="Добавьте фильмы или сериалы из каталога — они появятся здесь."
                   action={
@@ -1219,7 +1270,7 @@ function CollectionsTab({ onCountChange }: { onCountChange: (count: number) => v
                     </Button>
                   }
                 />
-              </div>
+              </MyEmpty>
             )}
           </>
         )}
@@ -1233,10 +1284,9 @@ function CollectionsTab({ onCountChange }: { onCountChange: (count: number) => v
         </span>
         <div className="my-coll-grid" aria-hidden="true">
           {[0, 1, 2].map((i) => (
-            <div className="my-coll-card my-coll-skel" key={i}>
-              <Skeleton className="my-skel-line my-skel-line--xs" />
+            <div key={i}>
+              <Skeleton className="my-skel-cover" />
               <Skeleton className="my-skel-line my-skel-line--title" />
-              <Skeleton className="my-skel-line my-skel-line--md" />
               <Skeleton className="my-skel-line my-skel-line--sm" />
             </div>
           ))}
@@ -1245,9 +1295,8 @@ function CollectionsTab({ onCountChange }: { onCountChange: (count: number) => v
     );
   } else if (collections.length === 0) {
     content = (
-      <div className="my-empty-frame">
+      <MyEmpty ghost="covers">
         <EmptyState
-          icon={<Folder size={26} strokeWidth={1.4} />}
           title="Коллекций пока нет"
           text="Собирайте подборки для вечера, пересмотров или целой истории — создайте первую коллекцию прямо здесь."
           action={
@@ -1257,52 +1306,43 @@ function CollectionsTab({ onCountChange }: { onCountChange: (count: number) => v
             </Button>
           }
         />
-      </div>
+      </MyEmpty>
     );
   } else {
     content = (
       <>
-        <div className="my-toolbar">
-          <p className="my-toolbar__note">Собирайте фильмы в подборки по настроению или случаю.</p>
-          <Button variant="primary" size="sm" className="my-tool-btn" onClick={openCreateSheet}>
-            <Plus size={16} aria-hidden="true" />
+        <HeadTools slot={tools}>
+          <Button variant="primary" onClick={openCreateSheet}>
+            <Plus size={18} aria-hidden="true" />
             Создать коллекцию
           </Button>
-        </div>
+        </HeadTools>
         <div className="my-coll-grid">
-          {collections.map((collection, index) => {
+          {collections.map((collection) => {
             const updatedLabel = formatUpdated(collection.updated_at);
             const count = collection.count ?? collection.title_ids?.length ?? 0;
+            const covers = (collection.title_ids ?? [])
+              .map((id) => catalogById.get(id))
+              .filter((title): title is ApiTitle => Boolean(title));
             return (
-              <article className="my-coll-card" key={collection.id}>
-                <button type="button" className="my-coll-open" onClick={() => openCollection(collection.id)}>
-                  <span className="my-coll-index mono" aria-hidden="true">
-                    {String(index + 1).padStart(2, "0")}
-                  </span>
-                  <span className="my-coll-name serif">{collection.name}</span>
-                  {collection.description && <span className="my-coll-desc clamp-2">{collection.description}</span>}
-                  <span className="my-coll-foot">
-                    <span className="my-coll-meta">
-                      <span className="my-coll-count">
-                        <Film size={14} strokeWidth={1.7} aria-hidden="true" />
-                        {itemsCountLabel(count, ru)}
-                      </span>
-                      {updatedLabel && <span className="my-coll-date">обновлена {updatedLabel}</span>}
-                    </span>
-                    <span className="my-coll-cta" aria-hidden="true">
-                      Открыть
-                      <ChevronRight size={15} strokeWidth={1.7} />
-                    </span>
+              <article className="my-coll" key={collection.id}>
+                <button type="button" className="my-coll__open" onClick={() => openCollection(collection.id)}>
+                  <CollectionCover titles={covers} name={collection.name} />
+                  <span className="my-coll__name">{collection.name}</span>
+                  {collection.description && <span className="my-coll__desc clamp-2">{collection.description}</span>}
+                  <span className="my-coll__meta">
+                    <span>{itemsCountLabel(count, ru)}</span>
+                    {updatedLabel && <span>обновлена {updatedLabel}</span>}
                   </span>
                 </button>
                 <button
                   type="button"
-                  className="my-coll-del"
+                  className="my-remove"
                   aria-label={`Удалить коллекцию «${collection.name}»`}
                   title="Удалить коллекцию"
                   onClick={() => setDeleteTarget(collection)}
                 >
-                  <Trash2 size={17} strokeWidth={1.6} aria-hidden="true" />
+                  <Trash2 size={18} strokeWidth={1.8} aria-hidden="true" />
                 </button>
               </article>
             );
@@ -1362,13 +1402,13 @@ function CollectionsTab({ onCountChange }: { onCountChange: (count: number) => v
             </p>
           )}
           <div className="my-sheet-actions">
-            <Button variant="ghost" onClick={closeCreateSheet} disabled={creating}>
+            <Button variant="soft" onClick={closeCreateSheet} disabled={creating}>
               Отмена
             </Button>
             <Button type="submit" variant="primary" disabled={creating}>
               {creating ? (
                 <>
-                  <Spinner className="my-btn-spinner" />
+                  <Spinner />
                   Создаём…
                 </>
               ) : (
@@ -1388,11 +1428,11 @@ function CollectionsTab({ onCountChange }: { onCountChange: (count: number) => v
             Коллекция «{deleteTarget?.name}» и все отметки о фильмах в ней будут удалены. Фильмы останутся в каталоге.
           </p>
           <div className="my-sheet-actions">
-            <Button variant="ghost" onClick={closeDeleteSheet} disabled={deleting}>
+            <Button variant="soft" onClick={closeDeleteSheet} disabled={deleting}>
               Отмена
             </Button>
             <Button variant="danger" onClick={() => void handleDeleteConfirm()} disabled={deleting}>
-              {deleting ? <Spinner className="my-btn-spinner" /> : <Trash2 size={15} aria-hidden="true" />}
+              {deleting ? <Spinner /> : <Trash2 size={15} aria-hidden="true" />}
               {deleting ? "Удаляем…" : "Удалить"}
             </Button>
           </div>
@@ -1411,7 +1451,7 @@ const CALENDAR_RANGES: { value: number; label: string }[] = [
   { value: 60, label: "60 дней" },
 ];
 
-function CalendarTab() {
+function CalendarTab({ tools }: { tools: HTMLElement | null }) {
   const app = useApp();
   const [daysAhead, setDaysAhead] = useState(14);
   const [payload, setPayload] = useState<CalendarPayload | null>(null);
@@ -1498,6 +1538,7 @@ function CalendarTab() {
   }, [validItems]);
 
   let body: ReactNode;
+  let summary: ReactNode = null;
 
   if (loading || (refreshing && !payload)) {
     body = (
@@ -1518,9 +1559,6 @@ function CalendarTab() {
   } else if (unavailable) {
     body = (
       <div className="my-info-card">
-        <span className="my-info-card__icon" aria-hidden="true">
-          <CalendarDays size={22} strokeWidth={1.5} />
-        </span>
         <div className="my-info-card__body">
           <h2 className="my-info-card__title">Календарь недоступен</h2>
           <p className="my-info-card__text">
@@ -1531,7 +1569,7 @@ function CalendarTab() {
             обновить данные.
           </p>
           <div className="my-info-card__actions">
-            <Button variant="primary" size="sm" className="my-tool-btn" onClick={() => void handleRefresh()} disabled={busy}>
+            <Button variant="primary" onClick={() => void handleRefresh()} disabled={busy}>
               <RefreshCw size={15} className={cn(refreshing && "is-spinning")} aria-hidden="true" />
               Обновить календарь
             </Button>
@@ -1541,55 +1579,66 @@ function CalendarTab() {
     );
   } else if (validItems.length === 0) {
     body = (
-      <div className="my-empty-frame">
+      <MyEmpty ghost="days">
         <EmptyState
-          icon={<CalendarDays size={26} strokeWidth={1.4} />}
           title="Ближайших премьер нет"
           text="В выбранном периоде не ожидается новых серий и релизов. Загляните позже или выберите диапазон побольше."
           action={
             daysAhead < 60 ? (
-              <Button variant="ghost" onClick={() => setDaysAhead(60)}>
+              <Button variant="soft" onClick={() => setDaysAhead(60)}>
                 Показать на 60 дней
               </Button>
             ) : undefined
           }
         />
-      </div>
+      </MyEmpty>
     );
   } else {
     const total = validItems.length;
+    summary = (
+      <p className="my-cal-summary" role="status">
+        Впереди {total} {pluralRu(total, "событие", "события", "событий")}
+      </p>
+    );
     body = (
-      <>
-        <p className="my-cal-summary" role="status">
-          Впереди — <strong>{total}</strong> {pluralRu(total, "событие", "события", "событий")}
-        </p>
         <div className="my-cal-groups">
           {groups.map((group) => {
             const label = calendarDayLabel(group.date, todayKey);
+            const date = parseIsoDay(group.date);
+            const [lead, rest] = label.split(", ");
             return (
-              <section className="my-cal-day" key={group.date || "unknown"} aria-label={label}>
-                <header className="my-cal-day__head">
-                  <h3 className="my-cal-day__title serif">{label}</h3>
-                  <span className="my-cal-day__rule" aria-hidden="true" />
-                  <span className="my-cal-day__count" aria-label={`Событий: ${group.items.length}`}>
-                    {group.items.length}
+              <section
+                className={cn("my-day", group.date === todayKey && "is-today")}
+                key={group.date || "unknown"}
+                aria-label={label}
+              >
+                <h2 className="my-day__head" aria-label={label}>
+                  {date && <span className="my-day__num">{date.getDate()}</span>}
+                  <span className="my-day__label">
+                    <span className="my-day__lead">{lead}</span>
+                    {rest && <span className="my-day__month">{rest.replace(/^\d+\s*/, "")}</span>}
                   </span>
-                </header>
-                <ul className="my-cal-list">
+                </h2>
+                <ul className="my-day__list">
                   {group.items.map((item, index) => (
-                    <CalendarRow key={`${item.title_id}-${item.season ?? ""}-${item.episode ?? ""}-${index}`} item={item} todayKey={todayKey} />
+                    <CalendarRow key={`${item.title_id}-${item.season ?? ""}-${item.episode ?? ""}-${index}`} item={item} />
                   ))}
                 </ul>
               </section>
             );
           })}
         </div>
-      </>
     );
   }
 
   return (
     <div className="my-cal">
+      <HeadTools slot={tools}>
+        <Button onClick={() => void handleRefresh()} disabled={busy}>
+          <RefreshCw size={17} className={cn(busy && "is-spinning")} aria-hidden="true" />
+          {refreshing ? "Обновляем…" : "Обновить календарь"}
+        </Button>
+      </HeadTools>
       <div className="my-cal-bar">
         <div className="my-cal-range" role="group" aria-label="Период календаря">
           {CALENDAR_RANGES.map((option) => (
@@ -1602,43 +1651,14 @@ function CalendarTab() {
             </Chip>
           ))}
         </div>
-        <Button
-          variant="ghost"
-          size="sm"
-          className="my-tool-btn my-cal-refresh"
-          onClick={() => void handleRefresh()}
-          disabled={busy}
-        >
-          <RefreshCw size={15} className={cn(busy && "is-spinning")} aria-hidden="true" />
-          {refreshing ? "Обновляем…" : "Обновить календарь"}
-        </Button>
+        {summary}
       </div>
       {body}
     </div>
   );
 }
 
-function CalendarThumb({ src }: { src: string | null }) {
-  const [failed, setFailed] = useState(false);
-  useEffect(() => {
-    setFailed(false);
-  }, [src]);
-
-  if (!src || failed) {
-    return (
-      <div className="my-cal-thumb my-cal-thumb--fallback" aria-hidden="true">
-        <Film size={20} strokeWidth={1.4} />
-      </div>
-    );
-  }
-  return (
-    <div className="my-cal-thumb">
-      <img src={src} alt="" loading="lazy" decoding="async" onError={() => setFailed(true)} />
-    </div>
-  );
-}
-
-function CalendarRow({ item, todayKey }: { item: CalendarItem; todayKey: string }) {
+function CalendarRow({ item }: { item: CalendarItem }) {
   const app = useApp();
   const { lang, catalogById } = app;
   const titleId = item.title_id;
@@ -1650,43 +1670,31 @@ function CalendarRow({ item, todayKey }: { item: CalendarItem; todayKey: string 
     (catalogTitle ? displayTitle(catalogTitle, lang) : "") ||
     titleId;
   const isEpisode = item.kind !== "movie" && item.season != null && item.episode != null;
-  const code = isEpisode ? `S${item.season} E${item.episode}` : "Премьера";
+  const code = isEpisode ? `Сезон ${item.season}, серия ${item.episode}` : "Премьера";
   const episodeName = item.episode_name?.trim() || "";
   const overview =
     item.overview?.trim() || (catalogTitle ? pick(catalogTitle.synopsis, lang).trim() : "") || "";
-  const dateNote = calendarDayLabel(calendarDateKey(item), todayKey);
   const runtime = item.runtime_minutes ? formatRuntime(item.runtime_minutes, lang) : "";
-  const thumb = item.poster || item.still || item.backdrop || null;
+  const thumb = item.still || item.backdrop || item.poster || null;
 
   return (
-    <li className="my-cal-item">
+    <li>
       <a
-        className="my-cal-row"
+        className="my-air"
         href={hrefFor(titleHref(titleId))}
         aria-label={`${name}: ${code}${episodeName ? ` — ${episodeName}` : ""}. Открыть страницу`}
       >
-        <CalendarThumb src={thumb} />
-        <div className="my-cal-row__body">
-          <h4 className="my-cal-row__name">{name}</h4>
-          <p className="my-cal-row__episode">
-            <span className="my-cal-code">{code}</span>
-            {episodeName && <span className="my-cal-row__epname">{episodeName}</span>}
-          </p>
-          {overview && <p className="my-cal-row__overview clamp-2">{overview}</p>}
-          <p className="my-cal-row__note">
-            <Clock size={13} strokeWidth={1.7} aria-hidden="true" />
-            <span>{dateNote}</span>
-            {runtime && (
-              <>
-                <span className="my-cal-row__sep" aria-hidden="true">
-                  ·
-                </span>
-                <span>{runtime}</span>
-              </>
-            )}
-          </p>
-        </div>
-        <ChevronRight className="my-cal-row__arrow" size={18} strokeWidth={1.6} aria-hidden="true" />
+        <Art className="my-air__art" src={thumb} name="" />
+        <span className="my-air__body">
+          <span className="my-air__name">{name}</span>
+          <span className="my-air__facts">
+            <strong>{code}</strong>
+            {episodeName && <span>«{episodeName}»</span>}
+            {runtime && <span>{runtime}</span>}
+          </span>
+          {overview && <span className="my-air__overview clamp-2">{overview}</span>}
+        </span>
+        <ChevronRight className="my-air__arrow" size={20} aria-hidden="true" />
       </a>
     </li>
   );
@@ -1779,60 +1787,47 @@ function KidsTab() {
 
   return (
     <>
-      <div className={cn("my-kids-card", kids.on && "is-on")}>
-        <div className="my-kids-main">
-          <span className="my-kids-icon" aria-hidden="true">
-            <Baby size={25} strokeWidth={1.5} />
-          </span>
-          <div className="my-kids-copy">
-            <div className="my-kids-status-row">
-              <span className={cn("my-kids-status", kids.on && "is-on")}>
-                <span className="my-kids-status__dot" aria-hidden="true" />
-                {kids.on ? "Включён" : "Выключен"}
-              </span>
-              <span className="my-kids-pin-flag">
-                <ShieldCheck size={14} strokeWidth={1.7} aria-hidden="true" />
-                {hasPin ? "PIN установлен" : "PIN не задан"}
-              </span>
-            </div>
-            <h2 className="my-kids-title">Детский режим</h2>
-            <p className="my-kids-desc">
-              Детский режим скрывает фильмы с возрастным ограничением и включает простой PIN-код для выхода.
-            </p>
-          </div>
-          <div className="my-kids-switch">
+      <div className={cn("my-kids", kids.on && "is-on")}>
+        <div className="my-kids__main">
+          <h2 className="my-kids__title">Детский режим</h2>
+          <p className="my-kids__desc">
+            Детский режим скрывает фильмы с возрастным ограничением и включает простой PIN-код для выхода.
+          </p>
+          <div className="my-kids__switch">
             <Switch checked={kids.on} onCheckedChange={handleToggle} label="Детский режим" />
-            <span className="my-kids-switch__label" aria-hidden="true">
-              {kids.on ? "Вкл" : "Выкл"}
-            </span>
+            <span aria-hidden="true">{kids.on ? "Включён" : "Выключен"}</span>
           </div>
         </div>
 
-        <div className="my-kids-foot">
-          <p className="my-kids-note">
+        <div className="my-kids__pin">
+          <span className="my-pin-cells my-pin-cells--static" aria-hidden="true">
+            {[0, 1, 2, 3].map((i) => (
+              <span className="my-pin-cell" key={i}>
+                {hasPin && <i />}
+              </span>
+            ))}
+          </span>
+          <h3 className="my-kids__pin-title">{hasPin ? "PIN установлен" : "PIN не задан"}</h3>
+          <p className="my-kids__note">
             {hasPin
               ? "PIN хранится на этом устройстве в виде хэша и нужен для выхода из режима."
               : "Чтобы включить режим, придумайте PIN из четырёх цифр."}
           </p>
-          <div className="my-kids-actions">
-            <Button variant="ghost" onClick={openChangePin}>
-              <KeyRound size={16} strokeWidth={1.7} aria-hidden="true" />
+          <div className="my-kids__actions">
+            <Button onClick={openChangePin}>
+              <KeyRound size={17} aria-hidden="true" />
               {hasPin ? "Изменить PIN" : "Задать PIN"}
             </Button>
-            <Button variant="ghost" onClick={openDisable} disabled={!kids.on}>
-              <Lock size={16} strokeWidth={1.7} aria-hidden="true" />
+            <Button onClick={openDisable} disabled={!kids.on}>
+              <Lock size={17} aria-hidden="true" />
               Выключить
             </Button>
           </div>
         </div>
-
-        <p className="my-kids-disclaimer">
-          <Info size={15} strokeWidth={1.7} aria-hidden="true" />
-          <span>
-            Настройка сохраняется на этом устройстве. Фильтрация каталога в новой версии интерфейса пока не подключена.
-          </span>
-        </p>
       </div>
+      <p className="my-kids__disclaimer">
+        Настройка сохраняется на этом устройстве. Фильтрация каталога в новой версии интерфейса пока не подключена.
+      </p>
 
       <KidsPinSheet
         dialog={dialog}
@@ -1844,6 +1839,47 @@ function KidsTab() {
         onSetPin={handleSetPin}
       />
     </>
+  );
+}
+
+/** Четыре клетки поверх одного настоящего поля: вставка, автоповтор и экранный диктор работают как обычно. */
+function PinField({
+  id,
+  value,
+  onValue,
+  errorId,
+  inputRef,
+}: {
+  id: string;
+  value: string;
+  onValue: (raw: string) => void;
+  errorId?: string;
+  inputRef?: RefObject<HTMLInputElement | null>;
+}) {
+  return (
+    <div className={cn("my-pin", errorId && "is-invalid")}>
+      <input
+        ref={inputRef}
+        id={id}
+        className="my-pin__input"
+        type="password"
+        inputMode="numeric"
+        pattern="[0-9]*"
+        autoComplete="off"
+        maxLength={4}
+        value={value}
+        onChange={(e) => onValue(e.target.value)}
+        aria-invalid={errorId ? true : undefined}
+        aria-describedby={errorId}
+      />
+      <span className="my-pin-cells" aria-hidden="true">
+        {[0, 1, 2, 3].map((i) => (
+          <span className={cn("my-pin-cell", i === Math.min(value.length, 3) && "is-next")} key={i}>
+            {i < value.length && <i />}
+          </span>
+        ))}
+      </span>
+    </div>
   );
 }
 
@@ -2000,23 +2036,15 @@ function KidsPinSheet({
             <label className="my-field__label" htmlFor="my-kids-pin">
               PIN-код
             </label>
-            <input
-              ref={pinRef}
+            <PinField
+              inputRef={pinRef}
               id="my-kids-pin"
-              className="field my-pin-input"
-              type="password"
-              inputMode="numeric"
-              pattern="[0-9]*"
-              autoComplete="off"
-              maxLength={4}
-              placeholder="••••"
               value={pin}
-              onChange={(e) => {
-                setPin(onlyDigits(e.target.value));
+              onValue={(raw) => {
+                setPin(onlyDigits(raw));
                 if (error) setError("");
               }}
-              aria-invalid={error ? true : undefined}
-              aria-describedby={error ? "my-kids-pin-error" : undefined}
+              errorId={error ? "my-kids-pin-error" : undefined}
             />
           </div>
 
@@ -2025,22 +2053,14 @@ function KidsPinSheet({
               <label className="my-field__label" htmlFor="my-kids-pin-repeat">
                 Повторите PIN
               </label>
-              <input
+              <PinField
                 id="my-kids-pin-repeat"
-                className="field my-pin-input"
-                type="password"
-                inputMode="numeric"
-                pattern="[0-9]*"
-                autoComplete="off"
-                maxLength={4}
-                placeholder="••••"
                 value={repeat}
-                onChange={(e) => {
-                  setRepeat(onlyDigits(e.target.value));
+                onValue={(raw) => {
+                  setRepeat(onlyDigits(raw));
                   if (error) setError("");
                 }}
-                aria-invalid={error ? true : undefined}
-                aria-describedby={error ? "my-kids-pin-error" : undefined}
+                errorId={error ? "my-kids-pin-error" : undefined}
               />
             </div>
           )}
@@ -2060,12 +2080,12 @@ function KidsPinSheet({
           )}
 
           <div className="my-sheet-actions">
-            <Button variant="ghost" onClick={closeSheet} disabled={busy}>
+            <Button variant="soft" onClick={closeSheet} disabled={busy}>
               Отмена
             </Button>
             <Button type="submit" variant="primary" disabled={submitDisabled}>
               {busy ? (
-                <Spinner className="my-btn-spinner" />
+                <Spinner />
               ) : mode === "set" ? (
                 <ShieldCheck size={16} strokeWidth={1.7} aria-hidden="true" />
               ) : (
