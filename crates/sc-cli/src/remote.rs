@@ -477,7 +477,7 @@ pub struct RemoteHub {
     control_tx: broadcast::Sender<(String, Value)>,
     pub pair_url: String,
     pub lan_url: bool,
-    /// Cast hub: receivers (TV) and controllers (phone) вЂ” always present, so
+    /// Cast hub: receivers (TV) and controllers (phone) — always present, so
     /// the loopback API `/api/cast/*` exists even when the LAN remote is off.
     cast_hub: Arc<CastHub>,
     gateway: Option<GatewayConfig>,
@@ -2423,7 +2423,7 @@ async fn run_ws_session(
                                 }
                                 Some("command") => {}
                                 _ => {
-                                    let _ = ws_send_text(&mut stream, &json!({"type": "error", "error": "expected {\"type\":\"command\",\"action\":вЂ¦}"})).await;
+                                    let _ = ws_send_text(&mut stream, &json!({"type": "error", "error": "expected {\"type\":\"command\",\"action\":…}"})).await;
                                     continue;
                                 }
                             }

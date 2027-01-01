@@ -4,8 +4,8 @@
 TMDB metadata, streaming player, calendar and a phone remote; plus a React 19 + Vite 7 + TypeScript
 frontend that is built into a single self-contained `ui/dist/index.html`.
 
-The interface is «Пульс»: dark and light themes, an always-visible side menu on wide screens,
-a bottom bar on phones, and embedded variable Onest with Cyrillic support.
+The interface is **Aperture**: dark and light themes, an always-visible side rail on wide
+screens, a bottom bar on phones, and embedded Onest and Unbounded with Cyrillic support.
 On the TV receiver during playback, OK pauses/resumes, left/right seek 10 seconds and up/down
 adjust the player volume. The phone remains available. On Android, Back dismisses an open
 sheet before leaving the current page.
@@ -63,9 +63,10 @@ are not part of the build.
   or gap; rebuild with `node tools/build-tv-page.mjs`.
 - `ui/quick/remote.html` — quick phone remote; rebuild with `node tools/build-quick-remote.mjs`.
 
-Design: mint marks playback, current navigation and directional focus. Cards have separate
-art, title and progress so the first shelf can be scanned without hovering. Keep the wide menu
-fixed in place; its width never depends on focus. Use `.on-image` on top of artwork.
+Design: lime (`#d3ff40` in the dark theme) marks playback, current navigation and directional
+focus. Cards have separate art, title and progress so the first shelf can be scanned without
+hovering. Keep the wide menu fixed in place; its width never depends on focus. Use `.on-image`
+on top of artwork.
 
 ## Notes
 

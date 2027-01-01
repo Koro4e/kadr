@@ -80,6 +80,7 @@ type AppContextValue = {
   continueList: ContinueEntry[];
   refreshContinue: () => Promise<void>;
   favorites: Set<string>;
+  personalTitleById: Map<string, ApiTitle>;
   toggleFavorite: (titleId: string) => Promise<void>;
   watchlistIds: Set<string>;
   toggleWatchlist: (titleId: string) => Promise<void>;
@@ -187,6 +188,52 @@ export function AppProvider({ children }: { children: ReactNode }) {
     for (const t of catalog) map.set(t.id, t);
     return map;
   }, [catalog]);
+
+  /**
+   * Titles that personal lists (favorites / later / ratings) refer to but the
+   * local library does not contain: TMDB catalog-only titles or entries whose
+   * title is temporarily missing. Filled lazily by id from `/api/titles/{id}`
+   * so «Моё» can render the very same cards as the catalog.
+   */
+  const [personalTitles, setPersonalTitles] = useState<Record<string, ApiTitle>>({});
+  const personalTitlesRef = useRef<Record<string, ApiTitle>>({});
+  personalTitlesRef.current = personalTitles;
+  const pendingTitleLoadsRef = useRef<Set<string>>(new Set());
+
+  const loadPersonalTitle = useCallback(async (titleId: string) => {
+    if (catalogById.has(titleId) || personalTitlesRef.current[titleId]) return;
+    if (pendingTitleLoadsRef.current.has(titleId)) return;
+    pendingTitleLoadsRef.current.add(titleId);
+    try {
+      const detail = await fetchTitle(titleId);
+      if (detail?.title?.id) {
+        setPersonalTitles((prev) => (prev[detail.title.id] ? prev : { ...prev, [detail.title.id]: detail.title }));
+      }
+    } catch {
+      /* the title may be gone or the provider offline; the shelf simply skips it */
+    } finally {
+      pendingTitleLoadsRef.current.delete(titleId);
+    }
+  }, [catalogById]);
+
+  /** Map id → title for every personal shelf: local catalog first, then resolved extras. */
+  const personalTitleById = useMemo(() => {
+    const map = new Map<string, ApiTitle>();
+    for (const [id, title] of Object.entries(personalTitles)) map.set(id, title);
+    for (const [id, title] of catalogById) map.set(id, title);
+    return map;
+  }, [catalogById, personalTitles]);
+
+  useEffect(() => {
+    const ids = new Set<string>([
+      ...Array.from(favorites),
+      ...Array.from(watchlistIds),
+      ...Object.keys(ratings),
+    ]);
+    for (const id of ids) {
+      if (!catalogById.has(id) && !personalTitlesRef.current[id]) void loadPersonalTitle(id);
+    }
+  }, [favorites, watchlistIds, ratings, catalogById, loadPersonalTitle]);
 
   const loadFullCatalog = useCallback(async (base?: ApiTitle[]) => {
     try {
@@ -300,7 +347,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     });
     try {
       if (was) await deleteFavorite(titleId);
-      else await putFavorite(titleId);
+      else {
+        await putFavorite(titleId);
+        if (!catalogById.has(titleId)) void loadPersonalTitle(titleId);
+      }
       toast(was ? "Удалено из избранного" : "Добавлено в избранное");
     } catch (e) {
       setFavorites((prev) => {
@@ -311,7 +361,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       });
       toast(errorText(e, "Не удалось обновить избранное"));
     }
-  }, [favorites, toast]);
+  }, [favorites, toast, catalogById, loadPersonalTitle]);
 
   const toggleWatchlist = useCallback(async (titleId: string) => {
     const was = watchlistIds.has(titleId);
@@ -323,7 +373,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     });
     try {
       if (was) await deleteWatchlist(titleId);
-      else await putWatchlist(titleId);
+      else {
+        await putWatchlist(titleId);
+        if (!catalogById.has(titleId)) void loadPersonalTitle(titleId);
+      }
       toast(was ? "Убрано из «Смотреть позже»" : "Добавлено в «Смотреть позже»");
     } catch (e) {
       setWatchlistIds((prev) => {
@@ -334,7 +387,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       });
       toast(errorText(e, "Не удалось обновить список"));
     }
-  }, [watchlistIds, toast]);
+  }, [watchlistIds, toast, catalogById, loadPersonalTitle]);
 
   const rateTitle = useCallback(async (titleId: string, patch: { rating?: number | null; watched?: boolean }) => {
     const before = ratings[titleId];
@@ -350,11 +403,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
       }
       const res = await putRating(titleId, patch);
       setRatings((prev) => ({ ...prev, [titleId]: { ...res, title_id: titleId } }));
+      if (!catalogById.has(titleId)) void loadPersonalTitle(titleId);
     } catch (e) {
       if (before) setRatings((prev) => ({ ...prev, [titleId]: before }));
       toast(errorText(e, "Не удалось сохранить оценку"));
     }
-  }, [ratings, toast]);
+  }, [ratings, toast, catalogById, loadPersonalTitle]);
 
   const clearTvCastError = useCallback(() => setTvCastStatus((s) => (s.error ? { ...s, error: null } : s)), []);
 
@@ -622,6 +676,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     continueList,
     refreshContinue,
     favorites,
+    personalTitleById,
     toggleFavorite,
     watchlistIds,
     toggleWatchlist,
@@ -647,7 +702,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     toast,
   }), [
     loading, error, reload, catalog, catalogById, catalogTotal, settings, lang, ru, tr, updateSettings,
-    continueList, refreshContinue, favorites, toggleFavorite, watchlistIds, toggleWatchlist, ratings, rateTitle,
+    continueList, refreshContinue, favorites, personalTitleById, toggleFavorite, watchlistIds, toggleWatchlist, ratings, rateTitle,
     progress, resetLocalState, output, setOutput, cast, tvCastStatus, clearTvCastError, tvSheetOpen, tvSheetReason,
     openTvSheet, closeTvSheet, pendingTv, startPlay, startTvPlay, toastMessage, toast,
   ]);

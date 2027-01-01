@@ -10,10 +10,13 @@
   самодостаточный файл** `ui/dist/index.html`. Его раздаёт `sc serve` только на loopback
   `127.0.0.1`; наружу сервер не слушает и CORS не отдаёт.
 
-Это **работающий браузерный прототип, а не финальное нативное приложение**: видео декодирует
-`<video>` браузера, а не libmpv. Нативный UI (Slint, fallback egui) и встроенный плеер libmpv в
-одном процессе — цель следующей версии, см. [docs/project-context.md](docs/project-context.md).
-Итоги последнего дня разработки — в [docs/changelog-2026-12-22.md](docs/changelog-2026-12-22.md).
+Это **работающее приложение для браузера, Android WebView и ТВ-приставок** (не нативное
+окно libmpv): видео декодирует `<video>` браузера/WebView. С 1.6.13 Android-приложение умеет
+работать самостоятельным хостом KADR на телефоне; интерфейс с 1.6.14 — **Aperture**
+(см. корневой [README](../README.md) и [ui/README.md](../ui/README.md)). Нативный UI (Slint,
+fallback egui) и встроенный плеер libmpv остаются возможной целью следующих версий, см.
+[docs/project-context.md](project-context.md). Этот файл — исторический дневник разработки;
+актуальные версии и статусы — в `README.md`, `android/README.md` и `docs/android-host.md`.
 
 ## Правила проекта
 

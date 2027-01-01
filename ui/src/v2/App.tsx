@@ -138,7 +138,7 @@ function BottomNav({ route }: { route: Route }) {
           return (
             <a key={item.key} href={`#${item.to}`} className={cn("bottom-nav__link", active && "is-active")} aria-current={active ? "page" : undefined}>
               <span className="bottom-nav__icon"><Icon size={21} strokeWidth={active ? 2.1 : 1.7} /></span>
-              <span>{item.key === "tv" ? "ТВ" : item.label}</span>
+          <span>{item.label}</span>
             </a>
           );
         })}

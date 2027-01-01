@@ -1368,6 +1368,43 @@ fn tmdb_provider_item_id(id: &str) -> Option<String> {
     Some(format!("{kind}:{number}"))
 }
 
+/// Favorites, watchlist and personal ratings may point at a TMDB catalog-only
+/// title (`tmdb:movie:…` / `tmdb:tv:…`) that is not in the local library yet.
+/// Fetch it once and cache it in the store so the personal row has a real
+/// title to join with (so the «Моё» shelves do not show an empty list after a
+/// successful add). Unknown ids and non-TMDB ids stay 404, exactly as before.
+pub(crate) async fn ensure_personal_title(state: &AppState, title_id: &str) -> Result<(), ApiError> {
+    if state.store.get_title(title_id).map_err(internal)?.is_some() {
+        return Ok(());
+    }
+    let Some(provider_item_id) = tmdb_provider_item_id(title_id) else {
+        return Err(ApiError::not_found("title not found"));
+    };
+    if state.demo {
+        return Err(ApiError::not_found("title not found"));
+    }
+    let Some(provider) = state.metadata.clone() else {
+        return Err(ApiError::not_found("title not found"));
+    };
+    let language = state.enrichment_language();
+    let title = match provider.fetch_title(&provider_item_id, language).await {
+        Ok(title) => title,
+        Err(MetadataError::NotFound) => return Err(ApiError::not_found("title not found")),
+        Err(error) => {
+            return Err(ApiError {
+                status: StatusCode::BAD_GATEWAY,
+                message: format!("metadata provider is unavailable: {error}"),
+            })
+        }
+    };
+    if title.id != title_id {
+        return Err(ApiError::not_found("title not found"));
+    }
+    state.store.upsert_title(&title).map_err(internal)?;
+    state.titles_changed();
+    Ok(())
+}
+
 async fn title_detail(
     State(state): State<AppState>,
     UrlPath(id): UrlPath<String>,
@@ -5187,13 +5224,21 @@ async fn favorite_delete(
 }
 
 async fn set_favorite(state: AppState, title_id: String, favorite: bool) -> ApiResult<Json<Value>> {
-    if state
+    if favorite {
+        ensure_personal_title(&state, &title_id).await?;
+    } else if state
         .store
         .get_title(&title_id)
         .map_err(internal)?
         .is_none()
     {
-        return Err(ApiError::not_found("title not found"));
+        // Removing from «Избранное» is idempotent and must still work when
+        // the title was only known from TMDB and the provider is offline.
+        state
+            .store
+            .set_favorite(&title_id, false, Utc::now())
+            .map_err(internal)?;
+        return Ok(Json(json!({ "title_id": title_id, "favorite": false })));
     }
     state
         .store
@@ -8294,6 +8339,120 @@ pub(crate) mod tests {
         assert_eq!(listed["total"], 1);
         assert_eq!(listed["ids"][0], "local:fav");
         assert_eq!(listed["items"][0]["title"]["ru"], "Избранное");
+    }
+
+    async fn call_router(app: axum::Router, method: &str, uri: &str, body: Option<&str>) -> (StatusCode, String) {
+        use axum::http::Request;
+        use tower::ServiceExt;
+        let mut builder = Request::builder()
+            .method(method)
+            .uri(uri)
+            .header("host", "127.0.0.1:8788");
+        if body.is_some() {
+            builder = builder.header("content-type", "application/json");
+        }
+        let request = builder
+            .body(match body {
+                Some(text) => axum::body::Body::from(text.to_owned()),
+                None => axum::body::Body::empty(),
+            })
+            .unwrap();
+        let response = app.oneshot(request).await.unwrap();
+        let status = response.status();
+        let bytes = axum::body::to_bytes(response.into_body(), usize::MAX).await.unwrap();
+        (status, String::from_utf8_lossy(&bytes).into_owned())
+    }
+
+    #[tokio::test]
+    async fn personal_lists_accept_catalog_only_tmdb_titles_and_cache_them() {
+        let mock = spawn_mock_tmdb(false, false).await;
+        let store = Arc::new(Store::open_in_memory().unwrap());
+        let state = state_with_provider(Arc::clone(&store), &mock);
+        let app = build_app(state.clone());
+
+        // A TMDB catalog-only title (discovery/search) is not in the local
+        // library yet. Adding it to a personal list must work and materialise
+        // the title so the lists can render it afterwards.
+        let (status, body) = call_router(
+            app.clone(),
+            "PUT",
+            "/api/favorites/tmdb:movie:603",
+            None,
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        let (status, body) = call_router(app.clone(), "GET", "/api/favorites", None).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        let favorites: Value = serde_json::from_str(&body).unwrap();
+        assert_eq!(favorites["total"], 1, "{favorites}");
+        assert_eq!(favorites["ids"][0], "tmdb:movie:603");
+        assert_eq!(favorites["items"][0]["title"]["ru"], "Матрица");
+
+        let (status, body) = call_router(
+            app.clone(),
+            "PUT",
+            "/api/watchlist/tmdb:tv:1396",
+            None,
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        let (status, body) = call_router(app.clone(), "GET", "/api/watchlist", None).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        let watchlist: Value = serde_json::from_str(&body).unwrap();
+        assert_eq!(watchlist["total"], 1, "{watchlist}");
+        assert_eq!(watchlist["items"][0]["title_id"], "tmdb:tv:1396");
+        assert_eq!(watchlist["items"][0]["title"]["id"], "tmdb:tv:1396");
+        assert_eq!(watchlist["items"][0]["title"]["title"]["ru"], "Образцовое шоу");
+
+        let (status, body) = call_router(
+            app.clone(),
+            "PUT",
+            "/api/ratings/tmdb:movie:603",
+            Some(r#"{"rating":9,"watched":true}"#),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        let (status, body) = call_router(app.clone(), "GET", "/api/ratings", None).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        let ratings: Value = serde_json::from_str(&body).unwrap();
+        assert_eq!(ratings["total"], 1, "{ratings}");
+        assert_eq!(ratings["items"][0]["title_id"], "tmdb:movie:603");
+        assert_eq!(ratings["items"][0]["rating"], 9);
+
+        // Unknown ids keep returning 404 for both local and TMDB namespaces.
+        for path in ["/api/favorites/local:nope", "/api/watchlist/local:nope"] {
+            let (status, _) = call_router(app.clone(), "PUT", path, None).await;
+            assert_eq!(status, StatusCode::NOT_FOUND, "{path}");
+        }
+        let (status, _) = call_router(
+            app.clone(),
+            "PUT",
+            "/api/ratings/local:nope",
+            Some(r#"{"rating":7}"#),
+        )
+        .await;
+        assert_eq!(status, StatusCode::NOT_FOUND);
+        let (status, _) = call_router(app.clone(), "PUT", "/api/watchlist/tmdb:movie:999999", None).await;
+        assert_eq!(status, StatusCode::NOT_FOUND);
+        // Removing an unknown id stays idempotent.
+        let (status, _) = call_router(app.clone(), "DELETE", "/api/favorites/local:nope", None).await;
+        assert_eq!(status, StatusCode::OK);
+    }
+
+    #[tokio::test]
+    async fn removing_catalog_only_favorite_does_not_need_the_provider() {
+        let store = Arc::new(Store::open_in_memory().unwrap());
+        let mut stub = title_with_tmdb_id("tmdb:movie:603", MediaKind::Movie, Some(603));
+        stub.title = sc_core::LocalizedText::both("Матрица", "The Matrix");
+        store.upsert_title(&stub).unwrap();
+        let state = state_without_provider(Arc::clone(&store), false, "missing_credential");
+        store
+            .set_favorite("tmdb:movie:603", true, Utc::now())
+            .unwrap();
+        let app = build_app(state);
+        let (status, body) = call_router(app.clone(), "DELETE", "/api/favorites/tmdb:movie:603", None).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert!(!store.is_favorite("tmdb:movie:603").unwrap());
     }
 
     #[tokio::test]

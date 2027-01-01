@@ -265,6 +265,19 @@ export default function HomePage() {
   const hero = heroCount > 0 ? heroPool[heroIndex] : null;
 
   const [heroPaused, setHeroPaused] = useState(false);
+  /**
+   * A modal sheet (source picker, TV pairing…) is open above the home page:
+   * the carousel underneath must not advance while the viewer is choosing a
+   * source for the film that is currently on screen.
+   */
+  const [sheetOpen, setSheetOpen] = useState(false);
+  useEffect(() => {
+    const check = () => setSheetOpen(Boolean(document.querySelector(".overlay--sheet")));
+    check();
+    const observer = new MutationObserver(check);
+    observer.observe(document.body, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, []);
   const osReducedMotion = usePrefersReducedMotion();
   const reducedMotion = settings.reduced_motion === true || osReducedMotion;
 
@@ -272,7 +285,7 @@ export default function HomePage() {
   const goToHero = (index: number) => setHeroSel({ sig: heroSig, index });
 
   useEffect(() => {
-    if (!hero || heroPaused || reducedMotion || heroCount < 2) return;
+    if (!hero || heroPaused || sheetOpen || reducedMotion || heroCount < 2) return;
     const timer = window.setTimeout(() => {
       setHeroSel((prev) => {
         const current = prev.sig === heroSig ? prev.index % heroCount : 0;
@@ -280,7 +293,7 @@ export default function HomePage() {
       });
     }, HERO_INTERVAL_MS);
     return () => window.clearTimeout(timer);
-  }, [hero, heroPaused, reducedMotion, heroCount, heroSig, heroIndex]);
+  }, [hero, heroPaused, sheetOpen, reducedMotion, heroCount, heroSig, heroIndex]);
 
   const handleHeroBlur = (event: FocusEvent<HTMLElement>) => {
     const next = event.relatedTarget as Node | null;

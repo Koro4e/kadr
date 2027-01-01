@@ -4,13 +4,14 @@
 (`libsc.so`), UI открывается с `http://127.0.0.1:8788/`, а LAN-шлюз на `0.0.0.0:8791`
 позволяет ТВ и второму пульту в Wi‑Fi пользоваться телефоном как сервером.
 Второй режим — старый пульт к KADR на ПК/другом устройстве в LAN.
-Пакет: `org.kadr.app`, `minSdk 26`, `targetSdk 35`, версия **1.5.3 (versionCode 9)**.
+Пакет: `org.kadr.app`, `minSdk 26`, `targetSdk 35`, версия **1.6.15 (versionCode 25)**.
 
-Статус: debug-APK **собран** (20 446 986 байт ≈ 19,50 МиБ,
-`app/build/outputs/apk/debug/app-debug.apk`, подпись — постоянный debug-keystore этого
-ПК), unit-тесты **20/20** (`ServerUrlTest` 7, `LocalHostTest` 7, `UpdateManifestTest` 6),
+Статус: debug-APK **собран** (см. `android-release/latest.json` для актуального размера и
+SHA-256; файл `android-release/kadr.apk`, подпись — постоянный debug-keystore этого ПК),
+unit-тесты **21/21** (`ServerUrlTest` 7, `LocalHostTest` 8, `UpdateManifestTest` 6),
 релиз опубликован в Cloudflare Pages `kadr-app` → <https://kadr-app-a2i.pages.dev/>
-(живой `latest.json` versionCode 9 и `/kadr.apk` проверены, sha256 совпал).
+(живой `latest.json` и `/kadr.apk` проверяются по SHA-256; актуальная версия — в
+`android/app/build.gradle.kts`).
 На реальном Android-устройстве или эмуляторе приложение **не запускалось** (ADB-устройств и
 эмулятора нет); подробности проверок и ограничений — в `docs/android-host.md`.
 
@@ -88,11 +89,11 @@
 - Проект Cloudflare Pages: `kadr-app`; production-домен `kadr-app-a2i.pages.dev`.
   **Не используйте `kadr-app.pages.dev`** — этот домен принадлежит другому владельцу
   (отдаёт чужой HTML); Cloudflare выдал проекту имя с суффиксом `-a2i`.
-- Текущий манифест: `versionCode: 5`, `versionName: "1.4.0"`, `sha256:
-  68dfe5b186bb7f380a22aac1d03e01fa84cd8eb31ffd2e7db6770121d1d2c557` (совпадает с
-  `android-release/kadr.apk`, 20 415 990 байт).
-- Старые APK 1.0.0 (`versionCode 1`), 1.2.0 (`versionCode 3`) и 1.3.0 (`versionCode 4`) видят `versionCode 5` новее
-  и получают предложение обновиться (логика покрыта тестами; на устройстве не проверялось).
+- Текущую версию и SHA-256 смотрите в [`android-release/latest.json`](../android-release/latest.json)
+  (он же отдаётся по <https://kadr-app-a2i.pages.dev/latest.json>); после публикации
+  версия и хеш в манифесте совпадают с `android-release/kadr.apk`.
+- Любой APK с меньшим `versionCode`, чем в манифесте, получает предложение обновиться
+  (логика покрыта тестами; установка на физическом устройстве не проверялась).
 
 ### Как выпустить новую версию
 

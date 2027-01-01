@@ -1,2 +1,2 @@
-// KADR v2 · Пульс
+// KADR · Aperture
 import "./v2/main";

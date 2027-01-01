@@ -1,9 +1,14 @@
 # KADR на Android: самостоятельный хост и автообновление
 
-Дата: 27.12.2026. Версия приложения: **1.5.3 (versionCode 9)** (в APK встроен Rust-резолвер `libua_resolver.so`, см. `docs/ua-resolver-rs.md`).
-APK: `android/app/build/outputs/apk/debug/app-debug.apk` (20 446 986 байт ≈ 19,50 МиБ).
+Актуальная версия приложения — в `android/app/build.gradle.kts` (см. также `android-release/latest.json`).
+В APK встроен Rust-резолвер `libua_resolver.so` (см. `docs/ua-resolver-rs.md`).
+APK: `android/app/build/outputs/apk/debug/app-debug.apk`; размер и SHA-256 — в `latest.json`.
 Релиз: `android-release/kadr.apk` + `android-release/latest.json`, Cloudflare Pages
 `kadr-app` → **https://kadr-app-a2i.pages.dev/**.
+
+> Ниже — журнал проверок прошлых версий (1.5.x/1.4.x/1.3.x): числа, размеры APK и хеши в
+> разделах «Что проверено», «Живой релиз» и примерах манифеста относятся к тем версиям,
+> а не к текущей. Актуальные значения всегда берутся из `latest.json` и `build.gradle.kts`.
 
 ## Архитектура
 

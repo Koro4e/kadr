@@ -162,6 +162,9 @@ async fn watchlist_put(
     State(state): State<AppState>,
     UrlPath(title_id): UrlPath<String>,
 ) -> ApiResult<Json<Value>> {
+    crate::server::ensure_personal_title(&state, &title_id)
+        .await
+        .map_err(|error| ApiError::new(error.status, error.message))?;
     let entry: WatchlistEntry = state
         .store
         .add_to_watchlist(&title_id, Utc::now())
@@ -300,6 +303,9 @@ async fn rating_put(
         ApiError::new(rejection.status(), rejection.body_text())
     })?;
     let patch = parse_rating_body(&body)?;
+    crate::server::ensure_personal_title(&state, &title_id)
+        .await
+        .map_err(|error| ApiError::new(error.status, error.message))?;
     let saved = state
         .store
         .set_personal_rating(&title_id, patch, Utc::now())

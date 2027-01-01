@@ -31,7 +31,14 @@
 
 .my-head__tools { flex: none; }
 
-.my-tabs { margin-bottom: 32px; }
+/* Разделы «Моего» — указатель, а не лента: все пункты видны сразу.
+   На узком экране чипы переносятся на следующую строку, а не обрезаются. */
+.my-page .my-tabs {
+  flex-wrap: wrap;
+  overflow-x: visible;
+  row-gap: 8px;
+  margin-bottom: 32px;
+}
 .my-page .my-tab { min-height: 44px; }
 
 .my-tab__count {

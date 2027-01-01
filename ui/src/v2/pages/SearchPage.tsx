@@ -82,7 +82,7 @@ function focusOnDesktop(input: HTMLInputElement | null): void {
 
 export default function SearchPage() {
   const app = useApp();
-  const { catalog, lang } = app;
+  const { catalog, lang, ru } = app;
   const inputRef = useRef<HTMLInputElement>(null);
 
   const [query, setQuery] = useState("");
@@ -312,7 +312,15 @@ export default function SearchPage() {
                 </div>
               </section>
             ) : !hasSuggestions ? (
-              <p className="search-quiet">Каталог пока пуст — загляните чуть позже.</p>
+              <p className="search-quiet">
+                {remoteAvailable === false
+                  ? ru
+                    ? "Каталог пока пуст. Начните вводить название — как только метаданные станут доступны, поиск по TMDB подключится."
+                    : "The catalog is empty. Start typing a title — TMDB search will join in as soon as metadata is available."
+                  : ru
+                    ? "Каталог пока пуст, но поиск по TMDB уже работает — введите название фильма или сериала."
+                    : "The catalog is empty, but TMDB search is already on — type a film or series title."}
+              </p>
             ) : null}
           </div>
         ) : (

@@ -91,7 +91,7 @@ function findSection(section?: string): SectionKey | undefined {
 }
 
 /** Совпадает с versionName в android/app/build.gradle.kts. */
-const APP_VERSION = "1.6.14";
+const APP_VERSION = "1.6.15";
 const UI_NAME = "Aperture";
 
 /* ── Опции контролов ─────────────────────────────────────── */

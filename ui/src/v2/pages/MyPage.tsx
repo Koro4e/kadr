@@ -212,7 +212,9 @@ export default function MyPage({ tab }: { tab?: string }) {
   const tabsRef = useRef<HTMLDivElement>(null);
   const [tools, setTools] = useState<HTMLElement | null>(null);
 
-  // На телефоне лента разделов длиннее экрана: выбранный всегда виден.
+  // Разделы переносятся на следующую строку (см. my.css), поэтому ни один
+  // пункт не обрезается; на узком экране дополнительно центрируем активный
+  // пункт, если строка всё же прокручивается.
   useEffect(() => {
     const row = tabsRef.current;
     const current = row?.querySelector<HTMLElement>('[aria-selected="true"]');
@@ -485,9 +487,9 @@ function WatchlistTab() {
   const titles = useMemo(
     () =>
       Array.from(app.watchlistIds)
-        .map((id) => app.catalogById.get(id))
+        .map((id) => app.personalTitleById.get(id))
         .filter((title): title is ApiTitle => Boolean(title)),
-    [app.watchlistIds, app.catalogById],
+    [app.watchlistIds, app.personalTitleById],
   );
 
   if (titles.length === 0) {
@@ -536,9 +538,9 @@ function FavoritesTab() {
   const titles = useMemo(
     () =>
       Array.from(app.favorites)
-        .map((id) => app.catalogById.get(id))
+        .map((id) => app.personalTitleById.get(id))
         .filter((title): title is ApiTitle => Boolean(title)),
-    [app.favorites, app.catalogById],
+    [app.favorites, app.personalTitleById],
   );
 
   if (titles.length === 0) {
@@ -588,7 +590,7 @@ const SCORES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const;
 
 function RatingsTab() {
   const app = useApp();
-  const { lang, ratings, catalogById, rateTitle } = app;
+  const { lang, ratings, personalTitleById, rateTitle } = app;
   const [editId, setEditId] = useState<string | null>(null);
   const [sheetBusy, setSheetBusy] = useState(false);
   const [watchedBusyId, setWatchedBusyId] = useState<string | null>(null);
@@ -606,9 +608,9 @@ function RatingsTab() {
   const rows = useMemo(
     () =>
       entries
-        .map((rating) => ({ rating, title: catalogById.get(rating.title_id) }))
+        .map((rating) => ({ rating, title: personalTitleById.get(rating.title_id) }))
         .filter((row): row is { rating: PersonalRating; title: ApiTitle } => Boolean(row.title)),
-    [entries, catalogById],
+    [entries, personalTitleById],
   );
 
   const editEntry = editId ? rows.find((row) => row.rating.title_id === editId) ?? null : null;
